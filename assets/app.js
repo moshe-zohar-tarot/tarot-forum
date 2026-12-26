@@ -81,7 +81,7 @@ function toast(msg, isError = false) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
 }
 
-const isAdmin = () => state.profile?.role === "admin" && !state.profile?.is_blocked;
+const isAdmin = () => state.profile?.role === "admin" && !state.profile?.is_banned;
 const displayName = (p) => p?.display_name || p?.username || "משתמש";
 
 function avatarHtml(p, size = "") {
@@ -232,9 +232,9 @@ async function loadUnreadCounts() {
 }
 
 const THREAD_SELECT =
-  "*, author:profiles!threads_author_id_fkey(username,display_name,role,avatar_url), category:categories(name,slug)";
+  "*, author:profiles!author_id(username,display_name,role,avatar_url), category:categories(name,slug,icon)";
 const POST_SELECT =
-  "*, author:profiles!posts_author_id_fkey(username,display_name,role,avatar_url)";
+  "*, author:profiles!author_id(username,display_name,role,avatar_url)";
 
 /* ---------- מוניטין ודרגות ---------- */
 
@@ -255,8 +255,8 @@ async function loadUserStats(userId) {
   const empty = { threads: 0, posts: 0, likes: 0, helpful: 0, score: 0, rank: rankFor(0).name };
   if (!sb) return empty;
   const [threads, posts, likes, helpful] = await Promise.all([
-    sb.from("threads").select("id", { count: "exact", head: true }).eq("author_id", userId),
-    sb.from("posts").select("id", { count: "exact", head: true }).eq("author_id", userId),
+    sb.from("threads").select("id", { count: "exact", head: true }).eq("author_id", userId).eq("is_deleted", false),
+    sb.from("posts").select("id", { count: "exact", head: true }).eq("author_id", userId).eq("is_deleted", false),
     sb.from("thread_likes").select("thread_id, threads!inner(author_id)", { count: "exact", head: true })
       .eq("threads.author_id", userId),
     sb.from("post_likes").select("post_id, posts!inner(author_id)", { count: "exact", head: true })
@@ -368,9 +368,9 @@ function threadCard(t) {
       <span class="author-line">${avatarHtml(t.author, "avatar-small")}
         <a href="#/user/${encodeURIComponent(t.author?.username || "")}">${esc(displayName(t.author))}</a></span>
       <span>🕐 ${fmtDate(t.created_at)}</span>
-      <span>💬 ${t.reply_count} תגובות</span>
+      <span>💬 ${t.replies_count} תגובות</span>
       <span>⭐ ${t.likes_count} מעניין</span>
-      <span>👁️ ${t.view_count}</span>
+      <span>👁️ ${t.views_count}</span>
     </div>
   </article>`;
 }
@@ -389,7 +389,7 @@ function categoryGrid() {
   <section class="category-grid" aria-label="קטגוריות הפורום">
     ${state.categories.map((c) => `
       <a class="category-card" href="#/category/${esc(c.slug)}">
-        <span class="category-icon" aria-hidden="true">${CATEGORY_ICONS[c.slug] || "✦"}</span>
+        <span class="category-icon" aria-hidden="true">${esc(c.icon || CATEGORY_ICONS[c.slug] || "✦")}</span>
         <strong>${esc(c.name)}</strong>
         <small>${esc(c.description || "")}</small>
       </a>`).join("")}
@@ -467,7 +467,7 @@ async function viewHome(params) {
     if (sort === "popular") {
       return query.order("is_pinned", { ascending: false })
         .order("likes_count", { ascending: false })
-        .order("reply_count", { ascending: false });
+        .order("replies_count", { ascending: false });
     }
     if (sort === "active") {
       return query.order("is_pinned", { ascending: false })
@@ -477,17 +477,17 @@ async function viewHome(params) {
       .order("created_at", { ascending: false });
   };
 
-  let query = applyOrder(sb.from("threads").select(THREAD_SELECT).limit(50));
+  let query = applyOrder(sb.from("threads").select(THREAD_SELECT).eq("is_deleted", false).limit(50));
   if (cat?.id) query = query.eq("category_id", cat.id);
 
   let data = [];
   if (q) {
     const tag = q.replace(/^#+/, "").trim();
     const safe = q.replaceAll("%", "").replaceAll(",", " ").replace(/^#+/, "");
-    let textQuery = applyOrder(sb.from("threads").select(THREAD_SELECT).limit(50));
+    let textQuery = applyOrder(sb.from("threads").select(THREAD_SELECT).eq("is_deleted", false).limit(50));
     if (cat?.id) textQuery = textQuery.eq("category_id", cat.id);
     textQuery = textQuery.or(`title.ilike.%${safe}%,body.ilike.%${safe}%`);
-    let tagQuery = applyOrder(sb.from("threads").select(THREAD_SELECT).limit(50));
+    let tagQuery = applyOrder(sb.from("threads").select(THREAD_SELECT).eq("is_deleted", false).limit(50));
     if (cat?.id) tagQuery = tagQuery.eq("category_id", cat.id);
     tagQuery = tagQuery.contains("tags", [tag]);
     const [textRes, tagRes] = await Promise.all([textQuery, tagQuery]);
@@ -539,7 +539,7 @@ function postHtml(post, isReply) {
     ${attachedImageHtml(post.image_url)}
     <div class="actions">
       <button class="btn btn-small ${helpful ? "active" : "btn-ghost"}" data-action="helpful" data-id="${post.id}">
-        💡 תשובה מועילה (${post.helpful_count || 0})</button>
+        💡 תשובה מועילה (${post.likes_count || 0})</button>
       <button class="btn btn-ghost btn-small" data-action="reply" data-id="${post.id}">↩️ השבה</button>
       ${mine ? `<button class="btn btn-ghost btn-small" data-action="edit-post" data-id="${post.id}">✏️ עריכה</button>` : ""}
       ${canManage ? `<button class="btn btn-danger btn-small" data-action="delete-post" data-id="${post.id}">🗑️ מחיקה</button>` : ""}
@@ -555,13 +555,13 @@ async function viewThread(id) {
 
   const [{ data: t, error }, { data: posts }] = await Promise.all([
     sb.from("threads").select(THREAD_SELECT).eq("id", id).single(),
-    sb.from("posts").select(POST_SELECT).eq("thread_id", id).order("created_at"),
+    sb.from("posts").select(POST_SELECT).eq("thread_id", id).eq("is_deleted", false).order("created_at"),
   ]);
   if (error || !t) {
     app.innerHTML = `<div class="empty">הדיון לא נמצא. <a href="#/">חזרה לבית</a></div>`;
     return;
   }
-  sb.rpc("increment_thread_views", { p_thread_id: id }).then(() => {}, () => {});
+  sb.rpc("increment_thread_views", { tid: Number(id) }).then(() => {}, () => {});
 
   setMeta({
     title: `${t.title} | פורום טארוט`,
@@ -580,8 +580,8 @@ async function viewThread(id) {
   });
 
   const mine = state.user && t.author_id === state.user.id;
-  const topLevel = (posts || []).filter((p) => !p.parent_id);
-  const repliesOf = (pid) => (posts || []).filter((p) => p.parent_id === pid);
+  const topLevel = (posts || []).filter((p) => !p.parent_post_id);
+  const repliesOf = (pid) => (posts || []).filter((p) => p.parent_post_id === pid);
   const liked = state.likes.has(t.id);
   const following = state.bookmarks.has(t.id);
 
@@ -589,7 +589,7 @@ async function viewThread(id) {
   let related = [];
   if (t.category_id) {
     const { data } = await sb.from("threads").select(THREAD_SELECT)
-      .eq("category_id", t.category_id).neq("id", t.id)
+      .eq("category_id", t.category_id).neq("id", t.id).eq("is_deleted", false)
       .order("last_activity_at", { ascending: false }).limit(3);
     related = data || [];
   }
@@ -608,8 +608,8 @@ async function viewThread(id) {
           <a href="#/user/${encodeURIComponent(t.author?.username || "")}">${esc(displayName(t.author))}</a>
           ${t.author?.role === "admin" ? `<span class="tag-admin">מנהל</span>` : ""}</span>
         <span>🕐 ${fmtDate(t.created_at)}</span>
-        <span>💬 ${t.reply_count} תגובות</span>
-        <span>👁️ ${t.view_count + 1}</span>
+        <span>💬 ${t.replies_count} תגובות</span>
+        <span>👁️ ${t.views_count + 1}</span>
       </div>
       <div class="post-body">${renderBody(t.body)}</div>
       ${attachedImageHtml(t.image_url)}
@@ -699,7 +699,7 @@ function replyFormHtml(parentId) {
 async function viewThreadForm(editId) {
   if (!requireLogin(editId ? `#/edit-thread/${editId}` : "#/new")) return;
   if (!sb) { app.innerHTML = `<div class="empty">הפורום ממתין לחיבור ל-Supabase.</div>`; return; }
-  if (state.profile?.is_blocked) {
+  if (state.profile?.is_banned) {
     app.innerHTML = `<div class="empty">החשבון חסום מפרסום. לפרטים פנו למנהל הפורום.</div>`; return;
   }
 
@@ -744,7 +744,7 @@ async function viewThreadForm(editId) {
     e.preventDefault();
     const fd = new FormData(e.target);
     const payload = {
-      category_id: fd.get("category_id"),
+      category_id: Number(fd.get("category_id")),
       title: fd.get("title").trim(),
       body: fd.get("body").trim(),
       tags: parseTags(fd.get("tags")),
@@ -934,13 +934,15 @@ async function viewProfile() {
       </div>
       <p class="hint">אימייל: <span dir="ltr">${esc(state.user.email)}</span>
         ${isAdmin() ? ` · <span class="tag-admin">מנהל פורום</span>` : ""}
-        ${p?.is_blocked ? ` · <span class="tag-blocked">החשבון חסום מפרסום</span>` : ""}</p>
+        ${p?.is_banned ? ` · <span class="tag-blocked">החשבון חסום מפרסום</span>` : ""}</p>
       <div id="my-stats"><div class="loading">טוען מוניטין…</div></div>
       <form id="profile-form">
         <label>כינוי משתמש
           <input type="text" name="username" required minlength="2" maxlength="30" value="${esc(p?.username || "")}"></label>
         <label>שם תצוגה
           <input type="text" name="display_name" maxlength="60" value="${esc(p?.display_name || "")}"></label>
+        <label>מיקום <span class="hint">(לא חובה, למשל: חדרה)</span>
+          <input type="text" name="location" maxlength="80" value="${esc(p?.location || "")}"></label>
         <label>קצת עליי
           <textarea name="bio" rows="3" maxlength="500" placeholder="למשל: קוראת טארוט, אוהבת פריסות קלטיות…">${esc(p?.bio || "")}</textarea></label>
         ${imageFieldHtml("תמונת פרופיל", p?.avatar_url)}
@@ -965,6 +967,7 @@ async function viewProfile() {
       username: fd.get("username").trim(),
       display_name: fd.get("display_name").trim() || null,
       bio: fd.get("bio").trim() || null,
+      location: fd.get("location").trim() || null,
       avatar_url: avatarUrl,
     }).eq("id", state.user.id);
     btn.disabled = false;
@@ -978,9 +981,9 @@ async function viewProfile() {
   const [stats, threadsRes, postsRes] = await Promise.all([
     loadUserStats(state.user.id),
     sb.from("threads").select(THREAD_SELECT)
-      .eq("author_id", state.user.id).order("created_at", { ascending: false }).limit(50),
+      .eq("author_id", state.user.id).eq("is_deleted", false).order("created_at", { ascending: false }).limit(50),
     sb.from("posts").select("*, thread:threads(title)")
-      .eq("author_id", state.user.id).order("created_at", { ascending: false }).limit(20),
+      .eq("author_id", state.user.id).eq("is_deleted", false).order("created_at", { ascending: false }).limit(20),
   ]);
   const statsEl = document.getElementById("my-stats");
   if (statsEl) statsEl.innerHTML = statsHtml(stats);
@@ -999,7 +1002,7 @@ function postHistoryHtml(posts) {
   return `<div class="thread-list">${posts.map((post) => `
     <article class="thread-card">
       <div class="meta"><span>🕐 ${fmtDate(post.created_at)}</span>
-        <span>💡 ${post.helpful_count || 0} מועיל</span></div>
+        <span>💡 ${post.likes_count || 0} מועיל</span></div>
       <p class="thread-excerpt">${esc(post.body)}</p>
       <a href="#/thread/${post.thread_id}">לדיון: ${esc(post.thread?.title || "צפייה בדיון")}</a>
     </article>`).join("")}</div>`;
@@ -1018,9 +1021,9 @@ async function viewUser(username) {
   const [stats, threadsRes, postsRes] = await Promise.all([
     loadUserStats(p.id),
     sb.from("threads").select(THREAD_SELECT)
-      .eq("author_id", p.id).order("created_at", { ascending: false }).limit(50),
+      .eq("author_id", p.id).eq("is_deleted", false).order("created_at", { ascending: false }).limit(50),
     sb.from("posts").select("*, thread:threads(title)")
-      .eq("author_id", p.id).order("created_at", { ascending: false }).limit(20),
+      .eq("author_id", p.id).eq("is_deleted", false).order("created_at", { ascending: false }).limit(20),
   ]);
   const isSelf = state.user?.id === p.id;
   app.innerHTML = `
@@ -1030,7 +1033,8 @@ async function viewUser(username) {
           <h1 style="margin:0">${esc(displayName(p))}
             ${p.role === "admin" ? `<span class="tag-admin">(מנהל)</span>` : ""}</h1>
           <div class="meta"><span>@${esc(p.username)}</span>
-            <span>חבר/ה מאז ${fmtDate(p.created_at)}</span></div>
+            <span>חבר/ה מאז ${fmtDate(p.created_at)}</span>
+            ${p.location ? `<span>📍 ${esc(p.location)}</span>` : ""}</div>
         </div>
       </div>
       ${p.bio ? `<div class="post-body">${esc(p.bio)}</div>` : ""}
@@ -1063,7 +1067,7 @@ async function viewBookmarks() {
       `<div class="empty">אין דיונים במעקב עדיין. בתוך דיון לחצו ״מעקב אחרי הדיון״.</div>`;
     return;
   }
-  const { data } = await sb.from("threads").select(THREAD_SELECT).in("id", ids);
+  const { data } = await sb.from("threads").select(THREAD_SELECT).in("id", ids).eq("is_deleted", false);
   const byId = new Map((data || []).map((t) => [t.id, t]));
   document.getElementById("bm-list").innerHTML =
     ids.map((id) => byId.get(id)).filter(Boolean).map(threadCard).join("");
@@ -1084,7 +1088,7 @@ async function viewNotifications() {
   if (!authGuardConfigured()) return;
   app.innerHTML = `<div class="loading">טוען התראות…</div>`;
   const { data, error } = await sb.from("notifications")
-    .select("*, actor:profiles!notifications_actor_id_fkey(username,display_name,avatar_url), thread:threads(title)")
+    .select("*, actor:profiles!actor_id(username,display_name,avatar_url), thread:threads(title)")
     .eq("user_id", state.user.id)
     .order("created_at", { ascending: false }).limit(100);
   if (error) { app.innerHTML = `<div class="error-box">${esc(errText(error))}</div>`; return; }
@@ -1217,7 +1221,7 @@ async function viewConversation(id) {
           </div>`).join("")
           : `<div class="empty">עדיין אין הודעות בשיחה. שלחו את הראשונה.</div>`}
       </div>
-      ${state.profile?.is_blocked
+      ${state.profile?.is_banned
         ? `<div class="empty">החשבון חסום משליחת הודעות.</div>`
         : `<form id="message-form" class="message-form">
              <textarea name="body" rows="2" required maxlength="2000"
@@ -1267,7 +1271,7 @@ async function viewAdmin() {
     sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(200),
     sb.from("threads").select(THREAD_SELECT).order("created_at", { ascending: false }).limit(20),
     sb.from("reports")
-      .select("*, reporter:profiles!reports_reporter_id_fkey(username,display_name), thread:threads(title), post:posts(body,thread_id)")
+      .select("*, reporter:profiles!reporter_id(username,display_name), thread:threads(title), post:posts(body,thread_id)")
       .order("created_at", { ascending: false }).limit(100),
   ]);
   const openReports = (reports || []).filter((r) => r.status === "open");
@@ -1314,12 +1318,12 @@ async function viewAdmin() {
             <a href="#/user/${encodeURIComponent(u.username)}">${esc(u.username)}</a></span></td>
           <td>${esc(u.display_name || "ללא")}</td>
           <td>${u.role === "admin" ? `<span class="tag-admin">מנהל</span>` : "משתמש"}</td>
-          <td>${u.is_blocked ? `<span class="tag-blocked">חסום</span>` : "פעיל"}</td>
+          <td>${u.is_banned ? `<span class="tag-blocked">חסום</span>` : "פעיל"}</td>
           <td>${fmtDate(u.created_at)}</td>
           <td>
             ${u.id === state.user.id ? `<span class="hint">זה אתם</span>` : `
-            <button class="btn btn-ghost btn-small" data-action="admin-toggle-block" data-id="${u.id}" data-val="${u.is_blocked}">
-              ${u.is_blocked ? "ביטול חסימה" : "חסימה"}</button>
+            <button class="btn btn-ghost btn-small" data-action="admin-toggle-block" data-id="${u.id}" data-val="${u.is_banned}">
+              ${u.is_banned ? "ביטול חסימה" : "חסימה"}</button>
             <button class="btn btn-ghost btn-small" data-action="admin-toggle-role" data-id="${u.id}" data-val="${u.role}">
               ${u.role === "admin" ? "הסרת ניהול" : "הפיכה למנהל"}</button>`}
           </td>
@@ -1351,6 +1355,8 @@ async function viewAdmin() {
           <input type="text" name="slug" required pattern="[a-z0-9-]+" dir="ltr" placeholder="my-category"></label>
         <label>תיאור
           <input type="text" name="description" maxlength="300"></label>
+        <label>סמל <span class="hint">(תו אחד, למשל ☾)</span>
+          <input type="text" name="icon" maxlength="4"></label>
         <label>סדר תצוגה
           <input type="text" name="sort_order" inputmode="numeric" value="0" dir="ltr"></label>
         <div class="form-actions">
@@ -1373,6 +1379,7 @@ async function viewAdmin() {
       name: fd.get("name").trim(),
       slug: fd.get("slug").trim().toLowerCase(),
       description: fd.get("description").trim() || null,
+      icon: fd.get("icon").trim() || null,
       sort_order: parseInt(fd.get("sort_order"), 10) || 0,
     };
     const id = fd.get("id");
@@ -1424,14 +1431,15 @@ document.addEventListener("click", async (e) => {
     if (!requireLogin(location.hash)) return;
     const table = action === "like" ? "thread_likes" : "thread_bookmarks";
     const set = action === "like" ? state.likes : state.bookmarks;
+    const threadId = Number(id);
     btn.disabled = true;
-    const { error } = set.has(id)
-      ? await sb.from(table).delete().eq("thread_id", id).eq("user_id", state.user.id)
-      : await sb.from(table).insert({ thread_id: id, user_id: state.user.id });
+    const { error } = set.has(threadId)
+      ? await sb.from(table).delete().eq("thread_id", threadId).eq("user_id", state.user.id)
+      : await sb.from(table).insert({ thread_id: threadId, user_id: state.user.id });
     if (error) { toast(errText(error), true); btn.disabled = false; return; }
-    set.has(id) ? set.delete(id) : set.add(id);
+    set.has(threadId) ? set.delete(threadId) : set.add(threadId);
     if (action === "bookmark") {
-      toast(set.has(id) ? "עוקבים אחרי הדיון, תקבלו התראות על תגובות" : "המעקב אחרי הדיון בוטל");
+      toast(set.has(threadId) ? "עוקבים אחרי הדיון, תקבלו התראות על תגובות" : "המעקב אחרי הדיון בוטל");
     }
     refreshThreadView();
     return;
@@ -1440,17 +1448,18 @@ document.addEventListener("click", async (e) => {
   if (action === "helpful") {
     if (!requireLogin(location.hash)) return;
     btn.disabled = true;
-    const { error } = state.helpful.has(id)
-      ? await sb.from("post_likes").delete().eq("post_id", id).eq("user_id", state.user.id)
-      : await sb.from("post_likes").insert({ post_id: id, user_id: state.user.id });
+    const postId = Number(id);
+    const { error } = state.helpful.has(postId)
+      ? await sb.from("post_likes").delete().eq("post_id", postId).eq("user_id", state.user.id)
+      : await sb.from("post_likes").insert({ post_id: postId, user_id: state.user.id });
     if (error) { toast(errText(error), true); btn.disabled = false; return; }
-    state.helpful.has(id) ? state.helpful.delete(id) : state.helpful.add(id);
+    state.helpful.has(postId) ? state.helpful.delete(postId) : state.helpful.add(postId);
     refreshThreadView();
     return;
   }
 
-  if (action === "report-thread") { submitReport({ thread_id: id }); return; }
-  if (action === "report-post") { submitReport({ post_id: id }); return; }
+  if (action === "report-thread") { submitReport({ thread_id: Number(id) }); return; }
+  if (action === "report-post") { submitReport({ post_id: Number(id) }); return; }
 
   if (action === "report-resolve" || action === "report-dismiss") {
     const { error } = await sb.from("reports").update({
@@ -1547,7 +1556,7 @@ document.addEventListener("click", async (e) => {
     const blocked = btn.dataset.val === "true";
     if (!confirm(blocked ? "לבטל את חסימת המשתמש?" : "לחסום את המשתמש מפרסום?")) return;
     const { error } = await sb.from("profiles")
-      .update({ is_blocked: !blocked }).eq("id", id);
+      .update({ is_banned: !blocked }).eq("id", id);
     if (error) { toast(errText(error), true); return; }
     toast(blocked ? "החסימה בוטלה" : "המשתמש נחסם"); viewAdmin();
     return;
@@ -1557,14 +1566,14 @@ document.addEventListener("click", async (e) => {
     const isAdm = btn.dataset.val === "admin";
     if (!confirm(isAdm ? "להסיר הרשאות מנהל?" : "להעניק הרשאות מנהל מלאות?")) return;
     const { error } = await sb.from("profiles")
-      .update({ role: isAdm ? "user" : "admin" }).eq("id", id);
+      .update({ role: isAdm ? "member" : "admin" }).eq("id", id);
     if (error) { toast(errText(error), true); return; }
     toast("התפקיד עודכן"); viewAdmin();
     return;
   }
 
   if (action === "admin-edit-category") {
-    const c = state.categories.find((x) => x.id === id);
+    const c = state.categories.find((x) => x.id === Number(id));
     const form = document.getElementById("category-form");
     if (!c || !form) return;
     const els = form.elements;
@@ -1572,6 +1581,7 @@ document.addEventListener("click", async (e) => {
     els.namedItem("name").value = c.name;
     els.namedItem("slug").value = c.slug;
     els.namedItem("description").value = c.description || "";
+    els.namedItem("icon").value = c.icon || "";
     els.namedItem("sort_order").value = c.sort_order;
     document.getElementById("cat-form-title").textContent = `עריכת קטגוריה: ${c.name}`;
     form.scrollIntoView({ behavior: "smooth" });
@@ -1597,8 +1607,8 @@ document.addEventListener("submit", async (e) => {
     const imageUrl = await resolveImageUrl(replyForm, null);
     if (imageUrl === null && replyForm.querySelector('input[name="image"]')?.files?.length) return;
     const { error } = await sb.from("posts").insert({
-      thread_id: app.dataset.threadId,
-      parent_id: replyForm.dataset.parent,
+      thread_id: Number(app.dataset.threadId),
+      parent_post_id: Number(replyForm.dataset.parent),
       author_id: state.user.id,
       body,
       image_url: imageUrl,
