@@ -34,7 +34,7 @@
   }
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="assets/styles.css?v=13">
+  <link rel="stylesheet" href="assets/styles.css?v=14">
   <!-- Supabase JS (חינמי, נטען מ-CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -43,6 +43,9 @@
 
   <header class="site-header">
     <div class="wrap header-inner">
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="פתיחת תפריט">
+        <span></span><span></span><span></span>
+      </button>
       <a class="brand" href="#/">
         <span class="brand-moon" aria-hidden="true">☾</span>
         <span class="brand-text">
@@ -95,6 +98,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="assets/app.js?v=13"></script>
+  <script type="module" src="assets/app.js?v=14"></script>
 </body>
 </html>
