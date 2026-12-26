@@ -890,8 +890,18 @@ function viewForgot() {
   });
 }
 
-function viewResetPassword() {
+async function viewResetPassword() {
   if (!authGuardConfigured()) return;
+  const { data } = await sb.auth.getSession();
+  if (!data.session) {
+    app.innerHTML = `
+    <section class="form-card">
+      <h1>קביעת סיסמה חדשה</h1>
+      <div class="error-box">קישור האיפוס פג תוקף או שכבר נעשה בו שימוש.</div>
+      <p class="hint"><a href="#/forgot">בקשת קישור איפוס חדש</a></p>
+    </section>`;
+    return;
+  }
   app.innerHTML = `
     <section class="form-card">
       <h1>קביעת סיסמה חדשה</h1>
@@ -1632,7 +1642,9 @@ document.addEventListener("submit", async (e) => {
 
 function route() {
   const hash = location.hash || "#/";
-  // קישורי Auth של Supabase מגיעים כ-#access_token=... ולא כניתוב שלנו
+  // קישור איפוס סיסמה של Supabase מגיע כ-hash עם type=recovery וטוקן.
+  // מציגים מיד את טופס קביעת הסיסמה החדשה.
+  if (hash.includes("type=recovery")) return viewResetPassword();
   if (!hash.startsWith("#/")) return;
   const [path, queryString] = hash.slice(2).split("?");
   const params = new URLSearchParams(queryString || "");
@@ -1667,12 +1679,9 @@ function route() {
 /* ---------- אתחול ---------- */
 
 async function init() {
-  await loadCategories();
+  const isRecovery = location.hash.includes("type=recovery");
   if (sb) {
-    const { data } = await sb.auth.getSession();
-    state.user = data.session?.user || null;
-    await loadProfile();
-    await loadMyMarks();
+    // רישום המאזין לפני כל המתנה, כדי לא לפספס את אירוע איפוס הסיסמה
     sb.auth.onAuthStateChange(async (event, session) => {
       state.user = session?.user || null;
       await loadProfile();
@@ -1682,6 +1691,16 @@ async function init() {
       if (event === "PASSWORD_RECOVERY") { go("#/reset-password"); route(); }
       else if (event === "SIGNED_OUT") route();
     });
+    const { data } = await sb.auth.getSession();
+    state.user = data.session?.user || null;
+    await loadProfile();
+    await loadMyMarks();
+  }
+  await loadCategories();
+  if (isRecovery) {
+    renderNav();
+    window.addEventListener("hashchange", route);
+    return viewResetPassword();
   }
   renderNav();
   loadUnreadCounts();
