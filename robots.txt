@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
 
+# אזורים פרטיים בפורום נמצאים מאחורי התחברות ואינם ניתנים לסריקה.
+# העמודים הציבוריים הם דף הבית, הקטגוריות, אנציקלופדיית הקלפים והתכנים המיוחדים.
+
 Sitemap: https://moshe-zohar-tarot.github.io/tarot-forum/sitemap.xml
