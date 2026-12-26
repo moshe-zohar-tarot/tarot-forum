@@ -228,9 +228,9 @@ async function loadMyMarks() {
     sb.from("post_likes").select("post_id").eq("user_id", state.user.id),
     sb.from("user_follows").select("following_id").eq("follower_id", state.user.id),
   ]);
-  (likes.data || []).forEach((r) => state.likes.add(r.thread_id));
-  (marks.data || []).forEach((r) => state.bookmarks.add(r.thread_id));
-  (helpful.data || []).forEach((r) => state.helpful.add(r.post_id));
+  (likes.data || []).forEach((r) => state.likes.add(Number(r.thread_id)));
+  (marks.data || []).forEach((r) => state.bookmarks.add(Number(r.thread_id)));
+  (helpful.data || []).forEach((r) => state.helpful.add(Number(r.post_id)));
   state.followingUsers = new Set((follows.data || []).map((r) => r.following_id));
 }
 
@@ -401,7 +401,7 @@ function weeklyChallenge(date = new Date()) {
 
 function threadCard(t) {
   return `
-  <article class="thread-card">
+  <article class="thread-card" data-thread-link="${t.id}" role="link" tabindex="0" aria-label="כניסה לדיון ${esc(t.title)}">
     <div class="meta">
       ${t.is_pinned ? `<span class="badge pinned">📌 נעוץ</span>` : ""}
       ${t.is_locked ? `<span class="badge locked">🔒 נעול</span>` : ""}
@@ -783,15 +783,36 @@ async function viewThread(id) {
   if (!sb) { app.innerHTML = `<div class="empty">הפורום ממתין לחיבור ל-Supabase.</div>`; return; }
   app.innerHTML = `<div class="loading">טוען דיון…</div>`;
 
-  const [{ data: t, error }, { data: posts }] = await Promise.all([
-    sb.from("threads").select(THREAD_SELECT).eq("id", id).single(),
-    sb.from("posts").select(POST_SELECT).eq("thread_id", id).eq("is_deleted", false).order("created_at"),
-  ]);
-  if (error || !t) {
-    app.innerHTML = `<div class="empty">הדיון לא נמצא. <a href="#/">חזרה לבית</a></div>`;
+  const threadId = Number(id);
+  if (!Number.isFinite(threadId) || threadId <= 0) {
+    app.innerHTML = `<div class="empty">הקישור לדיון אינו תקין. <a href="#/">חזרה לבית</a></div>`;
     return;
   }
-  sb.rpc("increment_thread_views", { tid: Number(id) }).then(() => {}, () => {});
+  let t = null, posts = [], postsError = null;
+  try {
+    const [threadRes, postsRes] = await Promise.all([
+      sb.from("threads").select(THREAD_SELECT).eq("id", threadId).maybeSingle(),
+      sb.from("posts").select(POST_SELECT).eq("thread_id", threadId).eq("is_deleted", false).order("created_at"),
+    ]);
+    if (threadRes.error) throw threadRes.error;
+    t = threadRes.data;
+    posts = postsRes.data || [];
+    postsError = postsRes.error || null;
+  } catch (err) {
+    app.innerHTML = `<div class="empty">לא הצלחנו לטעון את הדיון כרגע. בדקו את החיבור ונסו שוב.<br><br>
+      <button class="btn" type="button" data-action="retry-thread" data-id="${threadId}">ניסיון נוסף</button>
+      <a class="btn btn-ghost" href="#/">חזרה לבית</a></div>`;
+    return;
+  }
+  if (!t) {
+    app.innerHTML = `<div class="empty">הדיון לא נמצא או הוסר. <a href="#/">חזרה לבית</a></div>`;
+    return;
+  }
+  if (t.is_deleted && !isAdmin()) {
+    app.innerHTML = `<div class="empty">הדיון הוסר. <a href="#/">חזרה לבית</a></div>`;
+    return;
+  }
+  sb.rpc("increment_thread_views", { tid: threadId }).then(() => {}, () => {});
 
   setMeta({
     title: `${t.title} | ${BRAND_NAME}`,
@@ -811,20 +832,30 @@ async function viewThread(id) {
 
   const mine = state.user && t.author_id === state.user.id;
   const topLevel = (posts || []).filter((p) => !p.parent_post_id);
-  const repliesOf = (pid) => (posts || []).filter((p) => p.parent_post_id === pid);
-  const liked = state.likes.has(t.id);
-  const following = state.bookmarks.has(t.id);
+  const repliesOf = (pid) => (posts || []).filter((p) => Number(p.parent_post_id) === Number(pid));
+  const liked = state.likes.has(Number(t.id));
+  const following = state.bookmarks.has(Number(t.id));
 
   // דיונים קשורים מאותה קטגוריה, לקישורים פנימיים
   let related = [];
-  if (t.category_id) {
-    const { data } = await sb.from("threads").select(THREAD_SELECT)
-      .eq("category_id", t.category_id).neq("id", t.id).eq("is_deleted", false)
-      .order("last_activity_at", { ascending: false }).limit(3);
-    related = data || [];
-  }
-
-  const pollData = await loadPoll(t.id);
+  let pollData = null;
+  try {
+    const extras = await Promise.race([
+      Promise.all([
+        t.category_id
+          ? sb.from("threads").select(THREAD_SELECT)
+              .eq("category_id", t.category_id).neq("id", t.id).eq("is_deleted", false)
+              .order("last_activity_at", { ascending: false }).limit(3)
+          : Promise.resolve({ data: [] }),
+        loadPoll(t.id),
+      ]),
+      new Promise((resolve) => setTimeout(() => resolve(null), 6000)),
+    ]);
+    if (extras) {
+      related = extras[0]?.data || [];
+      pollData = extras[1] || null;
+    }
+  } catch { related = []; pollData = null; }
 
   app.innerHTML = `
     <p><a href="#/">→ חזרה לכל הדיונים</a></p>
@@ -867,6 +898,7 @@ async function viewThread(id) {
     </article>
 
     <h2 class="section-title">תגובות (${(posts || []).length})</h2>
+    ${postsError ? `<div class="empty">התגובות לא נטענו כרגע, אבל אפשר לנסות להגיב או לרענן את העמוד.</div>` : ""}
     <section class="posts">
       ${topLevel.length
         ? topLevel.map((p) => postHtml(p, false, t) +
@@ -906,7 +938,7 @@ async function viewThread(id) {
       btn.disabled = false; return;
     }
     const { error: err } = await sb.from("posts")
-      .insert({ thread_id: t.id, author_id: state.user.id, body, image_url: imageUrl });
+      .insert({ thread_id: Number(t.id), author_id: state.user.id, body, image_url: imageUrl });
     if (err) { toast(errText(err), true); btn.disabled = false; return; }
     toast("התגובה פורסמה");
     viewThread(t.id);
@@ -1895,11 +1927,35 @@ async function submitReport(target) {
   toast("הדיווח נשלח למנהל, תודה על הערנות");
 }
 
+function closeMenu() {
+  nav.classList.remove("open");
+  const toggle = document.getElementById("menu-toggle");
+  if (toggle) {
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", "פתיחת תפריט");
+  }
+}
+
 document.addEventListener("click", async (e) => {
+  if (e.target.closest("#menu-toggle")) {
+    const open = nav.classList.toggle("open");
+    const toggle = document.getElementById("menu-toggle");
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "סגירת תפריט" : "פתיחת תפריט");
+    return;
+  }
+  if (e.target.closest("#main-nav a, #main-nav button")) closeMenu();
+  const card = e.target.closest("[data-thread-link]");
+  if (card && !e.target.closest("a, button")) {
+    go(`#/thread/${card.dataset.threadLink}`);
+    return;
+  }
   const btn = e.target.closest("[data-action]");
   if (!btn) return;
   const action = btn.dataset.action;
   const id = btn.dataset.id;
+
+  if (action === "retry-thread") { viewThread(id); return; }
 
   if (action === "logout") {
     await sb?.auth.signOut();
@@ -2194,9 +2250,19 @@ document.addEventListener("submit", async (e) => {
   }
 });
 
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeMenu();
+  const card = e.target.closest?.("[data-thread-link]");
+  if (card && (e.key === "Enter" || e.key === " ") && !e.target.closest("a, button")) {
+    e.preventDefault();
+    go(`#/thread/${card.dataset.threadLink}`);
+  }
+});
+
 /* ---------- ניתוב ---------- */
 
 function route() {
+  closeMenu();
   const hash = location.hash || "#/";
   // קישור איפוס סיסמה של Supabase מגיע כ-hash עם type=recovery וטוקן.
   // מציגים מיד את טופס קביעת הסיסמה החדשה.

@@ -467,3 +467,30 @@ img,video,iframe{max-width:100%}
   .daily-card-img{width:190px;max-width:70vw}
   .daily-card .actions{justify-content:center}
 }
+
+/* תפריט המבורגר */
+.header-inner{position:relative;flex-wrap:nowrap!important;justify-content:flex-start}
+.menu-toggle{display:inline-flex;flex-direction:column;justify-content:center;gap:6px;
+  width:48px;height:48px;flex:none;padding:12px;border-radius:12px;cursor:pointer;
+  background:var(--card);border:1px solid var(--gold2)}
+.menu-toggle span{display:block;height:3px;border-radius:3px;background:var(--gold)}
+.menu-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.main-nav{display:none!important}
+.main-nav.open{display:flex!important;flex-direction:column;align-items:stretch;flex-wrap:nowrap!important;
+  position:absolute;top:calc(100% + .4rem);inset-inline-start:0;z-index:60;
+  width:min(330px,92vw);max-height:calc(100dvh - 110px);overflow-y:auto;
+  padding:.6rem;border-radius:16px;border:1px solid var(--gold2);
+  background:linear-gradient(180deg,#171038,#0d0a26);box-shadow:0 24px 60px rgba(0,0,0,.65)}
+.main-nav.open a,.main-nav.open button{display:flex;align-items:center;min-height:48px;
+  padding:.6rem .9rem;border-radius:10px;white-space:normal;text-align:start;width:100%}
+.main-nav.open .who{display:flex;align-items:center;gap:.5rem;padding:.6rem .9rem}
+.thread-card[data-thread-link]{cursor:pointer}
+.thread-card[data-thread-link]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (max-width:640px){
+  .brand-text strong{font-size:1rem}
+  .brand-text small{font-size:.78rem}
+}
+
+/* כפתור וואטסאפ צף */
+.whatsapp-float{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:18px;z-index:999;width:58px;height:58px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.45);text-decoration:none}
+.whatsapp-float:active{transform:scale(.94)}
