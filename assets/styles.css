@@ -79,7 +79,7 @@ code{background:#0007; padding:.1em .4em; border-radius:6px; direction:ltr; unic
 .btn-small{padding:.3rem .8rem; font-size:.88rem}
 .btn.active{background:linear-gradient(180deg,var(--accent),#6a4fd0); color:#fff;
   box-shadow:0 4px 16px rgba(139,111,232,.4)}
-input[type=text],input[type=email],input[type=password],input[type=search],textarea,select{
+input[type=text],input[type=email],input[type=password],input[type=search],input[type=tel],textarea,select{
   width:100%; background:#0d0620; color:var(--ink); border:1px solid var(--border);
   border-radius:12px; padding:.65rem .85rem; font:inherit; margin-top:.3rem}
 input[type=file]{margin-top:.35rem; color:var(--muted); font:inherit; font-size:.9rem; max-width:100%}
@@ -414,7 +414,7 @@ img,video,iframe{max-width:100%; height:auto}
   .tabs .btn{min-height:44px; padding-inline:.4rem}
   .search-box{flex-direction:column}
   .search-box .btn{min-height:48px; width:100%}
-  input[type=text],input[type=email],input[type=password],input[type=search],textarea,select{
+  input[type=text],input[type=email],input[type=password],input[type=search],input[type=tel],textarea,select{
     font-size:16px; min-height:48px; padding:.7rem .85rem}
   textarea{min-height:110px}
   .btn{min-height:44px}
@@ -507,3 +507,13 @@ img,video,iframe{max-width:100%}
   font-weight:800;display:inline-flex;align-items:center;justify-content:center;
   border:2px solid #0d0a26;line-height:1}
 .notif-badge[hidden]{display:none}
+
+
+/* טופס יצירת קשר */
+.contact-card{max-width:640px}
+.contact-intro{color:var(--muted);margin-top:0}
+.contact-actions{margin-top:1.4rem}
+.contact-submit{width:100%;min-height:56px;font-size:1.08rem}
+.contact-alt{text-align:center;color:var(--muted);margin:1.2rem 0 0}
+.contact-alt a{font-weight:700}
+.contact-success{font-size:1.02rem;line-height:1.6}

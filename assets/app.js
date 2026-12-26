@@ -206,6 +206,7 @@ function renderNav() {
     <a href="#/spreads">פריסות</a>
     <a href="#/learn">לימוד למתחילים</a>
     <a href="#/challenge">אתגר שבועי</a>
+    <a href="#/contact">יצירת קשר</a>
     <a href="#/new">דיון חדש</a>
     ${state.user ? `
       <a href="#/notifications">התראות${badgeCount(state.unreadNotifications)}</a>
@@ -567,6 +568,7 @@ async function viewHome(params) {
           ${state.user ? `<a class="btn btn-ghost" href="#/profile">הפרופיל שלי</a>`
             : `<a class="btn btn-ghost" href="#/register">הרשמה חינם</a>
                <a class="btn btn-ghost" href="#/login">התחברות</a>`}
+          <a class="btn btn-ghost" href="#/contact">יצירת קשר</a>
         </div>
       </div>
       <img class="hero-card hero-card-end" src="assets/cards/star-moon.jpg" alt="" aria-hidden="true">
@@ -1262,6 +1264,105 @@ async function viewThreadForm(editId, params = new URLSearchParams()) {
         .insert({ thread_id: data.id, user_id: state.user.id })
         .then(() => state.bookmarks.add(data.id), () => {});
       toast("הדיון פורסם 🎉"); go(`#/thread/${data.id}`);
+    }
+  });
+}
+
+/* ---------- יצירת קשר ---------- */
+
+function viewContact() {
+  setMeta({
+    title: `יצירת קשר | ${BRAND_NAME}`,
+    description: "פנייה אישית למשה זוהר בנושאי טארוט, נומרולוגיה ומיסטיקה.",
+    hash: "#/contact",
+  });
+  app.innerHTML = `
+    <section class="form-card contact-card">
+      <h1>יצירת קשר</h1>
+      <p class="contact-intro">מלאו את הפרטים ומשה זוהר יחזור אליכם בהקדם.</p>
+      <form id="contact-form" novalidate>
+        <label>שם מלא
+          <input type="text" name="full_name" required minlength="2" maxlength="80"
+            autocomplete="name" placeholder="השם המלא שלכם"></label>
+        <label>מספר טלפון
+          <input type="tel" name="phone" required maxlength="20" autocomplete="tel"
+            inputmode="tel" dir="ltr" placeholder="0521234567"></label>
+        <label>במה אני יכול לעזור לך?
+          <textarea name="message" required minlength="3" maxlength="2000" rows="6"
+            placeholder="כתבו כאן במה תרצו עזרה"></textarea></label>
+        <div class="hp" aria-hidden="true">
+          <label>אין למלא שדה זה <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <div class="form-actions contact-actions">
+          <button class="btn contact-submit" type="submit">שליחת הפנייה</button>
+        </div>
+        <div id="contact-status" aria-live="polite"></div>
+      </form>
+      <p class="contact-alt">אפשר גם לפנות בוואטסאפ:
+        <a href="https://wa.me/972522395321" target="_blank" rel="noopener">0522395321</a></p>
+    </section>`;
+
+  document.getElementById("contact-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const status = document.getElementById("contact-status");
+    const btn = form.querySelector("button[type=submit]");
+    const fd = new FormData(form);
+    const fullName = String(fd.get("full_name") || "").trim();
+    const rawPhone = String(fd.get("phone") || "").trim();
+    const message = String(fd.get("message") || "").trim();
+    const phone = rawPhone.replace(/[\s().-]/g, "").replace(/^\+972/, "0").replace(/^972(?=5)/, "0");
+    const validPhone = /^0(?:[23489]\d{7}|[57]\d{8})$/.test(phone);
+
+    if (String(fd.get("website") || "").trim()) return;
+    if (fullName.length < 2) {
+      status.innerHTML = `<div class="error-box">יש למלא שם מלא.</div>`;
+      form.elements.full_name.focus();
+      return;
+    }
+    if (!validPhone) {
+      status.innerHTML = `<div class="error-box">יש למלא מספר טלפון ישראלי תקין.</div>`;
+      form.elements.phone.focus();
+      return;
+    }
+    if (message.length < 3) {
+      status.innerHTML = `<div class="error-box">יש לכתוב במה אפשר לעזור לך.</div>`;
+      form.elements.message.focus();
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "שולח את הפנייה";
+    status.innerHTML = "";
+    try {
+      const response = await fetch("https://formsubmit.co/ajax/moshe42z@icloud.com", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        body: JSON.stringify({
+          "שם מלא": fullName,
+          "מספר טלפון": phone,
+          "במה אני יכול לעזור": message,
+          "_subject": `פנייה חדשה מהפורום: ${fullName}`,
+          "_template": "table",
+          "_captcha": "false",
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      const succeeded = response.ok && result &&
+        (result.success === true || String(result.success).toLowerCase() === "true");
+      if (!succeeded) throw new Error("contact submit failed");
+      form.reset();
+      status.innerHTML = `<div class="notice contact-success">הפנייה נשלחה בהצלחה. תודה, משה זוהר יחזור אליך בהקדם.</div>`;
+      toast("הפנייה נשלחה בהצלחה");
+    } catch {
+      status.innerHTML = `<div class="error-box">השליחה לא הצליחה כרגע. אפשר לנסות שוב בעוד רגע או לפנות בוואטסאפ למספר <a href="https://wa.me/972522395321" target="_blank" rel="noopener">0522395321</a>.</div>`;
+      toast("השליחה לא הצליחה, אפשר לפנות בוואטסאפ", true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "שליחת הפנייה";
     }
   });
 }
@@ -2321,6 +2422,7 @@ function route() {
   if (parts[0] === "spreads") return viewSpreads();
   if (parts[0] === "learn") return viewLearn();
   if (parts[0] === "challenge") return viewChallenge();
+  if (parts[0] === "contact") return viewContact();
   if (parts[0] === "new") return viewThreadForm(null, params);
   if (parts[0] === "edit-thread" && parts[1]) return viewThreadForm(parts[1]);
   if (parts[0] === "register") return viewRegister();
