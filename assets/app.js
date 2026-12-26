@@ -34,7 +34,7 @@ const nav = document.getElementById("main-nav");
 
 document.getElementById("forum-name").textContent = FORUM_NAME || "פורום טארוט";
 document.getElementById("forum-tagline").textContent = FORUM_TAGLINE || "";
-document.title = `${FORUM_NAME || "פורום טארוט"} — דיונים, שאלות ופירושים`;
+document.title = `${FORUM_NAME || "פורום טארוט"} | דיונים, שאלות ופירושים`;
 if (!sb) document.getElementById("setup-banner").hidden = false;
 
 /* ---------- עזרים ---------- */
@@ -190,8 +190,8 @@ async function viewHome(params) {
 
   app.innerHTML = `
     <section class="hero">
-      <h1>🔮 ${esc(FORUM_NAME || "פורום טארוט")}</h1>
-      <p>מרחב קהילתי לשאלות, דיונים ופירושים בקלפי הטארוט — משמעות קלפים, פריסות,
+      <h1>${esc(FORUM_NAME || "פורום טארוט")}</h1>
+      <p>מרחב קהילתי לשאלות, דיונים ופירושים בקלפי הטארוט. משמעות קלפים, פריסות,
          אהבה וזוגיות, קריירה וכסף והתפתחות רוחנית. הצפייה חופשית לכולם.</p>
       <a class="btn" href="#/new">✍️ פתיחת דיון חדש</a>
     </section>
@@ -459,7 +459,7 @@ function viewRegister() {
     <section class="form-card">
       <h1>הרשמה לפורום</h1>
       <form id="register-form">
-        <label>כינוי משתמש <span class="hint">(יוצג בפורום, 2–30 תווים)</span>
+        <label>כינוי משתמש <span class="hint">(יוצג בפורום, 2 עד 30 תווים)</span>
           <input type="text" name="username" required minlength="2" maxlength="30" autocomplete="username"></label>
         <label>שם תצוגה <span class="hint">(לא חובה)</span>
           <input type="text" name="display_name" maxlength="60" autocomplete="name"></label>
@@ -697,7 +697,7 @@ async function viewAdmin() {
       ${(users || []).map((u) => `
         <tr>
           <td><a href="#/user/${encodeURIComponent(u.username)}">${esc(u.username)}</a></td>
-          <td>${esc(u.display_name || "—")}</td>
+          <td>${esc(u.display_name || "ללא")}</td>
           <td>${u.role === "admin" ? `<span class="tag-admin">מנהל</span>` : "משתמש"}</td>
           <td>${u.is_blocked ? `<span class="tag-blocked">חסום</span>` : "פעיל"}</td>
           <td>${fmtDate(u.created_at)}</td>
@@ -718,7 +718,7 @@ async function viewAdmin() {
       ${state.categories.filter((c) => c.id).map((c) => `
         <tr>
           <td>${esc(c.name)}</td><td dir="ltr">${esc(c.slug)}</td>
-          <td>${esc(c.description || "—")}</td><td>${c.sort_order}</td>
+          <td>${esc(c.description || "ללא")}</td><td>${c.sort_order}</td>
           <td>
             <button class="btn btn-ghost btn-small" data-action="admin-edit-category" data-id="${c.id}">עריכה</button>
             <button class="btn btn-danger btn-small" data-action="admin-delete-category" data-id="${c.id}">מחיקה</button>
@@ -732,7 +732,7 @@ async function viewAdmin() {
         <input type="hidden" name="id">
         <label>שם הקטגוריה
           <input type="text" name="name" required minlength="2" maxlength="80"></label>
-        <label>Slug <span class="hint">(אנגלית קטנה, מספרים ומקפים — מופיע בכתובת)</span>
+        <label>Slug <span class="hint">(אנגלית קטנה ומספרים, מופיע בכתובת)</span>
           <input type="text" name="slug" required pattern="[a-z0-9-]+" dir="ltr" placeholder="my-category"></label>
         <label>תיאור
           <input type="text" name="description" maxlength="300"></label>
