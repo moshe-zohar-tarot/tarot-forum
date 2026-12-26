@@ -34,10 +34,13 @@
   }
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="assets/styles.css?v=16">
+  <link rel="stylesheet" href="assets/styles.css?v=17">
   <!-- Supabase JS (חינמי, נטען מ-CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-</head>
+<script type="application/ld+json">
+  [{"@context":"https://schema.org","@type":"Organization","name":"משה זוהר | פורום הטארוט והמיסטיקה","url":"https://moshe-zohar-tarot.github.io/tarot-forum/","founder":{"@type":"Person","name":"משה זוהר"},"slogan":"המקום שבו הסמלים מקבלים משמעות","image":"https://moshe-zohar-tarot.github.io/tarot-forum/assets/og-image.jpg"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"מהו פורום הטארוט והמיסטיקה של משה זוהר?","acceptedAnswer":{"@type":"Answer","text":"קהילת טארוט ומיסטיקה בעברית ללימוד 78 הקלפים, פריסות ופירושים, שאלות ודיונים. הצפייה חופשית לכולם ופרסום פתוח לחברים רשומים."}},{"@type":"Question","name":"איפה אפשר ללמוד את משמעות קלפי הטארוט?","acceptedAnswer":{"@type":"Answer","text":"באנציקלופדיית 78 הקלפים של הפורום, עם משמעות ישרה והפוכה, סמלים ומילות מפתח לכל קלף ותמונה מקורית מחפיסת ריידר וייט."}},{"@type":"Question","name":"איך יוצרים קשר עם משה זוהר?","acceptedAnswer":{"@type":"Answer","text":"דרך טופס יצירת הקשר בפורום או בוואטסאפ במספר 0522395321."}}]}]
+  </script>
+  </head>
 <body>
   <div class="stars" aria-hidden="true"></div>
 
@@ -94,10 +97,22 @@
         <a href="#/spreads">מדור פריסות</a>
         <a href="#/learn">לימוד למתחילים</a>
         <a href="#/challenge">אתגר שבועי</a>
+        <a href="#/contact">יצירת קשר</a>
       </nav>
       <p><strong>משה זוהר | פורום הטארוט והמיסטיקה</strong><br>המקום שבו הסמלים מקבלים משמעות. התוכן בפורום הוא דעות המשתמשים ואינו תחליף לייעוץ מקצועי.</p>
       <p class="footer-rules">כללי הקהילה: כבוד הדדי, בלי ספאם ופרסום עצמי, בלי תוכן פוגעני. המנהל רשאי להסיר תוכן ולחסום משתמשים.</p>
     </div>
+  
+      <section id="faq" aria-label="שאלות נפוצות">
+        <h2>שאלות נפוצות</h2>
+        <details><summary>מהו פורום הטארוט והמיסטיקה של משה זוהר?</summary>
+        <p>קהילת טארוט ומיסטיקה בעברית ללימוד 78 הקלפים, פריסות ופירושים, שאלות ודיונים. הצפייה חופשית לכולם ופרסום פתוח לחברים רשומים.</p></details>
+        <details><summary>איפה אפשר ללמוד את משמעות קלפי הטארוט?</summary>
+        <p>ב<a href="cards/">אנציקלופדיית 78 הקלפים</a> של הפורום, עם משמעות ישרה והפוכה, סמלים ומילות מפתח לכל קלף ותמונה מקורית מחפיסת ריידר וייט.</p></details>
+        <details><summary>איך יוצרים קשר עם משה זוהר?</summary>
+        <p>דרך <a href="#/contact">טופס יצירת הקשר</a> בפורום או בוואטסאפ במספר 0522395321.</p></details>
+        <p><a href="cards/">אנציקלופדיית הקלפים</a> · <a href="categories/">קטגוריות הפורום</a></p>
+      </section>
   </footer>
 
   <a class="whatsapp-float" href="https://wa.me/972522395321" target="_blank" rel="noopener" aria-label="יצירת קשר בוואטסאפ עם משה זוהר">
@@ -106,6 +121,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="assets/app.js?v=16"></script>
+  <script type="module" src="assets/app.js?v=17"></script>
 </body>
 </html>

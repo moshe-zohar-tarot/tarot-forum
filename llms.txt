@@ -1,0 +1,113 @@
+# משה זוהר | פורום הטארוט והמיסטיקה
+
+> המקום שבו הסמלים מקבלים משמעות. קהילת טארוט ומיסטיקה בעברית של משה זוהר, ללימוד 78 קלפי הטארוט, פריסות ופירושים, שאלות באהבה ויחסים, קריירה וכספים, נומרולוגיה, אסטרולוגיה וקבלה. הצפייה בפורום חופשית לכולם, ופרסום דיונים ותגובות פתוח לחברים רשומים.
+
+## עמודים מרכזיים
+
+* [פורום הטארוט והמיסטיקה](https://moshe-zohar-tarot.github.io/tarot-forum/): עמוד הבית של הפורום, עם קלף יומי, אתגר שבועי ודיונים אחרונים.
+* [אנציקלופדיית 78 הקלפים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/): משמעות ישרה והפוכה, סמלים ומילות מפתח לכל קלף, עם התמונה המקורית מחפיסת ריידר וייט.
+* [קטגוריות הפורום](https://moshe-zohar-tarot.github.io/tarot-forum/categories/): כל אזורי הדיון של הקהילה.
+* [יצירת קשר](https://moshe-zohar-tarot.github.io/tarot-forum/#/contact): טופס פנייה למשה זוהר.
+
+## קטגוריות הפורום
+
+* [קבלת פנים והיכרות](https://moshe-zohar-tarot.github.io/tarot-forum/categories/welcome.html): ברוכים הבאים לקהילה, הציגו את עצמכם והכירו חברים חדשים.
+* [טארוט למתחילים](https://moshe-zohar-tarot.github.io/tarot-forum/categories/beginners.html): צעדים ראשונים בעולם הטארוט, שאלות בסיס ותרגול מודרך.
+* [לימוד 78 קלפי הטארוט](https://moshe-zohar-tarot.github.io/tarot-forum/categories/cards.html): משמעות כל הקלפים, סמליות, יסודות ופירושים מעמיקים.
+* [קלפים הפוכים](https://moshe-zohar-tarot.github.io/tarot-forum/categories/reversed.html): איך לקרוא קלפים הפוכים ומה הם מוסיפים לפריסה.
+* [סמלים וצירופי קלפים](https://moshe-zohar-tarot.github.io/tarot-forum/categories/symbols.html): סמלים חוזרים, צירופים ויחסים בין קלפים בפריסה.
+* [פריסות טארוט](https://moshe-zohar-tarot.github.io/tarot-forum/categories/spreads.html): פריסות מוכרות ומקוריות, שיטות קריאה ופירוש משותף.
+* [אהבה ומערכות יחסים](https://moshe-zohar-tarot.github.io/tarot-forum/categories/love.html): שאלות ודיונים על אהבה, זוגיות ומערכות יחסים.
+* [עבודה קריירה וכספים](https://moshe-zohar-tarot.github.io/tarot-forum/categories/career.html): עבודה, פרנסה, עסקים והחלטות כלכליות.
+* [עזרה בפירוש פריסות](https://moshe-zohar-tarot.github.io/tarot-forum/categories/yes-no.html): הביאו פריסה וקבלו עזרה בפירוש, כולל שאלות כן ולא.
+* [התייעצות בין קוראי טארוט](https://moshe-zohar-tarot.github.io/tarot-forum/categories/general.html): התייעצות מקצועית בין קוראי טארוט על קריאות ומקרים.
+* [נומרולוגיה](https://moshe-zohar-tarot.github.io/tarot-forum/categories/numerology.html): מספרי גורל, שנה אישית ומשמעות המספרים בחיים.
+* [אסטרולוגיה](https://moshe-zohar-tarot.github.io/tarot-forum/categories/astrology.html): מפות לידה, מזלות, בתים והשפעות כוכבים.
+* [קבלה ומיסטיקה](https://moshe-zohar-tarot.github.io/tarot-forum/categories/spiritual.html): קבלה, רוחניות, התפתחות אישית וחיבור פנימי.
+* [טארוט כמקצוע](https://moshe-zohar-tarot.github.io/tarot-forum/categories/professional.html): עבודה עם לקוחות, אתיקה, תמחור ובניית פרקטיקה.
+* [שיחות חופשיות וקהילה](https://moshe-zohar-tarot.github.io/tarot-forum/categories/community.html): שיחות חופשיות, אירועים, מפגשים וחיי הקהילה.
+
+## אנציקלופדיית הקלפים
+
+* [קלף השוטה](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-fool.html): ארקנה גדולה, מילות מפתח התחלה, חופש, אמון, ספונטניות.
+* [קלף הקוסם](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-magician.html): ארקנה גדולה, מילות מפתח רצון, יכולת, מיקוד, יצירה.
+* [קלף הכוהנת הגדולה](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-high-priestess.html): ארקנה גדולה, מילות מפתח אינטואיציה, מסתורין, הקשבה, ידע פנימי.
+* [קלף הקיסרית](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-empress.html): ארקנה גדולה, מילות מפתח שפע, פוריות, אהבה, טבע.
+* [קלף הקיסר](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-emperor.html): ארקנה גדולה, מילות מפתח סדר, סמכות, יציבות, גבולות.
+* [קלף הכהן הגדול](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-hierophant.html): ארקנה גדולה, מילות מפתח מסורת, לימוד, ערכים, הדרכה.
+* [קלף האוהבים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-lovers.html): ארקנה גדולה, מילות מפתח אהבה, בחירה, חיבור, הרמוניה.
+* [קלף המרכבה](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-chariot.html): ארקנה גדולה, מילות מפתח ניצחון, שליטה, תנועה, נחישות.
+* [קלף הכוח](https://moshe-zohar-tarot.github.io/tarot-forum/cards/strength.html): ארקנה גדולה, מילות מפתח אומץ, רכות, סבלנות, שליטה עצמית.
+* [קלף הנזיר](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-hermit.html): ארקנה גדולה, מילות מפתח חיפוש פנימי, שקט, חכמה, התבוננות.
+* [קלף גלגל המזל](https://moshe-zohar-tarot.github.io/tarot-forum/cards/wheel-of-fortune.html): ארקנה גדולה, מילות מפתח שינוי, מחזוריות, מזל, תפנית.
+* [קלף הצדק](https://moshe-zohar-tarot.github.io/tarot-forum/cards/justice.html): ארקנה גדולה, מילות מפתח איזון, אמת, הוגנות, אחריות.
+* [קלף התלוי](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-hanged-man.html): ארקנה גדולה, מילות מפתח השהיה, זווית חדשה, ויתור, התבוננות.
+* [קלף המוות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/death.html): ארקנה גדולה, מילות מפתח סיום, שינוי עמוק, שחרור, לידה מחדש.
+* [קלף המתינות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/temperance.html): ארקנה גדולה, מילות מפתח איזון, סבלנות, ריפוי, הרמוניה.
+* [קלף השטן](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-devil.html): ארקנה גדולה, מילות מפתח כבלים, התמכרות, תשוקה, צל.
+* [קלף המגדל](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-tower.html): ארקנה גדולה, מילות מפתח זעזוע, התמוטטות, אמת, שחרור פתאומי.
+* [קלף הכוכב](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-star.html): ארקנה גדולה, מילות מפתח תקווה, ריפוי, השראה, שלווה.
+* [קלף הירח](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-moon.html): ארקנה גדולה, מילות מפתח חלומות, ערפל, תת מודע, אי ודאות.
+* [קלף השמש](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-sun.html): ארקנה גדולה, מילות מפתח שמחה, הצלחה, חיוניות, בהירות.
+* [קלף יום הדין](https://moshe-zohar-tarot.github.io/tarot-forum/cards/judgement.html): ארקנה גדולה, מילות מפתח התעוררות, קריאה פנימית, סליחה, התחלה חדשה.
+* [קלף העולם](https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-world.html): ארקנה גדולה, מילות מפתח השלמה, הישג, שלמות, סגירת מעגל.
+* [קלף אס המטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/ace-of-wands.html): מטות, מילות מפתח ניצוץ, השראה, התחלה, תשוקה.
+* [קלף שני מטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/two-of-wands.html): מטות, מילות מפתח תכנון, בחירה, חזון.
+* [קלף שלושה מטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/three-of-wands.html): מטות, מילות מפתח התרחבות, ציפייה, התקדמות.
+* [קלף ארבעה מטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/four-of-wands.html): מטות, מילות מפתח חגיגה, בית, יציבות, שמחה.
+* [קלף חמישה מטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/five-of-wands.html): מטות, מילות מפתח תחרות, חיכוך, מאבק.
+* [קלף שישה מטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/six-of-wands.html): מטות, מילות מפתח ניצחון, הכרה, הצלחה.
+* [קלף שבעה מטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/seven-of-wands.html): מטות, מילות מפתח הגנה, עמידה, אומץ.
+* [קלף שמונה מטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/eight-of-wands.html): מטות, מילות מפתח מהירות, תנועה, בשורות.
+* [קלף תשעה מטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/nine-of-wands.html): מטות, מילות מפתח התמדה, חוסן, זהירות.
+* [קלף עשרה מטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/ten-of-wands.html): מטות, מילות מפתח עומס, אחריות, משא.
+* [קלף נער המטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/page-of-wands.html): מטות, מילות מפתח סקרנות, בשורה, התלהבות.
+* [קלף אביר המטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/knight-of-wands.html): מטות, מילות מפתח פעולה, הרפתקה, תנופה.
+* [קלף מלכת המטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/queen-of-wands.html): מטות, מילות מפתח ביטחון, חום, עצמאות.
+* [קלף מלך המטות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/king-of-wands.html): מטות, מילות מפתח מנהיגות, חזון, יזמות.
+* [קלף אס הגביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/ace-of-cups.html): גביעים, מילות מפתח אהבה חדשה, רגש, פתיחות, שפע רגשי.
+* [קלף שני גביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/two-of-cups.html): גביעים, מילות מפתח שותפות, חיבור, משיכה.
+* [קלף שלושה גביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/three-of-cups.html): גביעים, מילות מפתח חברות, חגיגה, שמחה משותפת.
+* [קלף ארבעה גביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/four-of-cups.html): גביעים, מילות מפתח שעמום, אדישות, הזדמנות שמתפספסת.
+* [קלף חמישה גביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/five-of-cups.html): גביעים, מילות מפתח אכזבה, אובדן, חרטה.
+* [קלף שישה גביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/six-of-cups.html): גביעים, מילות מפתח נוסטלגיה, ילדות, זיכרונות.
+* [קלף שבעה גביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/seven-of-cups.html): גביעים, מילות מפתח חלומות, אשליות, בחירות רבות.
+* [קלף שמונה גביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/eight-of-cups.html): גביעים, מילות מפתח עזיבה, חיפוש, מעבר הלאה.
+* [קלף תשעה גביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/nine-of-cups.html): גביעים, מילות מפתח סיפוק, משאלה, הנאה.
+* [קלף עשרה גביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/ten-of-cups.html): גביעים, מילות מפתח אושר משפחתי, הרמוניה, הגשמה רגשית.
+* [קלף נער הגביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/page-of-cups.html): גביעים, מילות מפתח רגישות, מסר רגשי, דמיון.
+* [קלף אביר הגביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/knight-of-cups.html): גביעים, מילות מפתח רומנטיקה, הצעה, קסם.
+* [קלף מלכת הגביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/queen-of-cups.html): גביעים, מילות מפתח חמלה, אינטואיציה, הכלה.
+* [קלף מלך הגביעים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/king-of-cups.html): גביעים, מילות מפתח איזון רגשי, חכמה, רוגע.
+* [קלף אס החרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/ace-of-swords.html): חרבות, מילות מפתח בהירות, אמת, פריצת דרך.
+* [קלף שתי חרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/two-of-swords.html): חרבות, מילות מפתח החלטה קשה, תקיעות, הימנעות.
+* [קלף שלוש חרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/three-of-swords.html): חרבות, מילות מפתח כאב לב, אכזבה, אמת כואבת.
+* [קלף ארבע חרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/four-of-swords.html): חרבות, מילות מפתח מנוחה, התאוששות, שקט.
+* [קלף חמש חרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/five-of-swords.html): חרבות, מילות מפתח ניצחון מר, עימות, אגו.
+* [קלף שש חרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/six-of-swords.html): חרבות, מילות מפתח מעבר, התרחקות, מים שקטים.
+* [קלף שבע חרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/seven-of-swords.html): חרבות, מילות מפתח תחבולה, הסתרה, זהירות.
+* [קלף שמונה חרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/eight-of-swords.html): חרבות, מילות מפתח מגבלה, תחושת לכידה, פחד.
+* [קלף תשע חרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/nine-of-swords.html): חרבות, מילות מפתח חרדה, נדודי שינה, דאגות.
+* [קלף עשר חרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/ten-of-swords.html): חרבות, מילות מפתח סוף כואב, קריסה, תחתית.
+* [קלף נער החרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/page-of-swords.html): חרבות, מילות מפתח סקרנות, מעקב, מילים חדות.
+* [קלף אביר החרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/knight-of-swords.html): חרבות, מילות מפתח מהירות, ישירות, הסתערות.
+* [קלף מלכת החרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/queen-of-swords.html): חרבות, מילות מפתח בהירות, עצמאות, אמת ישירה.
+* [קלף מלך החרבות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/king-of-swords.html): חרבות, מילות מפתח היגיון, סמכות, שיפוט.
+* [קלף אס המטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/ace-of-pentacles.html): מטבעות, מילות מפתח הזדמנות, שפע, התחלה מעשית.
+* [קלף שני מטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/two-of-pentacles.html): מטבעות, מילות מפתח איזון, גמישות, תמרון.
+* [קלף שלושה מטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/three-of-pentacles.html): מטבעות, מילות מפתח עבודת צוות, מיומנות, בנייה.
+* [קלף ארבעה מטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/four-of-pentacles.html): מטבעות, מילות מפתח אחיזה, ביטחון, חסכנות.
+* [קלף חמישה מטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/five-of-pentacles.html): מטבעות, מילות מפתח מחסור, קושי, בקשת עזרה.
+* [קלף שישה מטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/six-of-pentacles.html): מטבעות, מילות מפתח נדיבות, נתינה, איזון כספי.
+* [קלף שבעה מטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/seven-of-pentacles.html): מטבעות, מילות מפתח סבלנות, השקעה, המתנה ליבול.
+* [קלף שמונה מטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/eight-of-pentacles.html): מטבעות, מילות מפתח חריצות, למידה, מיומנות.
+* [קלף תשעה מטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/nine-of-pentacles.html): מטבעות, מילות מפתח עצמאות, שפע, הנאה מפרי העבודה.
+* [קלף עשרה מטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/ten-of-pentacles.html): מטבעות, מילות מפתח מורשת, משפחה, ביטחון לדורות.
+* [קלף נער המטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/page-of-pentacles.html): מטבעות, מילות מפתח למידה, הזדמנות מעשית, חריצות צעירה.
+* [קלף אביר המטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/knight-of-pentacles.html): מטבעות, מילות מפתח אמינות, שגרה, התמדה.
+* [קלף מלכת המטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/queen-of-pentacles.html): מטבעות, מילות מפתח הזנה, מעשיות, בית חם.
+* [קלף מלך המטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/king-of-pentacles.html): מטבעות, מילות מפתח הצלחה חומרית, יציבות, נדיבות בוגרת.
+
+## על בעל הפורום
+
+משה זוהר הוא קורא טארוט ונומרולוג מחדרה, מלווה רגשי ומנהל הפורום. יצירת קשר בוואטסאפ במספר 0522395321.

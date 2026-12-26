@@ -1,7 +1,23 @@
-User-agent: *
+# פורום הטארוט והמיסטיקה של משה זוהר
+# העמודים הציבוריים פתוחים לסריקה: בית, אנציקלופדיית הקלפים וקטגוריות הפורום.
+# אזורים פרטיים נמצאים מאחורי התחברות ואינם ניתנים לסריקה.
+
+User-agent: Googlebot
 Allow: /
 
-# אזורים פרטיים בפורום נמצאים מאחורי התחברות ואינם ניתנים לסריקה.
-# העמודים הציבוריים הם דף הבית, הקטגוריות, אנציקלופדיית הקלפים והתכנים המיוחדים.
+User-agent: Bingbot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: *
+Allow: /
 
 Sitemap: https://moshe-zohar-tarot.github.io/tarot-forum/sitemap.xml
