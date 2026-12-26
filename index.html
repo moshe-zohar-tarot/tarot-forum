@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>פורום טארוט — דיונים, שאלות ופירושים</title>
+  <meta name="description" content="פורום טארוט בעברית: משמעות קלפים, פריסות ופירושים, אהבה וזוגיות, קריירה וכסף, התפתחות רוחנית ולימוד טארוט למתחילים.">
+  <meta name="theme-color" content="#1b1035">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%AE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/styles.css">
+  <!-- Supabase JS (חינמי, נטען מ-CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#/">
+        <span class="brand-icon" aria-hidden="true">🔮</span>
+        <span class="brand-text">
+          <strong id="forum-name">פורום טארוט</strong>
+          <small id="forum-tagline">דיונים, שאלות ופירושים בקלפי הטארוט</small>
+        </span>
+      </a>
+      <nav class="main-nav" id="main-nav" aria-label="ניווט ראשי"></nav>
+    </div>
+  </header>
+
+  <div id="setup-banner" class="setup-banner wrap" hidden>
+    <strong>הפורום עדיין לא מחובר למסד הנתונים.</strong>
+    יש למלא את <code>SUPABASE_URL</code> ו-<code>SUPABASE_ANON_KEY</code> בקובץ
+    <code>config.js</code> ולהריץ את <code>supabase/schema.sql</code> בפרויקט Supabase חינמי.
+    הוראות מלאות ב-<code>README.md</code>. בינתיים מוצג מבנה הפורום בלבד.
+  </div>
+
+  <main class="wrap" id="app" tabindex="-1">
+    <div class="loading">טוען…</div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>פורום טארוט — מרחב קהילתי לדיונים ושאלות. התוכן בפורום הוא דעות המשתמשים ואינו תחליף לייעוץ מקצועי.</p>
+      <p class="footer-rules">כללי הקהילה: כבוד הדדי, בלי ספאם ופרסום עצמי, בלי תוכן פוגעני. המנהל רשאי להסיר תוכן ולחסום משתמשים.</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>
