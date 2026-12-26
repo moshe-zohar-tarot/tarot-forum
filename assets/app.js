@@ -471,7 +471,7 @@ function dailyCardHtml() {
   const card = dailyCard();
   return `
   <section class="daily-card">
-    <div class="daily-card-badge" aria-hidden="true">☾</div>
+    <a href="#/card/${esc(card.id)}"><img class="tarot-img daily-card-img" src="${esc(card.image)}" alt="קלף ${esc(card.name)} מחפיסת ריידר וייט" loading="lazy"></a>
     <div>
       <h2>קלף הטארוט היומי</h2>
       <p class="daily-card-name"><a href="#/card/${esc(card.id)}">${esc(card.name)}</a>
@@ -962,6 +962,7 @@ function viewCards(params) {
     <section class="cards-grid">
       ${filtered.map((c) => `
         <a class="tarot-card-tile" href="#/card/${esc(c.id)}">
+          <img class="tarot-img tile-img" src="${esc(c.image)}" alt="קלף ${esc(c.name)} מחפיסת ריידר וייט" loading="lazy">
           <span class="tarot-card-num">${esc(c.number)}</span>
           <strong>${esc(c.name)}</strong>
           <small>${esc(c.suit)}</small>
@@ -997,7 +998,8 @@ async function viewCard(cardId) {
   app.innerHTML = `
     <p><a href="#/cards">→ לכל 78 הקלפים</a></p>
     <article class="thread-head card-detail">
-      <div class="card-detail-badge" aria-hidden="true">☾</div>
+      <img class="tarot-img card-detail-img" src="${esc(card.image)}" alt="קלף ${esc(card.name)} מחפיסת ריידר וייט" loading="lazy">
+      <p class="hint card-credit">איור מקורי של פמלה קולמן סמית מחפיסת ריידר וייט, מקור ויקישיתוף</p>
       <h1>${esc(card.name)}</h1>
       <div class="meta"><span>${esc(card.suit)}</span><span>מספר או דרגה: ${esc(card.number)}</span></div>
       <p><strong>מילות מפתח:</strong> ${card.keywords.map(esc).join(", ")}</p>

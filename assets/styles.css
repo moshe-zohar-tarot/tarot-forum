@@ -455,3 +455,15 @@ img,video,iframe{max-width:100%}
   .main-nav{flex-wrap:wrap!important;overflow-x:visible!important;justify-content:center}
   .main-nav a,.main-nav button{white-space:nowrap}
 }
+
+/* תמונות קלפי ריידר וייט מקוריות */
+.tarot-img{aspect-ratio:7/12;object-fit:cover;border:2px solid var(--gold2);border-radius:14px;background:#1a1030}
+.daily-card-img{width:150px;max-width:38vw;height:auto;flex:none}
+.tile-img{width:100%;height:auto;margin-bottom:.5rem}
+.card-detail-img{display:block;width:min(300px,80vw);height:auto;margin:0 auto 1rem}
+.card-credit{text-align:center;margin-top:-.5rem}
+@media (max-width:640px){
+  .daily-card{flex-direction:column;align-items:center;text-align:center}
+  .daily-card-img{width:190px;max-width:70vw}
+  .daily-card .actions{justify-content:center}
+}
