@@ -443,3 +443,9 @@ img,video,iframe{max-width:100%; height:auto}
   .hero h1{font-size:1.6rem}
   .stats-grid{grid-template-columns:1fr 1fr}
 }
+
+/* מניעת גלילה אופקית במובייל */
+html,body{overflow-x:clip!important;max-width:100%}
+#app,main,.hero{overflow-x:clip}
+.hero{overflow:hidden}
+img,video,iframe{max-width:100%}
