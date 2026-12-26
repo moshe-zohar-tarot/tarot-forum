@@ -520,3 +520,26 @@ img,video,iframe{max-width:100%}
 
 /* פעמון התראות בצד שמאל */
 .notif-bell{margin-inline-start:auto}
+
+/* בלוג מאמרים */
+.blog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;margin:1rem 0}
+.article-card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.article-card:hover{border-color:var(--accent)}
+.article-card-media{display:block;background:#171140;text-align:center}
+.article-card-media img{width:100%;height:220px;object-fit:contain;object-position:center;background:#171140;display:block}
+.article-card-moon{display:block;font-size:4rem;color:var(--gold);padding:2.2rem 0}
+.article-card-body{padding:1rem 1.1rem 1.1rem;display:flex;flex-direction:column;gap:.4rem;flex:1}
+.article-card-body h3{margin:.1rem 0;font-size:1.12rem;line-height:1.4}
+.article-card-body h3 a{color:var(--gold);text-decoration:none}
+.article-card-body p{color:var(--muted);margin:.1rem 0;flex:1}
+.article-full h1{color:var(--gold);line-height:1.35}
+.article-cover{display:block;width:min(300px,80vw);height:auto;margin:0 auto 1rem;border:3px solid var(--gold2);border-radius:14px}
+.article-lead{font-size:1.08rem;color:var(--ink);border-inline-start:3px solid var(--gold2);padding-inline-start:.8rem}
+.article-body{font-size:1.05rem;line-height:1.85}
+.article-body p{margin:.8rem 0}
+.check-label{display:flex;align-items:center;gap:.55rem}
+.check-label input{width:22px;height:22px;flex:none}
+@media (max-width:640px){
+  .blog-grid{grid-template-columns:1fr}
+  .article-card-media img{height:200px}
+}

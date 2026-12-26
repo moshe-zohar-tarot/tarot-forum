@@ -206,6 +206,7 @@ function renderNav() {
     <a href="#/spreads">פריסות</a>
     <a href="#/learn">לימוד למתחילים</a>
     <a href="#/challenge">אתגר שבועי</a>
+    <a href="#/blog">בלוג מאמרים</a>
     <a href="#/contact">יצירת קשר</a>
     <a href="#/new">דיון חדש</a>
     ${state.user ? `
@@ -573,7 +574,7 @@ async function viewHome(params) {
       </div>
       <img class="hero-card hero-card-end" src="assets/cards/star-moon.jpg" alt="" aria-hidden="true">
     </section>
-    ${isHome ? dailyCardHtml() + specialLinksHtml() : ""}
+    ${isHome ? dailyCardHtml() + specialLinksHtml() + `<section id="home-articles"></section>` : ""}
     ${categoryGrid()}
     ${categoryChips(catSlug)}
     ${cat ? `<h2 class="section-title">${esc(cat.name)}</h2>
@@ -634,6 +635,7 @@ async function viewHome(params) {
   }
 
   if (isHome) {
+    loadHomeArticles();
     sb.from("threads").select(THREAD_SELECT).eq("is_deleted", false)
       .order("likes_count", { ascending: false })
       .order("replies_count", { ascending: false }).limit(3)
@@ -1269,6 +1271,229 @@ async function viewThreadForm(editId, params = new URLSearchParams()) {
 }
 
 /* ---------- יצירת קשר ---------- */
+
+
+/* ---------- בלוג מאמרים ---------- */
+
+function articleCard(a) {
+  return `
+  <article class="article-card">
+    <a class="article-card-media" href="#/blog/${esc(a.slug)}">
+      ${a.cover_image ? `<img src="${esc(a.cover_image)}" alt="תמונת כיסוי למאמר ${esc(a.title)}" loading="lazy">` : `<span class="article-card-moon" aria-hidden="true">☾</span>`}
+    </a>
+    <div class="article-card-body">
+      <h3><a href="#/blog/${esc(a.slug)}">${esc(a.title)}</a></h3>
+      <p>${esc(a.excerpt || excerpt(a.body, 150))}</p>
+      <div class="meta"><span>משה זוהר</span><span>${fmtDate(a.created_at)}</span>
+        ${a.is_published ? "" : `<span class="tag-admin">טיוטה</span>`}</div>
+      <div class="actions">
+        <a class="btn btn-small" href="#/blog/${esc(a.slug)}">לקריאת המאמר</a>
+        ${isAdmin() ? `<a class="btn btn-ghost btn-small" href="#/blog/edit/${esc(a.slug)}">עריכה</a>
+        <button type="button" class="btn btn-danger btn-small" data-delete-article="${esc(a.slug)}">מחיקה</button>` : ""}
+      </div>
+    </div>
+  </article>`;
+}
+
+async function fetchArticles(limit = 50) {
+  if (!sb) return { data: [], error: null };
+  let query = sb.from("articles")
+    .select("id,slug,title,excerpt,cover_image,is_published,views_count,created_at,updated_at")
+    .order("created_at", { ascending: false }).limit(limit);
+  if (!isAdmin()) query = query.eq("is_published", true);
+  return query;
+}
+
+async function loadHomeArticles() {
+  const el = document.getElementById("home-articles");
+  if (!el || !sb) return;
+  const { data, error } = await sb.from("articles")
+    .select("id,slug,title,excerpt,cover_image,is_published,created_at")
+    .eq("is_published", true)
+    .order("created_at", { ascending: false }).limit(3);
+  if (error || !data?.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `
+    <h2 class="section-title">📖 מאמרים אחרונים מהבלוג</h2>
+    <section class="blog-grid">${data.map(articleCard).join("")}</section>
+    <p><a class="btn btn-ghost btn-small" href="#/blog">לכל המאמרים בבלוג</a></p>`;
+}
+
+async function viewBlog() {
+  setMeta({
+    title: `בלוג מאמרים | ${BRAND_NAME}`,
+    description: "מאמרי טארוט ומיסטיקה בעברית מאת משה זוהר: לימוד הקלפים, פריסות, קלפים הפוכים, אהבה וזוגיות ועוד.",
+    hash: "#/blog",
+    jsonLd: { "@context": "https://schema.org", "@type": "Blog",
+      name: "בלוג המאמרים של משה זוהר", url: `${SITE_URL}#/blog`, inLanguage: "he",
+      author: { "@type": "Person", name: "משה זוהר" } },
+  });
+  app.innerHTML = `
+    <h2 class="section-title">📖 בלוג מאמרים</h2>
+    <p class="hint">מאמרי טארוט ומיסטיקה מאת משה זוהר. ${esc(BRAND_SLOGAN)}.</p>
+    ${isAdmin() ? `<p><a class="btn btn-small" href="#/blog/new">✍️ מאמר חדש</a></p>` : ""}
+    <section id="blog-list" class="blog-grid"><div class="loading">טוען מאמרים…</div></section>`;
+  const el = document.getElementById("blog-list");
+  if (!sb) { el.innerHTML = `<div class="empty">הפורום ממתין לחיבור למסד הנתונים.</div>`; return; }
+  const { data, error } = await fetchArticles();
+  if (error) {
+    el.innerHTML = `<div class="empty">המאמרים יופיעו כאן בקרוב.</div>`;
+    return;
+  }
+  el.innerHTML = data?.length ? data.map(articleCard).join("")
+    : `<div class="empty">עדיין אין מאמרים בבלוג.</div>`;
+  bindArticleDelete(el, viewBlog);
+}
+
+function bindArticleDelete(root, refresh) {
+  root.querySelectorAll("[data-delete-article]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!confirm("למחוק את המאמר? אי אפשר לשחזר אחרי המחיקה.")) return;
+      const { error } = await sb.from("articles").delete().eq("slug", btn.dataset.deleteArticle);
+      if (error) { toast(errText(error), true); return; }
+      toast("המאמר נמחק");
+      refresh();
+    });
+  });
+}
+
+function renderArticleBody(text) {
+  return String(text || "").split(/\n\s*\n/).map((block) => {
+    const t = block.trim();
+    if (!t) return "";
+    if (t.startsWith("## ")) return `<h2 class="section-title">${esc(t.slice(3).trim())}</h2>`;
+    return `<p>${renderBody(t).replaceAll("\n", "<br>")}</p>`;
+  }).join("");
+}
+
+async function viewArticle(slug) {
+  app.innerHTML = `<div class="loading">טוען מאמר…</div>`;
+  if (!sb) { app.innerHTML = `<div class="empty">הפורום ממתין לחיבור למסד הנתונים.</div>`; return; }
+  let query = sb.from("articles").select("*").eq("slug", slug);
+  if (!isAdmin()) query = query.eq("is_published", true);
+  const { data: a, error } = await query.single();
+  if (error || !a) {
+    app.innerHTML = `<div class="empty">המאמר לא נמצא. <a href="#/blog">לכל המאמרים</a></div>`;
+    return;
+  }
+  sb.rpc("increment_article_views", { aid: Number(a.id) }).then(() => {}, () => {});
+  const shareUrl = `${SITE_URL}blog/${a.slug}.html`;
+  const shareText = encodeURIComponent(`${a.title} | בלוג המאמרים של משה זוהר ${shareUrl}`);
+  setMeta({
+    title: `${a.title} | בלוג מאמרים | ${BRAND_NAME}`,
+    description: a.excerpt || excerpt(a.body, 200),
+    hash: `#/blog/${a.slug}`,
+    jsonLd: { "@context": "https://schema.org", "@type": "Article",
+      headline: a.title, description: a.excerpt || excerpt(a.body, 200),
+      image: a.cover_image || undefined, inLanguage: "he",
+      datePublished: a.created_at, dateModified: a.updated_at,
+      url: shareUrl,
+      author: { "@type": "Person", name: "משה זוהר" },
+      publisher: { "@type": "Organization", name: BRAND_NAME, url: SITE_URL } },
+  });
+  app.innerHTML = `
+    <p><a href="#/blog">→ לכל המאמרים</a></p>
+    <article class="thread-head article-full">
+      ${a.cover_image ? `<img class="article-cover" src="${esc(a.cover_image)}" alt="תמונת כיסוי למאמר ${esc(a.title)}" loading="lazy">
+      <p class="hint card-credit">איור מקורי של פמלה קולמן סמית מחפיסת ריידר וייט, מקור ויקישיתוף</p>` : ""}
+      <h1>${esc(a.title)}</h1>
+      <div class="meta"><span>מאת משה זוהר</span><span>${fmtDate(a.created_at)}</span>
+        ${a.is_published ? "" : `<span class="tag-admin">טיוטה</span>`}</div>
+      ${a.excerpt ? `<p class="article-lead">${esc(a.excerpt)}</p>` : ""}
+      <div class="article-body">${renderArticleBody(a.body)}</div>
+      <div class="actions">
+        <a class="btn btn-small" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a>
+        <a class="btn btn-ghost btn-small" href="#/contact">יצירת קשר עם משה זוהר</a>
+        <a class="btn btn-ghost btn-small" href="#/new?title=${encodeURIComponent("דיון על המאמר: " + a.title)}">דיון על המאמר בפורום</a>
+        ${isAdmin() ? `<a class="btn btn-ghost btn-small" href="#/blog/edit/${esc(a.slug)}">עריכת המאמר</a>
+        <button type="button" class="btn btn-danger btn-small" data-delete-article="${esc(a.slug)}">מחיקת המאמר</button>` : ""}
+      </div>
+    </article>
+    <h2 class="section-title">מאמרים נוספים</h2>
+    <section id="more-articles" class="blog-grid"><div class="loading">טוען…</div></section>`;
+  bindArticleDelete(app, () => go("#/blog"));
+  const { data: more } = await sb.from("articles")
+    .select("id,slug,title,excerpt,cover_image,is_published,created_at")
+    .eq("is_published", true).neq("slug", slug)
+    .order("created_at", { ascending: false }).limit(3);
+  const moreEl = document.getElementById("more-articles");
+  if (moreEl) moreEl.innerHTML = more?.length ? more.map(articleCard).join("")
+    : `<div class="empty">עדיין אין מאמרים נוספים.</div>`;
+}
+
+async function viewArticleForm(editSlug) {
+  if (!state.user) { requireLogin(editSlug ? `#/blog/edit/${editSlug}` : "#/blog/new"); return; }
+  if (!isAdmin()) {
+    app.innerHTML = `<div class="empty">רק מנהל הפורום יכול לכתוב מאמרים בבלוג. <a href="#/blog">לבלוג</a></div>`;
+    return;
+  }
+  let existing = null;
+  if (editSlug) {
+    app.innerHTML = `<div class="loading">טוען מאמר…</div>`;
+    const { data, error } = await sb.from("articles").select("*").eq("slug", editSlug).single();
+    if (error || !data) { app.innerHTML = `<div class="empty">המאמר לא נמצא. <a href="#/blog">לבלוג</a></div>`; return; }
+    existing = data;
+  }
+  setMeta({ title: `${existing ? "עריכת מאמר" : "מאמר חדש"} | ${BRAND_NAME}`, hash: "#/blog/new" });
+  app.innerHTML = `
+    <section class="form-card">
+      <h1>${existing ? "עריכת מאמר" : "מאמר חדש בבלוג"}</h1>
+      <form id="article-form">
+        <label>כותרת המאמר
+          <input type="text" name="title" required minlength="3" maxlength="160"
+            value="${esc(existing?.title || "")}" placeholder="כותרת המאמר"></label>
+        <label>כתובת המאמר באנגלית
+          <input type="text" name="slug" required maxlength="120" dir="ltr"
+            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            value="${esc(existing?.slug || "")}" placeholder="my-article-slug"></label>
+        <p class="hint">אותיות אנגליות קטנות, מספרים ומקפים בלבד. הכתובת תהיה חלק מקישור המאמר.</p>
+        <label>תקציר
+          <textarea name="excerpt" rows="3" maxlength="500"
+            placeholder="תקציר קצר שמופיע בכרטיס המאמר ובחיפוש">${esc(existing?.excerpt || "")}</textarea></label>
+        <label>תמונת כיסוי, כתובת תמונה
+          <input type="url" name="cover_image" maxlength="600" dir="ltr"
+            value="${esc(existing?.cover_image || "")}" placeholder="https://"></label>
+        <label>תוכן המאמר
+          <textarea name="body" required minlength="50" rows="18"
+            placeholder="כתבו כאן את המאמר. שורה ריקה מפרידה בין פסקאות, ושורה שמתחילה בסולמית כפולה היא כותרת משנה.">${esc(existing?.body || "")}</textarea></label>
+        <label class="check-label">
+          <input type="checkbox" name="is_published" ${existing?.is_published !== false ? "checked" : ""}>
+          המאמר מפורסם וגלוי לכולם</label>
+        <div class="form-actions">
+          <button class="btn" type="submit">${existing ? "שמירת המאמר" : "פרסום המאמר"}</button>
+          <a class="btn btn-ghost" href="#/blog">ביטול</a>
+        </div>
+      </form>
+    </section>`;
+  document.getElementById("article-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const payload = {
+      title: String(fd.get("title") || "").trim(),
+      slug: String(fd.get("slug") || "").trim().toLowerCase(),
+      excerpt: String(fd.get("excerpt") || "").trim() || null,
+      cover_image: String(fd.get("cover_image") || "").trim() || null,
+      body: String(fd.get("body") || "").trim(),
+      is_published: fd.get("is_published") === "on",
+      author_id: state.user.id,
+    };
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(payload.slug) || payload.slug === "new" || payload.slug === "edit") {
+      toast("כתובת המאמר חייבת להיות באותיות אנגליות קטנות, מספרים ומקפים", true);
+      return;
+    }
+    const btn = e.target.querySelector("button[type=submit]");
+    btn.disabled = true;
+    const { error } = existing
+      ? await sb.from("articles").update(payload).eq("id", existing.id)
+      : await sb.from("articles").insert(payload);
+    btn.disabled = false;
+    if (error) {
+      toast(error.code === "23505" ? "כבר קיים מאמר עם כתובת כזו, בחרו כתובת אחרת" : errText(error), true);
+      return;
+    }
+    toast(existing ? "המאמר עודכן" : "המאמר פורסם בבלוג");
+    go(`#/blog/${payload.slug}`);
+  });
+}
 
 function viewContact() {
   setMeta({
@@ -2423,6 +2648,10 @@ function route() {
   if (parts[0] === "learn") return viewLearn();
   if (parts[0] === "challenge") return viewChallenge();
   if (parts[0] === "contact") return viewContact();
+  if (parts[0] === "blog" && parts[1] === "new") return viewArticleForm(null);
+  if (parts[0] === "blog" && parts[1] === "edit" && parts[2]) return viewArticleForm(decodeURIComponent(parts[2]));
+  if (parts[0] === "blog" && parts[1]) return viewArticle(decodeURIComponent(parts[1]));
+  if (parts[0] === "blog") return viewBlog();
   if (parts[0] === "new") return viewThreadForm(null, params);
   if (parts[0] === "edit-thread" && parts[1]) return viewThreadForm(parts[1]);
   if (parts[0] === "register") return viewRegister();
