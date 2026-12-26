@@ -890,18 +890,8 @@ function viewForgot() {
   });
 }
 
-async function viewResetPassword() {
+function viewResetPassword() {
   if (!authGuardConfigured()) return;
-  const { data } = await sb.auth.getSession();
-  if (!data.session) {
-    app.innerHTML = `
-    <section class="form-card">
-      <h1>קביעת סיסמה חדשה</h1>
-      <div class="error-box">קישור האיפוס פג תוקף או שכבר נעשה בו שימוש.</div>
-      <p class="hint"><a href="#/forgot">בקשת קישור איפוס חדש</a></p>
-    </section>`;
-    return;
-  }
   app.innerHTML = `
     <section class="form-card">
       <h1>קביעת סיסמה חדשה</h1>
@@ -916,6 +906,12 @@ async function viewResetPassword() {
   document.getElementById("reset-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const password = new FormData(e.target).get("password");
+    const { data: sessionData } = await sb.auth.getSession();
+    if (!sessionData.session) {
+      document.getElementById("auth-msg").innerHTML =
+        `<div class="error-box">קישור האיפוס פג תוקף או שכבר נעשה בו שימוש. <a href="#/forgot">בקשת קישור חדש</a></div>`;
+      return;
+    }
     const { error } = await sb.auth.updateUser({ password });
     if (error) {
       document.getElementById("auth-msg").innerHTML =
@@ -1682,14 +1678,17 @@ async function init() {
   const isRecovery = location.hash.includes("type=recovery");
   if (sb) {
     // רישום המאזין לפני כל המתנה, כדי לא לפספס את אירוע איפוס הסיסמה
-    sb.auth.onAuthStateChange(async (event, session) => {
+    sb.auth.onAuthStateChange((event, session) => {
       state.user = session?.user || null;
-      await loadProfile();
-      await loadMyMarks();
-      renderNav();
-      loadUnreadCounts();
-      if (event === "PASSWORD_RECOVERY") { go("#/reset-password"); route(); }
-      else if (event === "SIGNED_OUT") route();
+      // דחיית העבודה האסינכרונית כדי לא לחסום את מנגנון ההתחברות
+      setTimeout(async () => {
+        await loadProfile();
+        await loadMyMarks();
+        renderNav();
+        loadUnreadCounts();
+        if (event === "PASSWORD_RECOVERY") { go("#/reset-password"); route(); }
+        else if (event === "SIGNED_OUT") route();
+      }, 0);
     });
     const { data } = await sb.auth.getSession();
     state.user = data.session?.user || null;
