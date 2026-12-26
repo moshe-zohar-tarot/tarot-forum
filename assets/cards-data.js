@@ -2,7 +2,7 @@
 export const TAROT_CARDS = [
   {
     "id": "the-fool",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_00_Fool.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/RWS_Tarot_00_Fool.jpg/500px-RWS_Tarot_00_Fool.jpg",
     "name": "השוטה",
     "number": "0",
     "suit": "ארקנה גדולה",
@@ -18,7 +18,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-magician",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_01_Magician.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/RWS_Tarot_01_Magician.jpg/500px-RWS_Tarot_01_Magician.jpg",
     "name": "הקוסם",
     "number": "I",
     "suit": "ארקנה גדולה",
@@ -34,7 +34,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-high-priestess",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_02_High_Priestess.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/RWS_Tarot_02_High_Priestess.jpg/500px-RWS_Tarot_02_High_Priestess.jpg",
     "name": "הכוהנת הגדולה",
     "number": "II",
     "suit": "ארקנה גדולה",
@@ -50,7 +50,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-empress",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_03_Empress.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/RWS_Tarot_03_Empress.jpg/500px-RWS_Tarot_03_Empress.jpg",
     "name": "הקיסרית",
     "number": "III",
     "suit": "ארקנה גדולה",
@@ -66,7 +66,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-emperor",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_04_Emperor.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/RWS_Tarot_04_Emperor.jpg/500px-RWS_Tarot_04_Emperor.jpg",
     "name": "הקיסר",
     "number": "IV",
     "suit": "ארקנה גדולה",
@@ -82,7 +82,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-hierophant",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_05_Hierophant.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/RWS_Tarot_05_Hierophant.jpg/500px-RWS_Tarot_05_Hierophant.jpg",
     "name": "הכהן הגדול",
     "number": "V",
     "suit": "ארקנה גדולה",
@@ -98,7 +98,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-lovers",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_06_Lovers.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_06_Lovers.jpg/500px-RWS_Tarot_06_Lovers.jpg",
     "name": "האוהבים",
     "number": "VI",
     "suit": "ארקנה גדולה",
@@ -114,7 +114,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-chariot",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_07_Chariot.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/RWS_Tarot_07_Chariot.jpg/500px-RWS_Tarot_07_Chariot.jpg",
     "name": "המרכבה",
     "number": "VII",
     "suit": "ארקנה גדולה",
@@ -130,7 +130,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "strength",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_08_Strength.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/RWS_Tarot_08_Strength.jpg/500px-RWS_Tarot_08_Strength.jpg",
     "name": "הכוח",
     "number": "VIII",
     "suit": "ארקנה גדולה",
@@ -146,7 +146,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-hermit",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_09_Hermit.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/RWS_Tarot_09_Hermit.jpg/500px-RWS_Tarot_09_Hermit.jpg",
     "name": "הנזיר",
     "number": "IX",
     "suit": "ארקנה גדולה",
@@ -162,7 +162,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "wheel-of-fortune",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_10_Wheel_of_Fortune.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/RWS_Tarot_10_Wheel_of_Fortune.jpg/500px-RWS_Tarot_10_Wheel_of_Fortune.jpg",
     "name": "גלגל המזל",
     "number": "X",
     "suit": "ארקנה גדולה",
@@ -178,7 +178,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "justice",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_11_Justice.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/RWS_Tarot_11_Justice.jpg/500px-RWS_Tarot_11_Justice.jpg",
     "name": "הצדק",
     "number": "XI",
     "suit": "ארקנה גדולה",
@@ -194,7 +194,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-hanged-man",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_12_Hanged_Man.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/RWS_Tarot_12_Hanged_Man.jpg/500px-RWS_Tarot_12_Hanged_Man.jpg",
     "name": "התלוי",
     "number": "XII",
     "suit": "ארקנה גדולה",
@@ -210,7 +210,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "death",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_13_Death.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/RWS_Tarot_13_Death.jpg/500px-RWS_Tarot_13_Death.jpg",
     "name": "המוות",
     "number": "XIII",
     "suit": "ארקנה גדולה",
@@ -226,7 +226,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "temperance",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_14_Temperance.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/RWS_Tarot_14_Temperance.jpg/500px-RWS_Tarot_14_Temperance.jpg",
     "name": "המתינות",
     "number": "XIV",
     "suit": "ארקנה גדולה",
@@ -242,7 +242,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-devil",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_15_Devil.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/RWS_Tarot_15_Devil.jpg/500px-RWS_Tarot_15_Devil.jpg",
     "name": "השטן",
     "number": "XV",
     "suit": "ארקנה גדולה",
@@ -258,7 +258,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-tower",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_16_Tower.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/RWS_Tarot_16_Tower.jpg/500px-RWS_Tarot_16_Tower.jpg",
     "name": "המגדל",
     "number": "XVI",
     "suit": "ארקנה גדולה",
@@ -274,7 +274,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-star",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_17_Star.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_17_Star.jpg/500px-RWS_Tarot_17_Star.jpg",
     "name": "הכוכב",
     "number": "XVII",
     "suit": "ארקנה גדולה",
@@ -290,7 +290,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-moon",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_18_Moon.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/RWS_Tarot_18_Moon.jpg/500px-RWS_Tarot_18_Moon.jpg",
     "name": "הירח",
     "number": "XVIII",
     "suit": "ארקנה גדולה",
@@ -306,7 +306,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-sun",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_19_Sun.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/RWS_Tarot_19_Sun.jpg/500px-RWS_Tarot_19_Sun.jpg",
     "name": "השמש",
     "number": "XIX",
     "suit": "ארקנה גדולה",
@@ -322,7 +322,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "judgement",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_20_Judgement.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/RWS_Tarot_20_Judgement.jpg/500px-RWS_Tarot_20_Judgement.jpg",
     "name": "יום הדין",
     "number": "XX",
     "suit": "ארקנה גדולה",
@@ -338,7 +338,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "the-world",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/RWS_Tarot_21_World.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/RWS_Tarot_21_World.jpg/500px-RWS_Tarot_21_World.jpg",
     "name": "העולם",
     "number": "XXI",
     "suit": "ארקנה גדולה",
@@ -354,7 +354,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "ace-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands01.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Wands01.jpg/500px-Wands01.jpg",
     "name": "אס המטות",
     "number": "אס",
     "suit": "מטות",
@@ -370,7 +370,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "two-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands02.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Wands02.jpg/500px-Wands02.jpg",
     "name": "שני מטות",
     "number": "2",
     "suit": "מטות",
@@ -385,7 +385,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "three-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands03.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Wands03.jpg/500px-Wands03.jpg",
     "name": "שלושה מטות",
     "number": "3",
     "suit": "מטות",
@@ -400,7 +400,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "four-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands04.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Wands04.jpg/500px-Wands04.jpg",
     "name": "ארבעה מטות",
     "number": "4",
     "suit": "מטות",
@@ -416,7 +416,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "five-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands05.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Wands05.jpg/500px-Wands05.jpg",
     "name": "חמישה מטות",
     "number": "5",
     "suit": "מטות",
@@ -431,7 +431,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "six-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands06.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Wands06.jpg/500px-Wands06.jpg",
     "name": "שישה מטות",
     "number": "6",
     "suit": "מטות",
@@ -446,7 +446,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "seven-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands07.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Wands07.jpg/500px-Wands07.jpg",
     "name": "שבעה מטות",
     "number": "7",
     "suit": "מטות",
@@ -461,7 +461,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "eight-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands08.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Wands08.jpg/500px-Wands08.jpg",
     "name": "שמונה מטות",
     "number": "8",
     "suit": "מטות",
@@ -476,7 +476,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "nine-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands09.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Wands09.jpg/500px-Wands09.jpg",
     "name": "תשעה מטות",
     "number": "9",
     "suit": "מטות",
@@ -491,7 +491,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "ten-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands10.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Wands10.jpg/500px-Wands10.jpg",
     "name": "עשרה מטות",
     "number": "10",
     "suit": "מטות",
@@ -506,7 +506,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "page-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands11.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Wands11.jpg/500px-Wands11.jpg",
     "name": "נער המטות",
     "number": "נער",
     "suit": "מטות",
@@ -521,7 +521,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "knight-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands12.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Wands12.jpg/500px-Wands12.jpg",
     "name": "אביר המטות",
     "number": "אביר",
     "suit": "מטות",
@@ -536,7 +536,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "queen-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands13.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Wands13.jpg/500px-Wands13.jpg",
     "name": "מלכת המטות",
     "number": "מלכה",
     "suit": "מטות",
@@ -551,7 +551,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "king-of-wands",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wands14.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Wands14.jpg/500px-Wands14.jpg",
     "name": "מלך המטות",
     "number": "מלך",
     "suit": "מטות",
@@ -566,7 +566,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "ace-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups01.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Cups01.jpg/500px-Cups01.jpg",
     "name": "אס הגביעים",
     "number": "אס",
     "suit": "גביעים",
@@ -582,7 +582,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "two-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups02.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Cups02.jpg/500px-Cups02.jpg",
     "name": "שני גביעים",
     "number": "2",
     "suit": "גביעים",
@@ -597,7 +597,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "three-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups03.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Cups03.jpg/500px-Cups03.jpg",
     "name": "שלושה גביעים",
     "number": "3",
     "suit": "גביעים",
@@ -612,7 +612,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "four-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups04.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Cups04.jpg/500px-Cups04.jpg",
     "name": "ארבעה גביעים",
     "number": "4",
     "suit": "גביעים",
@@ -627,7 +627,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "five-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups05.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Cups05.jpg/500px-Cups05.jpg",
     "name": "חמישה גביעים",
     "number": "5",
     "suit": "גביעים",
@@ -642,7 +642,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "six-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups06.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Cups06.jpg/500px-Cups06.jpg",
     "name": "שישה גביעים",
     "number": "6",
     "suit": "גביעים",
@@ -657,7 +657,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "seven-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups07.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Cups07.jpg/500px-Cups07.jpg",
     "name": "שבעה גביעים",
     "number": "7",
     "suit": "גביעים",
@@ -672,7 +672,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "eight-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups08.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Cups08.jpg/500px-Cups08.jpg",
     "name": "שמונה גביעים",
     "number": "8",
     "suit": "גביעים",
@@ -687,7 +687,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "nine-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups09.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Cups09.jpg/500px-Cups09.jpg",
     "name": "תשעה גביעים",
     "number": "9",
     "suit": "גביעים",
@@ -702,7 +702,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "ten-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups10.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Cups10.jpg/500px-Cups10.jpg",
     "name": "עשרה גביעים",
     "number": "10",
     "suit": "גביעים",
@@ -717,7 +717,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "page-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups11.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Cups11.jpg/500px-Cups11.jpg",
     "name": "נער הגביעים",
     "number": "נער",
     "suit": "גביעים",
@@ -732,7 +732,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "knight-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups12.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cups12.jpg/500px-Cups12.jpg",
     "name": "אביר הגביעים",
     "number": "אביר",
     "suit": "גביעים",
@@ -747,7 +747,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "queen-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups13.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Cups13.jpg/500px-Cups13.jpg",
     "name": "מלכת הגביעים",
     "number": "מלכה",
     "suit": "גביעים",
@@ -762,7 +762,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "king-of-cups",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cups14.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Cups14.jpg/500px-Cups14.jpg",
     "name": "מלך הגביעים",
     "number": "מלך",
     "suit": "גביעים",
@@ -777,7 +777,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "ace-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords01.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Swords01.jpg/500px-Swords01.jpg",
     "name": "אס החרבות",
     "number": "אס",
     "suit": "חרבות",
@@ -792,7 +792,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "two-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords02.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Swords02.jpg/500px-Swords02.jpg",
     "name": "שתי חרבות",
     "number": "2",
     "suit": "חרבות",
@@ -807,7 +807,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "three-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords03.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Swords03.jpg/500px-Swords03.jpg",
     "name": "שלוש חרבות",
     "number": "3",
     "suit": "חרבות",
@@ -822,7 +822,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "four-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords04.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Swords04.jpg/500px-Swords04.jpg",
     "name": "ארבע חרבות",
     "number": "4",
     "suit": "חרבות",
@@ -837,7 +837,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "five-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords05.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Swords05.jpg/500px-Swords05.jpg",
     "name": "חמש חרבות",
     "number": "5",
     "suit": "חרבות",
@@ -852,7 +852,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "six-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords06.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Swords06.jpg/500px-Swords06.jpg",
     "name": "שש חרבות",
     "number": "6",
     "suit": "חרבות",
@@ -867,7 +867,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "seven-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords07.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Swords07.jpg/500px-Swords07.jpg",
     "name": "שבע חרבות",
     "number": "7",
     "suit": "חרבות",
@@ -882,7 +882,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "eight-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords08.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Swords08.jpg/500px-Swords08.jpg",
     "name": "שמונה חרבות",
     "number": "8",
     "suit": "חרבות",
@@ -897,7 +897,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "nine-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords09.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Swords09.jpg/500px-Swords09.jpg",
     "name": "תשע חרבות",
     "number": "9",
     "suit": "חרבות",
@@ -912,7 +912,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "ten-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords10.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Swords10.jpg/500px-Swords10.jpg",
     "name": "עשר חרבות",
     "number": "10",
     "suit": "חרבות",
@@ -927,7 +927,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "page-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords11.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Swords11.jpg/500px-Swords11.jpg",
     "name": "נער החרבות",
     "number": "נער",
     "suit": "חרבות",
@@ -942,7 +942,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "knight-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords12.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Swords12.jpg/500px-Swords12.jpg",
     "name": "אביר החרבות",
     "number": "אביר",
     "suit": "חרבות",
@@ -957,7 +957,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "queen-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords13.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Swords13.jpg/500px-Swords13.jpg",
     "name": "מלכת החרבות",
     "number": "מלכה",
     "suit": "חרבות",
@@ -972,7 +972,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "king-of-swords",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Swords14.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Swords14.jpg/500px-Swords14.jpg",
     "name": "מלך החרבות",
     "number": "מלך",
     "suit": "חרבות",
@@ -987,7 +987,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "ace-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents01.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Pents01.jpg/500px-Pents01.jpg",
     "name": "אס המטבעות",
     "number": "אס",
     "suit": "מטבעות",
@@ -1002,7 +1002,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "two-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents02.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Pents02.jpg/500px-Pents02.jpg",
     "name": "שני מטבעות",
     "number": "2",
     "suit": "מטבעות",
@@ -1017,7 +1017,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "three-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents03.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Pents03.jpg/500px-Pents03.jpg",
     "name": "שלושה מטבעות",
     "number": "3",
     "suit": "מטבעות",
@@ -1032,7 +1032,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "four-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents04.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Pents04.jpg/500px-Pents04.jpg",
     "name": "ארבעה מטבעות",
     "number": "4",
     "suit": "מטבעות",
@@ -1047,7 +1047,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "five-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents05.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Pents05.jpg/500px-Pents05.jpg",
     "name": "חמישה מטבעות",
     "number": "5",
     "suit": "מטבעות",
@@ -1062,7 +1062,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "six-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents06.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Pents06.jpg/500px-Pents06.jpg",
     "name": "שישה מטבעות",
     "number": "6",
     "suit": "מטבעות",
@@ -1077,7 +1077,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "seven-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents07.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Pents07.jpg/500px-Pents07.jpg",
     "name": "שבעה מטבעות",
     "number": "7",
     "suit": "מטבעות",
@@ -1092,7 +1092,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "eight-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents08.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Pents08.jpg/500px-Pents08.jpg",
     "name": "שמונה מטבעות",
     "number": "8",
     "suit": "מטבעות",
@@ -1107,7 +1107,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "nine-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents09.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Pents09.jpg/500px-Pents09.jpg",
     "name": "תשעה מטבעות",
     "number": "9",
     "suit": "מטבעות",
@@ -1122,7 +1122,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "ten-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents10.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Pents10.jpg/500px-Pents10.jpg",
     "name": "עשרה מטבעות",
     "number": "10",
     "suit": "מטבעות",
@@ -1137,7 +1137,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "page-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents11.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Pents11.jpg/500px-Pents11.jpg",
     "name": "נער המטבעות",
     "number": "נער",
     "suit": "מטבעות",
@@ -1152,7 +1152,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "knight-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents12.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Pents12.jpg/500px-Pents12.jpg",
     "name": "אביר המטבעות",
     "number": "אביר",
     "suit": "מטבעות",
@@ -1167,7 +1167,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "queen-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents13.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Pents13.jpg/500px-Pents13.jpg",
     "name": "מלכת המטבעות",
     "number": "מלכה",
     "suit": "מטבעות",
@@ -1182,7 +1182,7 @@ export const TAROT_CARDS = [
   },
   {
     "id": "king-of-pentacles",
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pents14.jpg?width=500",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Pents14.jpg/500px-Pents14.jpg",
     "name": "מלך המטבעות",
     "number": "מלך",
     "suit": "מטבעות",
