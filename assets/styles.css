@@ -494,3 +494,16 @@ img,video,iframe{max-width:100%}
 /* כפתור וואטסאפ צף */
 .whatsapp-float{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:18px;z-index:999;width:58px;height:58px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.45);text-decoration:none}
 .whatsapp-float:active{transform:scale(.94)}
+
+/* פעמון התראות בכותרת */
+.notif-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:48px;height:48px;flex:none;border-radius:12px;color:var(--gold);
+  background:var(--card);border:1px solid var(--gold2);text-decoration:none}
+.notif-bell[hidden]{display:none}
+.notif-bell:hover{text-decoration:none;border-color:var(--gold)}
+.notif-bell:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.notif-badge{position:absolute;top:-6px;inset-inline-end:-6px;min-width:22px;height:22px;
+  padding:0 5px;border-radius:999px;background:#d7263d;color:#fff;font-size:.78rem;
+  font-weight:800;display:inline-flex;align-items:center;justify-content:center;
+  border:2px solid #0d0a26;line-height:1}
+.notif-badge[hidden]{display:none}

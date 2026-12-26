@@ -182,7 +182,23 @@ function badgeCount(n) {
   return n > 0 ? `<span class="nav-badge">${n > 99 ? "99+" : n}</span>` : "";
 }
 
+// פעמון התראות בכותרת: גלוי למחוברים, תגית מספר כשיש לא נקראות
+function renderBell() {
+  const bell = document.getElementById("notif-bell");
+  if (!bell) return;
+  bell.hidden = !state.user;
+  const n = state.unreadNotifications || 0;
+  const badge = document.getElementById("notif-badge");
+  if (badge) {
+    badge.hidden = n === 0;
+    badge.textContent = n > 99 ? "99+" : String(n);
+  }
+  bell.setAttribute("aria-label",
+    n > 0 ? `התראות, ${n} התראות שלא נקראו` : "התראות, אין התראות חדשות");
+}
+
 function renderNav() {
+  renderBell();
   const p = state.profile;
   nav.innerHTML = `
     <a href="#/">בית</a>
@@ -234,18 +250,27 @@ async function loadMyMarks() {
   state.followingUsers = new Set((follows.data || []).map((r) => r.following_id));
 }
 
+let unreadCountsLoading = false;
 async function loadUnreadCounts() {
-  state.unreadNotifications = 0;
-  state.unreadMessages = 0;
-  if (!sb || !state.user) { renderNav(); return; }
-  const [notif, msgs] = await Promise.all([
-    sb.from("notifications").select("id", { count: "exact", head: true })
-      .eq("user_id", state.user.id).eq("is_read", false),
-    sb.from("messages").select("id", { count: "exact", head: true })
-      .is("read_at", null).neq("sender_id", state.user.id),
-  ]);
-  state.unreadNotifications = notif.count || 0;
-  state.unreadMessages = msgs.count || 0;
+  if (!sb || !state.user) {
+    state.unreadNotifications = 0;
+    state.unreadMessages = 0;
+    renderNav();
+    return;
+  }
+  if (unreadCountsLoading) return;
+  unreadCountsLoading = true;
+  try {
+    const [notif, msgs] = await Promise.all([
+      sb.from("notifications").select("id", { count: "exact", head: true })
+        .eq("user_id", state.user.id).eq("is_read", false),
+      sb.from("messages").select("id", { count: "exact", head: true })
+        .is("read_at", null).neq("sender_id", state.user.id),
+    ]);
+    if (!notif.error) state.unreadNotifications = notif.count || 0;
+    if (!msgs.error) state.unreadMessages = msgs.count || 0;
+  } catch { /* שומרים את המספר האחרון הידוע */ }
+  unreadCountsLoading = false;
   renderNav();
 }
 
@@ -1600,6 +1625,14 @@ async function viewNotifications() {
         </a>`;
       }).join("") : `<div class="empty">אין התראות עדיין. תגובות, תיוגים והודעות יופיעו כאן.</div>`}
     </div>`;
+
+  // צפייה בעמוד ההתראות מסמנת אותן כנקראות ומאפסת את מספר הפעמון.
+  // הסימון החזותי של החדשות נשאר בתצוגה הנוכחית.
+  if ((data || []).some((n) => !n.is_read)) {
+    sb.from("notifications").update({ is_read: true })
+      .eq("user_id", state.user.id).eq("is_read", false)
+      .then(() => loadUnreadCounts(), () => {});
+  }
 }
 
 /* ---------- הודעות פרטיות ---------- */
@@ -2263,6 +2296,7 @@ document.addEventListener("keydown", (e) => {
 
 function route() {
   closeMenu();
+  if (state.user) loadUnreadCounts();
   const hash = location.hash || "#/";
   // קישור איפוס סיסמה של Supabase מגיע כ-hash עם type=recovery וטוקן.
   // מציגים מיד את טופס קביעת הסיסמה החדשה.
@@ -2325,6 +2359,13 @@ async function init() {
   state.categories = FALLBACK_CATEGORIES;
   renderNav();
   window.addEventListener("hashchange", route);
+  // רענון מספר ההתראות כל 30 שניות כשהעמוד פתוח וגלוי
+  setInterval(() => {
+    if (state.user && document.visibilityState === "visible") loadUnreadCounts();
+  }, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (state.user && document.visibilityState === "visible") loadUnreadCounts();
+  });
   if (isRecovery) viewResetPassword();
   else route();
   (async () => {
