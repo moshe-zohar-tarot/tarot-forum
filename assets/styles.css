@@ -517,3 +517,6 @@ img,video,iframe{max-width:100%}
 .contact-alt{text-align:center;color:var(--muted);margin:1.2rem 0 0}
 .contact-alt a{font-weight:700}
 .contact-success{font-size:1.02rem;line-height:1.6}
+
+/* פעמון התראות בצד שמאל */
+.notif-bell{margin-inline-start:auto}
