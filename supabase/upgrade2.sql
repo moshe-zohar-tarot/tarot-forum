@@ -17,6 +17,19 @@ create extension if not exists pgcrypto;
 -- קטגוריות עם קטגוריות אב ותתי קטגוריות
 -- ============================================================
 
+-- תיקון עמודת אב קיימת מטיפוס שגוי אם נוצרה בעבר כ-uuid
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'categories'
+      and column_name = 'parent_id' and data_type = 'uuid'
+  ) then
+    alter table public.categories
+      alter column parent_id type bigint using null;
+  end if;
+end $$;
+
 alter table public.categories
   add column if not exists parent_id bigint
     references public.categories(id) on delete set null;
