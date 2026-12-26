@@ -274,3 +274,97 @@ th{color:var(--gold); background:#150a33}
   .form-card{padding:1.1rem}
   .thread-head{padding:1rem}
 }
+
+/* Upgrade: brand, home, cards, polls, admin stats */
+:root{--bg:#04060f; --bg2:#0a1030; --card:#101736; --card2:#1a1450; --border:#2c2a63}
+body{background:
+  radial-gradient(900px 480px at 85% -80px, rgba(64,90,220,.30), transparent 60%),
+  radial-gradient(700px 420px at 8% 0, rgba(233,201,121,.12), transparent 55%),
+  radial-gradient(600px 400px at 50% 40%, rgba(139,111,232,.14), transparent 65%),
+  linear-gradient(180deg,var(--bg2),var(--bg) 420px)}
+@keyframes floaty{0%,100%{transform:translateY(-50%) rotate(5deg)}50%{transform:translateY(-54%) rotate(4deg)}}
+@keyframes twinkle{0%,100%{opacity:.45}50%{opacity:.85}}
+.stars{animation:twinkle 7s ease-in-out infinite}
+.hero-card-start{animation:floaty 9s ease-in-out infinite}
+.hero-slogan{color:var(--gold); font-size:clamp(1.05rem,3vw,1.35rem); font-weight:700; margin:.1rem auto .4rem}
+.hero-actions{display:flex; gap:.6rem; justify-content:center; flex-wrap:wrap}
+.nav-register{box-shadow:0 4px 18px rgba(233,201,121,.4)}
+.nav-login{border-color:var(--gold2)}
+.daily-card{display:flex; gap:1.1rem; align-items:flex-start; margin:1.1rem 0;
+  background:linear-gradient(160deg,rgba(26,20,80,.95),rgba(10,16,48,.95));
+  border:1px solid var(--gold2); border-radius:var(--radius); padding:1.2rem 1.3rem; box-shadow:var(--shadow)}
+.daily-card h2{margin:.1rem 0 .3rem; color:var(--gold)}
+.daily-card-badge{font-size:2.6rem; color:var(--gold); line-height:1;
+  filter:drop-shadow(0 0 14px rgba(233,201,121,.6))}
+.daily-card-name{font-size:1.35rem; font-weight:800; margin:.2rem 0}
+.special-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(225px,1fr)); gap:.8rem; margin:1rem 0}
+.special-card{display:flex; flex-direction:column; gap:.3rem; padding:1rem 1.1rem;
+  background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid var(--border);
+  border-radius:var(--radius); color:var(--ink); box-shadow:var(--shadow);
+  transition:border-color .15s, transform .15s}
+a.special-card:hover{border-color:var(--gold2); text-decoration:none; transform:translateY(-2px)}
+.special-card strong{color:var(--gold)}
+.special-card small{color:var(--muted)}
+.special-card p{color:var(--muted); margin:.2rem 0 .6rem}
+.home-columns{display:grid; grid-template-columns:2fr 1fr; gap:1.2rem; align-items:start}
+.member-list{display:flex; flex-direction:column; gap:.45rem}
+.member-chip{display:flex; align-items:center; gap:.5rem; padding:.5rem .8rem;
+  background:var(--card); border:1px solid var(--border); border-radius:999px; color:var(--ink)}
+.member-chip:hover{border-color:var(--gold2); text-decoration:none}
+.advanced-search{display:flex; gap:.5rem; flex-wrap:wrap; margin:.8rem 0 1.1rem; align-items:center}
+.advanced-search input,.advanced-search select{flex:1 1 160px; margin-top:0; width:auto}
+.category-main{display:flex; flex-direction:column; gap:.25rem; color:var(--ink)}
+.category-main:hover{text-decoration:none}
+.sub-links{display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.55rem}
+.sub-links a{font-size:.82rem; border:1px solid var(--border); border-radius:999px;
+  padding:.12rem .6rem; color:var(--muted); background:rgba(0,0,0,.25)}
+.sub-links a:hover{color:var(--gold); border-color:var(--gold2); text-decoration:none}
+.sub-chips{margin-top:.2rem}
+.badge.solved{background:rgba(111,211,167,.18); color:var(--ok); border:1px solid var(--ok)}
+.post.solution{border-color:var(--ok); box-shadow:0 0 0 1px var(--ok), var(--shadow)}
+.poll-card{background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid var(--gold2);
+  border-radius:var(--radius); padding:1.1rem 1.2rem; margin:1rem 0; box-shadow:var(--shadow)}
+.poll-card h2{margin:.1rem 0 .8rem; color:var(--gold); font-size:1.15rem}
+.poll-options{display:flex; flex-direction:column; gap:.6rem}
+.poll-vote-btn{width:100%; display:flex; justify-content:space-between; gap:1rem;
+  background:rgba(0,0,0,.3); color:var(--ink); border:1px solid var(--border);
+  border-radius:12px; padding:.6rem .9rem; font:inherit; cursor:pointer; text-align:start}
+.poll-vote-btn:hover:not(:disabled){border-color:var(--gold2)}
+.poll-vote-btn:disabled{opacity:.65; cursor:default}
+.poll-option.mine .poll-vote-btn{border-color:var(--gold); color:var(--gold)}
+.poll-bar{height:8px; background:rgba(255,255,255,.08); border-radius:999px; margin-top:.35rem; overflow:hidden}
+.poll-bar span{display:block; height:100%; border-radius:999px;
+  background:linear-gradient(90deg,var(--accent),var(--gold)); transition:width .4s ease}
+.poll-fields{border:1px solid var(--border); border-radius:12px; margin-top:1rem; padding:.4rem 1rem 1rem}
+.poll-fields legend{color:var(--gold); font-weight:700; padding:0 .4rem}
+.cards-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:.8rem; margin:1rem 0}
+.tarot-card-tile{display:flex; flex-direction:column; gap:.2rem; padding:1rem;
+  background:linear-gradient(165deg,#1d1550,#0a1030); border:1px solid var(--border);
+  border-radius:14px; color:var(--ink); box-shadow:var(--shadow);
+  transition:border-color .15s, transform .15s}
+.tarot-card-tile:hover{border-color:var(--gold2); text-decoration:none; transform:translateY(-2px)}
+.tarot-card-tile strong{color:var(--gold); font-size:1.05rem}
+.tarot-card-tile small{color:var(--muted)}
+.tarot-card-num{color:var(--accent); font-weight:800; letter-spacing:.08em}
+.card-detail{position:relative}
+.card-detail-badge{font-size:3rem; color:var(--gold); text-align:center;
+  filter:drop-shadow(0 0 16px rgba(233,201,121,.55))}
+.card-detail h1{text-align:center}
+.learn-steps{display:flex; flex-direction:column; gap:.8rem; padding-inline-start:1.4rem}
+.learn-steps li{background:linear-gradient(180deg,var(--card2),var(--card));
+  border:1px solid var(--border); border-radius:var(--radius); padding:1rem 1.1rem}
+.learn-steps strong{color:var(--gold)}
+.learn-steps p{color:var(--muted); margin:.3rem 0}
+.challenge-card{text-align:center}
+.stats-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:.8rem; margin:1rem 0}
+.stat-card{background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid var(--border);
+  border-radius:var(--radius); padding:1rem; text-align:center; box-shadow:var(--shadow)}
+.stat-card strong{display:block; font-size:1.7rem; color:var(--gold)}
+.stat-card small{color:var(--muted)}
+@media (max-width:760px){
+  .home-columns{grid-template-columns:1fr}
+  .daily-card{flex-direction:column}
+  .advanced-search input,.advanced-search select{flex:1 1 100%}
+  .brand-text strong{font-size:1.02rem}
+  .hero-card{display:none}
+}

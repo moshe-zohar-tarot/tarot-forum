@@ -1,6 +1,10 @@
 // פורום טארוט: אפליקציית צד לקוח (ונילה JS, בלי build step)
 // Backend: Supabase (Auth + Postgres + Storage + RLS) במסלול החינמי.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, FORUM_NAME, FORUM_TAGLINE } from "../config.js";
+import { TAROT_CARDS } from "./cards-data.js";
+
+const BRAND_NAME = "משה זוהר | פורום הטארוט והמיסטיקה";
+const BRAND_SLOGAN = "המקום שבו הסמלים מקבלים משמעות";
 
 const configured =
   SUPABASE_URL && !SUPABASE_URL.includes("YOUR-PROJECT-REF") &&
@@ -24,29 +28,35 @@ const state = {
   helpful: new Set(),  // post_id שסומנו כמועילים
   unreadNotifications: 0,
   unreadMessages: 0,
+  followingUsers: new Set(),
 };
 
 const FALLBACK_CATEGORIES = [
-  { slug: "beginners", name: "טארוט למתחילים",          description: "צעדים ראשונים בעולם הטארוט, שאלות בסיס ותרגול מודרך" },
-  { slug: "cards",     name: "לימוד קלפי הטארוט",       description: "משמעות הקלפים, סמליות, יסודות ופירושים מעמיקים" },
-  { slug: "spreads",   name: "פריסות ופירושים",         description: "פריסות, שיטות קריאה ופירוש משותף של תוצאות" },
-  { slug: "love",      name: "אהבה ויחסים",             description: "שאלות ודיונים על אהבה, זוגיות ומערכות יחסים" },
-  { slug: "career",    name: "עבודה וקריירה",           description: "עבודה, פרנסה, עסקים והחלטות כלכליות" },
-  { slug: "yes-no",    name: "שאלות ותשובות",           description: "שאלות קצרות וקריאות ממוקדות, כולל שאלות של כן ולא" },
-  { slug: "general",   name: "התייעצות בין קוראי טארוט", description: "התייעצות מקצועית בין קוראי טארוט על קריאות ומקרים" },
-  { slug: "spiritual", name: "מיסטיקה ורוחניות",        description: "צמיחה אישית, מודעות, חיבור פנימי ועולם הרוח" },
+  { slug: "welcome",     name: "קבלת פנים והיכרות",        description: "ברוכים הבאים לקהילה, הציגו את עצמכם והכירו חברים חדשים", icon: "✿", sort_order: 1 },
+  { slug: "beginners",   name: "טארוט למתחילים",           description: "צעדים ראשונים בעולם הטארוט, שאלות בסיס ותרגול מודרך", icon: "☾", sort_order: 2 },
+  { slug: "cards",       name: "לימוד 78 קלפי הטארוט",      description: "משמעות כל הקלפים, סמליות, יסודות ופירושים מעמיקים", icon: "✦", sort_order: 3 },
+  { slug: "reversed",    name: "קלפים הפוכים",             description: "איך לקרוא קלפים הפוכים ומה הם מוסיפים לפריסה", icon: "↺", sort_order: 4 },
+  { slug: "symbols",     name: "סמלים וצירופי קלפים",       description: "סמלים חוזרים, צירופים ויחסים בין קלפים בפריסה", icon: "✧", sort_order: 5 },
+  { slug: "spreads",     name: "פריסות טארוט",             description: "פריסות מוכרות ומקוריות, שיטות קריאה ופירוש משותף", icon: "♆", sort_order: 6 },
+  { slug: "love",        name: "אהבה ומערכות יחסים",        description: "שאלות ודיונים על אהבה, זוגיות ומערכות יחסים", icon: "♥", sort_order: 7 },
+  { slug: "career",      name: "עבודה קריירה וכספים",       description: "עבודה, פרנסה, עסקים והחלטות כלכליות", icon: "♜", sort_order: 8 },
+  { slug: "yes-no",      name: "עזרה בפירוש פריסות",        description: "הביאו פריסה וקבלו עזרה בפירוש, כולל שאלות כן ולא", icon: "?", sort_order: 9 },
+  { slug: "general",     name: "התייעצות בין קוראי טארוט",   description: "התייעצות מקצועית בין קוראי טארוט על קריאות ומקרים", icon: "☉", sort_order: 10 },
+  { slug: "numerology",  name: "נומרולוגיה",               description: "מספרי גורל, שנה אישית ומשמעות המספרים בחיים", icon: "⑦", sort_order: 11 },
+  { slug: "astrology",   name: "אסטרולוגיה",               description: "מפות לידה, מזלות, בתים והשפעות כוכבים", icon: "♇", sort_order: 12 },
+  { slug: "spiritual",   name: "קבלה ומיסטיקה",            description: "קבלה, רוחניות, התפתחות אישית וחיבור פנימי", icon: "✶", sort_order: 13 },
+  { slug: "professional",name: "טארוט כמקצוע",             description: "עבודה עם לקוחות, אתיקה, תמחור ובניית פרקטיקה", icon: "⚖", sort_order: 14 },
+  { slug: "community",   name: "שיחות חופשיות וקהילה",      description: "שיחות חופשיות, אירועים, מפגשים וחיי הקהילה", icon: "☕", sort_order: 15 },
 ];
 
-const CATEGORY_ICONS = {
-  beginners: "☾", cards: "✦", spreads: "✧", love: "♥",
-  career: "♜", "yes-no": "?", general: "☉", spiritual: "✶",
-};
+const CATEGORY_ICONS = Object.fromEntries(
+  FALLBACK_CATEGORIES.map((c) => [c.slug, c.icon]));
 
 const app = document.getElementById("app");
 const nav = document.getElementById("main-nav");
 
-document.getElementById("forum-name").textContent = FORUM_NAME || "פורום טארוט";
-document.getElementById("forum-tagline").textContent = FORUM_TAGLINE || "";
+document.getElementById("forum-name").textContent = BRAND_NAME;
+document.getElementById("forum-tagline").textContent = BRAND_SLOGAN;
 if (!sb) document.getElementById("setup-banner").hidden = false;
 
 /* ---------- עזרים ---------- */
@@ -135,10 +145,10 @@ function errText(error) {
 /* ---------- SEO דינמי ---------- */
 
 function setMeta({ title, description, hash = "#/", jsonLd = null }) {
-  const fullTitle = title || `${FORUM_NAME || "פורום טארוט"} | דיונים, שאלות ופירושים`;
+  const fullTitle = title || `${BRAND_NAME} | ${BRAND_SLOGAN}`;
   document.title = fullTitle;
   const desc = excerpt(description ||
-    "פורום טארוט בעברית: לימוד קלפים, פריסות ופירושים, אהבה ויחסים, עבודה וקריירה, מיסטיקה ורוחניות.", 300);
+    `${BRAND_NAME}. ${BRAND_SLOGAN}. קהילת טארוט בעברית ללמידה, פריסות, פירושים ודיונים.`, 300);
   const set = (selector, attr, value) => {
     const el = document.querySelector(selector);
     if (el) el.setAttribute(attr, value);
@@ -150,6 +160,8 @@ function setMeta({ title, description, hash = "#/", jsonLd = null }) {
   set('meta[name="twitter:title"]', "content", fullTitle);
   set('meta[name="twitter:description"]', "content", desc);
   set('link[rel="canonical"]', "href", SITE_URL + hash);
+  const privateRoute = /^#\/(admin|profile|messages|notifications|bookmarks|login|register|forgot|reset-password|new|edit-thread)/.test(hash);
+  set('meta[name="robots"]', "content", privateRoute ? "noindex, nofollow" : "index, follow");
   let ld = document.getElementById("dynamic-jsonld");
   if (jsonLd) {
     if (!ld) {
@@ -174,6 +186,10 @@ function renderNav() {
   const p = state.profile;
   nav.innerHTML = `
     <a href="#/">בית</a>
+    <a href="#/cards">אנציקלופדיית הקלפים</a>
+    <a href="#/spreads">פריסות</a>
+    <a href="#/learn">לימוד למתחילים</a>
+    <a href="#/challenge">אתגר שבועי</a>
     <a href="#/new">דיון חדש</a>
     ${state.user ? `
       <a href="#/notifications">התראות${badgeCount(state.unreadNotifications)}</a>
@@ -184,8 +200,8 @@ function renderNav() {
       <span class="who">${avatarHtml(p, "avatar-small")} שלום, ${esc(displayName(p))}${isAdmin() ? " (מנהל)" : ""}</span>
       <button type="button" data-action="logout">התנתקות</button>`
     : `
-      <a href="#/login">התחברות</a>
-      <a class="btn btn-small" href="#/register">הרשמה</a>`}`;
+      <a class="btn btn-ghost btn-small nav-login" href="#/login">התחברות</a>
+      <a class="btn btn-small nav-register" href="#/register">הרשמה חינם</a>`}`;
 }
 
 /* ---------- נתונים ---------- */
@@ -204,16 +220,18 @@ async function loadProfile() {
 }
 
 async function loadMyMarks() {
-  state.likes.clear(); state.bookmarks.clear(); state.helpful.clear();
+  state.likes.clear(); state.bookmarks.clear(); state.helpful.clear(); state.followingUsers.clear();
   if (!sb || !state.user) return;
-  const [likes, marks, helpful] = await Promise.all([
+  const [likes, marks, helpful, follows] = await Promise.all([
     sb.from("thread_likes").select("thread_id").eq("user_id", state.user.id),
     sb.from("thread_bookmarks").select("thread_id").eq("user_id", state.user.id),
     sb.from("post_likes").select("post_id").eq("user_id", state.user.id),
+    sb.from("user_follows").select("following_id").eq("follower_id", state.user.id),
   ]);
   (likes.data || []).forEach((r) => state.likes.add(r.thread_id));
   (marks.data || []).forEach((r) => state.bookmarks.add(r.thread_id));
   (helpful.data || []).forEach((r) => state.helpful.add(r.post_id));
+  state.followingUsers = new Set((follows.data || []).map((r) => r.following_id));
 }
 
 async function loadUnreadCounts() {
@@ -352,12 +370,42 @@ function parseTags(raw) {
 
 /* ---------- כרטיס דיון וקטגוריות ---------- */
 
+const topCategories = () => state.categories.filter((c) => !c.parent_id);
+const subCategories = (parentId) =>
+  state.categories.filter((c) => c.parent_id && Number(c.parent_id) === Number(parentId));
+const categoryBySlug = (slug) => state.categories.find((c) => c.slug === slug);
+
+function dailyCard(date = new Date()) {
+  const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+  return TAROT_CARDS[((day % TAROT_CARDS.length) + TAROT_CARDS.length) % TAROT_CARDS.length];
+}
+
+const WEEKLY_CHALLENGES = [
+  { title: "קלף אחד לשאלה פתוחה", body: "שאלו שאלה פתוחה, שלפו קלף אחד ופרשו אותו בשלושה משפטים: מה רואים, מה מרגישים, ומה הצעד הבא." },
+  { title: "שלושה קלפים על השבוע", body: "פרסו שלושה קלפים על השבוע הקרוב: אנרגיה, אתגר ומתנה. שתפו את הפריסה וקבלו פירושים נוספים." },
+  { title: "הקלף שהכי קשה לכם", body: "בחרו קלף שאתם מתקשים לפרש, כתבו מה מבלבל בו, ותנו לקהילה להאיר אותו מזוויות חדשות." },
+  { title: "סמל חוזר", body: "חפשו סמל שחוזר בכמה קלפים, כמו מים, חיות או צבע, וכתבו מה הוא מספר בעיניכם." },
+  { title: "פריסת כן ולא מנומקת", body: "שאלו שאלת כן ולא, שלפו קלף, ונמקו את התשובה מתוך התמונה ולא רק מהמשמעות המוכרת." },
+  { title: "קלף הפוך בכוונה", body: "הפכו קלף אחד בכוונה ופרשו אותו כהזמנה להתבוננות פנימה. מה משתנה כשהאנרגיה מתהפכת?" },
+  { title: "צירוף של שני קלפים", body: "שלפו שני קלפים וכתבו את הסיפור שנוצר ביניהם, כאילו הם דמויות שמשוחחות." },
+  { title: "קלף לאהבה עצמית", body: "שלפו קלף עם השאלה מה הלב שלי צריך השבוע, ושתפו תובנה אחת קטנה ומעשית." },
+  { title: "קלף לעבודה", body: "שלפו קלף על צעד מקצועי אחד לשבוע הקרוב, וכתבו איך תיישמו אותו בפועל." },
+  { title: "דמות בקלף", body: "התמקדו בדמות אחת בקלף לבחירתכם וכתבו מה היא הייתה אומרת לכם היום." },
+  { title: "צבע מוביל", body: "בחרו קלף עם צבע בולט ופרשו את המסר דרך הצבע בלבד." },
+  { title: "שאלה טובה לפריסה", body: "נסחו שאלה טובה אחת לפריסה ושתפו למה היא מנוסחת כך. הקהילה תציע שיפורים." },
+];
+function weeklyChallenge(date = new Date()) {
+  const week = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / (7 * 86400000));
+  return WEEKLY_CHALLENGES[((week % WEEKLY_CHALLENGES.length) + WEEKLY_CHALLENGES.length) % WEEKLY_CHALLENGES.length];
+}
+
 function threadCard(t) {
   return `
   <article class="thread-card">
     <div class="meta">
       ${t.is_pinned ? `<span class="badge pinned">📌 נעוץ</span>` : ""}
       ${t.is_locked ? `<span class="badge locked">🔒 נעול</span>` : ""}
+      ${t.is_solved ? `<span class="badge solved">✅ נפתר</span>` : ""}
       <a class="badge" href="#/category/${esc(t.category?.slug || "")}">${esc(t.category?.name || "")}</a>
       ${t.image_url ? `<span class="badge">🃏 עם תמונת קלפים</span>` : ""}
     </div>
@@ -371,6 +419,7 @@ function threadCard(t) {
       <span>💬 ${t.replies_count} תגובות</span>
       <span>⭐ ${t.likes_count} מעניין</span>
       <span>👁️ ${t.views_count}</span>
+      ${t.last_activity_at ? `<span>פעילות אחרונה ${fmtDate(t.last_activity_at)}</span>` : ""}
     </div>
   </article>`;
 }
@@ -378,8 +427,23 @@ function threadCard(t) {
 function categoryChips(activeSlug) {
   return `<div class="chips">
     <a class="chip ${!activeSlug ? "active" : ""}" href="#/">הכול</a>
-    ${state.categories.map((c) =>
+    ${topCategories().map((c) =>
       `<a class="chip ${c.slug === activeSlug ? "active" : ""}" href="#/category/${esc(c.slug)}">${esc(c.name)}</a>`
+    ).join("")}
+  </div>`;
+}
+
+function subCategoryChips(cat) {
+  if (!cat?.id) return "";
+  const subs = subCategories(cat.id);
+  const parent = cat.parent_id
+    ? state.categories.find((c) => Number(c.id) === Number(cat.parent_id)) : null;
+  const siblings = parent ? subCategories(parent.id) : subs;
+  if (!siblings.length) return "";
+  return `<div class="chips sub-chips">
+    ${parent ? `<a class="chip" href="#/category/${esc(parent.slug)}">כל ${esc(parent.name)}</a>` : ""}
+    ${siblings.map((c) =>
+      `<a class="chip ${c.slug === cat.slug ? "active" : ""}" href="#/category/${esc(c.slug)}">${esc(c.name)}</a>`
     ).join("")}
   </div>`;
 }
@@ -387,12 +451,53 @@ function categoryChips(activeSlug) {
 function categoryGrid() {
   return `
   <section class="category-grid" aria-label="קטגוריות הפורום">
-    ${state.categories.map((c) => `
-      <a class="category-card" href="#/category/${esc(c.slug)}">
-        <span class="category-icon" aria-hidden="true">${esc(c.icon || CATEGORY_ICONS[c.slug] || "✦")}</span>
-        <strong>${esc(c.name)}</strong>
-        <small>${esc(c.description || "")}</small>
-      </a>`).join("")}
+    ${topCategories().map((c) => {
+      const subs = c.id ? subCategories(c.id) : [];
+      return `
+      <article class="category-card">
+        <a class="category-main" href="#/category/${esc(c.slug)}">
+          <span class="category-icon" aria-hidden="true">${esc(c.icon || CATEGORY_ICONS[c.slug] || "✦")}</span>
+          <strong>${esc(c.name)}</strong>
+          <small>${esc(c.description || "")}</small>
+        </a>
+        ${subs.length ? `<div class="sub-links">${subs.map((sub) =>
+          `<a href="#/category/${esc(sub.slug)}">${esc(sub.name)}</a>`).join("")}</div>` : ""}
+      </article>`;
+    }).join("")}
+  </section>`;
+}
+
+function dailyCardHtml() {
+  const card = dailyCard();
+  return `
+  <section class="daily-card">
+    <div class="daily-card-badge" aria-hidden="true">☾</div>
+    <div>
+      <h2>קלף הטארוט היומי</h2>
+      <p class="daily-card-name"><a href="#/card/${esc(card.id)}">${esc(card.name)}</a>
+        <span class="hint">${esc(card.suit)} · ${esc(card.number)}</span></p>
+      <p>${esc(card.upright)}</p>
+      <p class="hint">מילות מפתח: ${card.keywords.map(esc).join(", ")}</p>
+      <div class="actions">
+        <a class="btn btn-small" href="#/card/${esc(card.id)}">לעמוד הקלף</a>
+        <a class="btn btn-ghost btn-small" href="#/new?cat=beginners&title=${encodeURIComponent("קלף יומי: " + card.name)}">פתיחת דיון על הקלף</a>
+      </div>
+    </div>
+  </section>`;
+}
+
+function specialLinksHtml() {
+  const ch = weeklyChallenge();
+  return `
+  <section class="special-grid" aria-label="תכנים מיוחדים">
+    <a class="special-card" href="#/cards"><strong>📚 אנציקלופדיית 78 הקלפים</strong>
+      <small>משמעות, סמלים וקלף הפוך לכל קלף</small></a>
+    <a class="special-card" href="#/challenge"><strong>🏆 אתגר פרשנות שבועי</strong>
+      <small>${esc(ch.title)}</small></a>
+    <a class="special-card" href="#/spreads"><strong>🃏 מדור פריסות מיוחדות</strong>
+      <small>שלושה קלפים, צלב קלטי, אהבה ועוד</small></a>
+    <a class="special-card" href="#/learn"><strong>🌱 אזור לימוד למתחילים</strong>
+      <small>מסלול למידה צעד אחר צעד</small></a>
   </section>`;
 }
 
@@ -402,19 +507,25 @@ async function viewHome(params) {
   const sortParam = params.get("sort");
   const sort = ["popular", "active"].includes(sortParam) ? sortParam : "latest";
   const q = (params.get("q") || "").trim();
+  const authorQ = (params.get("author") || "").trim();
+  const tagQ = (params.get("tag") || "").trim().replace(/^#+/, "");
   const catSlug = params.get("cat") || "";
-  const cat = state.categories.find((c) => c.slug === catSlug);
+  const cat = categoryBySlug(catSlug);
+  const isHome = !catSlug && !q && !authorQ && !tagQ;
   const base = catSlug ? `#/category/${catSlug}` : "#/";
-  const sortHref = (s) => {
+  const buildHref = (overrides = {}) => {
     const p = new URLSearchParams();
-    if (s !== "latest") p.set("sort", s);
-    if (q) p.set("q", q);
+    const vals = { sort, q, author: authorQ, tag: tagQ, ...overrides };
+    if (vals.sort && vals.sort !== "latest") p.set("sort", vals.sort);
+    if (vals.q) p.set("q", vals.q);
+    if (vals.author) p.set("author", vals.author);
+    if (vals.tag) p.set("tag", vals.tag);
     const qs = p.toString();
     return qs ? `${base}?${qs}` : base;
   };
 
   setMeta(cat
-    ? { title: `${cat.name} | פורום טארוט`, description: cat.description, hash: `#/category/${cat.slug}` }
+    ? { title: `${cat.name} | ${BRAND_NAME}`, description: cat.description, hash: `#/category/${cat.slug}` }
     : { hash: "#/" });
 
   app.innerHTML = `
@@ -422,45 +533,98 @@ async function viewHome(params) {
       <img class="hero-card hero-card-start" src="assets/cards/magician.jpg" alt="" aria-hidden="true">
       <div class="hero-content">
         <div class="hero-ornament" aria-hidden="true">✦ ☾ ✦</div>
-        <h1>${esc(FORUM_NAME || "פורום טארוט")}</h1>
-        <p>קהילת טארוט בעברית ללמידה, שאלות ופירושים משותפים. משמעות קלפים, פריסות,
-           אהבה ויחסים, עבודה וקריירה ומיסטיקה ורוחניות. הצפייה חופשית לכולם.</p>
-        <a class="btn" href="#/new">✍️ פתיחת דיון חדש</a>
+        <h1>${esc(BRAND_NAME)}</h1>
+        <p class="hero-slogan">${esc(BRAND_SLOGAN)}</p>
+        <p>קהילת טארוט ומיסטיקה בעברית ללמידה, שאלות ופירושים משותפים.
+           הצפייה חופשית לכולם, ופרסום פתוח לחברים רשומים.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#/new">✍️ פתיחת דיון חדש</a>
+          ${state.user ? `<a class="btn btn-ghost" href="#/profile">הפרופיל שלי</a>`
+            : `<a class="btn btn-ghost" href="#/register">הרשמה חינם</a>
+               <a class="btn btn-ghost" href="#/login">התחברות</a>`}
+        </div>
       </div>
       <img class="hero-card hero-card-end" src="assets/cards/star-moon.jpg" alt="" aria-hidden="true">
     </section>
+    ${isHome ? dailyCardHtml() + specialLinksHtml() : ""}
     ${categoryGrid()}
     ${categoryChips(catSlug)}
     ${cat ? `<h2 class="section-title">${esc(cat.name)}</h2>
-             <p class="hint">${esc(cat.description || "")}</p>` : ""}
+             <p class="hint">${esc(cat.description || "")}</p>
+             ${subCategoryChips(cat)}
+             <p><a class="btn btn-small" href="#/new?cat=${esc(cat.slug)}">פתיחת דיון בקטגוריה זו</a></p>` : ""}
+    ${isHome ? `
+    <div class="home-columns">
+      <section><h2 class="section-title">🔥 דיונים חמים</h2>
+        <div id="hot-threads" class="thread-list"><div class="loading">טוען…</div></div></section>
+      <section><h2 class="section-title">🌟 חברים חדשים</h2>
+        <div id="new-members" class="member-list"><div class="loading">טוען…</div></div></section>
+    </div>
+    <h2 class="section-title">דיונים אחרונים</h2>` : ""}
     <div class="toolbar">
       <div class="tabs" role="tablist">
-        <a class="btn btn-small ${sort === "latest" ? "" : "btn-ghost"}" href="${sortHref("latest")}">🕐 חדשים</a>
-        <a class="btn btn-small ${sort === "active" ? "" : "btn-ghost"}" href="${sortHref("active")}">🔥 פעילים</a>
-        <a class="btn btn-small ${sort === "popular" ? "" : "btn-ghost"}" href="${sortHref("popular")}">⭐ פופולריים</a>
+        <a class="btn btn-small ${sort === "latest" ? "" : "btn-ghost"}" href="${buildHref({ sort: "latest" })}">🕐 חדשים</a>
+        <a class="btn btn-small ${sort === "active" ? "" : "btn-ghost"}" href="${buildHref({ sort: "active" })}">🔥 פעילים</a>
+        <a class="btn btn-small ${sort === "popular" ? "" : "btn-ghost"}" href="${buildHref({ sort: "popular" })}">⭐ פופולריים</a>
       </div>
-      <form class="search-box" id="search-form">
-        <input type="search" name="q" placeholder="חיפוש לפי מילים או תגית עם #…" value="${esc(q)}" maxlength="80">
-        <button class="btn btn-ghost btn-small" type="submit">חיפוש</button>
-      </form>
     </div>
+    <form class="advanced-search" id="search-form">
+      <input type="search" name="q" placeholder="מילות חיפוש" value="${esc(q)}" maxlength="80" aria-label="מילות חיפוש">
+      <input type="search" name="author" placeholder="מחבר, כינוי או שם" value="${esc(authorQ)}" maxlength="60" aria-label="מחבר">
+      <input type="search" name="tag" placeholder="תגית" value="${esc(tagQ)}" maxlength="30" aria-label="תגית">
+      <select name="cat" aria-label="קטגוריה">
+        <option value="">כל הקטגוריות</option>
+        ${topCategories().map((c) => `
+          <option value="${esc(c.slug)}" ${catSlug === c.slug ? "selected" : ""}>${esc(c.name)}</option>
+          ${(c.id ? subCategories(c.id) : []).map((sub) =>
+            `<option value="${esc(sub.slug)}" ${catSlug === sub.slug ? "selected" : ""}>↳ ${esc(sub.name)}</option>`).join("")}
+        `).join("")}
+      </select>
+      <button class="btn btn-ghost btn-small" type="submit">חיפוש מתקדם</button>
+      ${(q || authorQ || tagQ || catSlug) ? `<a class="btn btn-ghost btn-small" href="#/">ניקוי</a>` : ""}
+    </form>
     <div id="thread-list" class="thread-list"><div class="loading">טוען דיונים…</div></div>`;
 
   document.getElementById("search-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    const val = new FormData(e.target).get("q").trim();
+    const fd = new FormData(e.target);
+    const chosenCat = fd.get("cat");
     const p = new URLSearchParams();
     if (sort !== "latest") p.set("sort", sort);
-    if (val) p.set("q", val);
+    if (fd.get("q").trim()) p.set("q", fd.get("q").trim());
+    if (fd.get("author").trim()) p.set("author", fd.get("author").trim());
+    if (fd.get("tag").trim()) p.set("tag", fd.get("tag").trim().replace(/^#+/, ""));
+    const targetBase = chosenCat ? `#/category/${chosenCat}` : "#/";
     const qs = p.toString();
-    go(qs ? `${base}?${qs}` : base);
+    go(qs ? `${targetBase}?${qs}` : targetBase);
   });
 
   const listEl = document.getElementById("thread-list");
   if (!sb) {
-    listEl.innerHTML = `<div class="empty">הפורום ממתין לחיבור ל-Supabase (ראו הודעה למעלה והוראות ב-README).
+    listEl.innerHTML = `<div class="empty">הפורום ממתין לחיבור למסד הנתונים.
       אחרי החיבור יופיעו כאן הדיונים.</div>`;
     return;
+  }
+
+  if (isHome) {
+    sb.from("threads").select(THREAD_SELECT).eq("is_deleted", false)
+      .order("likes_count", { ascending: false })
+      .order("replies_count", { ascending: false }).limit(3)
+      .then(({ data }) => {
+        const el = document.getElementById("hot-threads");
+        if (el) el.innerHTML = data?.length ? data.map(threadCard).join("")
+          : `<div class="empty">עדיין אין דיונים חמים. פתחו את הדיון הראשון.</div>`;
+      }, () => {});
+    sb.from("profiles").select("username,display_name,avatar_url,role,created_at")
+      .order("created_at", { ascending: false }).limit(6)
+      .then(({ data }) => {
+        const el = document.getElementById("new-members");
+        if (el) el.innerHTML = data?.length ? data.map((m) => `
+          <a class="member-chip" href="#/user/${encodeURIComponent(m.username)}">
+            ${avatarHtml(m, "avatar-small")} ${esc(displayName(m))}
+            ${m.role === "admin" ? `<span class="tag-admin">מנהל</span>` : ""}</a>`).join("")
+          : `<div class="empty">עדיין אין חברים.</div>`;
+      }, () => {});
   }
 
   const applyOrder = (query) => {
@@ -477,19 +641,36 @@ async function viewHome(params) {
       .order("created_at", { ascending: false });
   };
 
-  let query = applyOrder(sb.from("threads").select(THREAD_SELECT).eq("is_deleted", false).limit(50));
-  if (cat?.id) query = query.eq("category_id", cat.id);
+  const catIds = cat?.id
+    ? [cat.id, ...subCategories(cat.id).map((c) => c.id)] : null;
+
+  let authorIds = null;
+  if (authorQ) {
+    const safeAuthor = authorQ.replaceAll("%", "").replaceAll(",", " ");
+    const { data: authors } = await sb.from("profiles").select("id")
+      .or(`username.ilike.%${safeAuthor}%,display_name.ilike.%${safeAuthor}%`).limit(20);
+    authorIds = (authors || []).map((a) => a.id);
+    if (!authorIds.length) {
+      listEl.innerHTML = `<div class="empty">לא נמצא מחבר בשם זה.</div>`;
+      return;
+    }
+  }
+
+  const baseQuery = () => {
+    let query = applyOrder(
+      sb.from("threads").select(THREAD_SELECT).eq("is_deleted", false).limit(50));
+    if (catIds) query = query.in("category_id", catIds);
+    if (authorIds) query = query.in("author_id", authorIds);
+    if (tagQ) query = query.contains("tags", [tagQ]);
+    return query;
+  };
 
   let data = [];
   if (q) {
     const tag = q.replace(/^#+/, "").trim();
     const safe = q.replaceAll("%", "").replaceAll(",", " ").replace(/^#+/, "");
-    let textQuery = applyOrder(sb.from("threads").select(THREAD_SELECT).eq("is_deleted", false).limit(50));
-    if (cat?.id) textQuery = textQuery.eq("category_id", cat.id);
-    textQuery = textQuery.or(`title.ilike.%${safe}%,body.ilike.%${safe}%`);
-    let tagQuery = applyOrder(sb.from("threads").select(THREAD_SELECT).eq("is_deleted", false).limit(50));
-    if (cat?.id) tagQuery = tagQuery.eq("category_id", cat.id);
-    tagQuery = tagQuery.contains("tags", [tag]);
+    const textQuery = baseQuery().or(`title.ilike.%${safe}%,body.ilike.%${safe}%`);
+    const tagQuery = baseQuery().contains("tags", [tag]);
     const [textRes, tagRes] = await Promise.all([textQuery, tagQuery]);
     if (textRes.error && tagRes.error) {
       listEl.innerHTML = `<div class="error-box">${esc(errText(textRes.error))}</div>`;
@@ -505,7 +686,7 @@ async function viewHome(params) {
       (key === "likes_count" ? b.likes_count - a.likes_count
         : new Date(b[key]) - new Date(a[key])));
   } else {
-    const res = await query;
+    const res = await baseQuery();
     if (res.error) {
       listEl.innerHTML = `<div class="error-box">${esc(errText(res.error))}</div>`;
       return;
@@ -515,25 +696,30 @@ async function viewHome(params) {
 
   listEl.innerHTML = data.length
     ? data.map(threadCard).join("")
-    : `<div class="empty">${q ? "לא נמצאו דיונים התואמים לחיפוש." :
+    : `<div class="empty">${(q || authorQ || tagQ) ? "לא נמצאו דיונים התואמים לחיפוש." :
         "עדיין אין דיונים כאן. היו הראשונים לפתוח דיון!"}<br><br>
-       <a class="btn" href="#/new">פתיחת דיון חדש</a></div>`;
+       <a class="btn" href="#/new${catSlug ? `?cat=${esc(catSlug)}` : ""}">פתיחת דיון חדש</a></div>`;
 }
+
 
 /* ---------- צפייה בדיון ---------- */
 
-function postHtml(post, isReply) {
+function postHtml(post, isReply, thread = null) {
+  const isSolution = thread && Number(thread.solution_post_id) === Number(post.id);
+  const canMarkSolution = thread && state.user &&
+    (thread.author_id === state.user.id || isAdmin());
   const mine = state.user && post.author_id === state.user.id;
   const canManage = mine || isAdmin();
   const helpful = state.helpful.has(post.id);
   return `
-  <article class="post ${isReply ? "reply" : ""}" id="post-${post.id}">
+  <article class="post ${isReply ? "reply" : ""} ${isSolution ? "solution" : ""}" id="post-${post.id}">
     <div class="meta">
       <span class="author-line">${avatarHtml(post.author, "avatar-small")}
         <a href="#/user/${encodeURIComponent(post.author?.username || "")}">${esc(displayName(post.author))}</a>
         ${post.author?.role === "admin" ? `<span class="tag-admin">מנהל</span>` : ""}</span>
       <span>🕐 ${fmtDate(post.created_at)}</span>
       ${post.updated_at !== post.created_at ? `<span>(נערך)</span>` : ""}
+      ${isSolution ? `<span class="badge solved">✅ פתרון שהתקבל</span>` : ""}
     </div>
     <div class="post-body" data-body>${renderBody(post.body)}</div>
     ${attachedImageHtml(post.image_url)}
@@ -544,9 +730,53 @@ function postHtml(post, isReply) {
       ${mine ? `<button class="btn btn-ghost btn-small" data-action="edit-post" data-id="${post.id}">✏️ עריכה</button>` : ""}
       ${canManage ? `<button class="btn btn-danger btn-small" data-action="delete-post" data-id="${post.id}">🗑️ מחיקה</button>` : ""}
       ${state.user && !mine ? `<button class="btn btn-ghost btn-small" data-action="report-post" data-id="${post.id}">🚩 דיווח</button>` : ""}
+      ${canMarkSolution ? `<button class="btn btn-ghost btn-small" data-action="mark-solution" data-id="${post.id}" data-thread="${thread.id}">
+        ${isSolution ? "ביטול סימון פתרון" : "✅ סימון כפתרון שהתקבל"}</button>` : ""}
     </div>
     <div class="reply-slot" id="reply-slot-${post.id}"></div>
   </article>`;
+}
+
+async function loadPoll(threadId) {
+  if (!sb) return null;
+  const { data: poll } = await sb.from("polls").select("*")
+    .eq("thread_id", threadId).maybeSingle();
+  if (!poll) return null;
+  const [{ data: options }, { data: votes }] = await Promise.all([
+    sb.from("poll_options").select("*").eq("poll_id", poll.id).order("sort_order"),
+    sb.from("poll_votes").select("*").eq("poll_id", poll.id),
+  ]);
+  return { poll, options: options || [], votes: votes || [] };
+}
+
+function pollHtml(pollData) {
+  if (!pollData) return "";
+  const { poll, options, votes } = pollData;
+  const total = votes.length;
+  const myVote = state.user ? votes.find((v) => v.user_id === state.user.id) : null;
+  return `
+  <section class="poll-card" aria-label="סקר קהילתי">
+    <h2>📊 ${esc(poll.question)}</h2>
+    <div class="poll-options">
+      ${options.map((opt) => {
+        const count = votes.filter((v) => Number(v.option_id) === Number(opt.id)).length;
+        const pct = total ? Math.round((count / total) * 100) : 0;
+        const mine = myVote && Number(myVote.option_id) === Number(opt.id);
+        return `
+        <div class="poll-option ${mine ? "mine" : ""}">
+          <button type="button" class="poll-vote-btn" data-action="poll-vote"
+            data-id="${opt.id}" data-poll="${poll.id}" ${state.user ? "" : "disabled"}>
+            <span>${esc(opt.label)} ${mine ? "✓" : ""}</span>
+            <span>${count} קולות · ${pct}%</span>
+          </button>
+          <div class="poll-bar"><span style="width:${pct}%"></span></div>
+        </div>`;
+      }).join("")}
+    </div>
+    <p class="hint">סך הכול ${total} קולות.${state.user
+      ? " אפשר לשנות הצבעה בלחיצה על אפשרות אחרת."
+      : " כדי להצביע יש להתחבר."}</p>
+  </section>`;
 }
 
 async function viewThread(id) {
@@ -564,7 +794,7 @@ async function viewThread(id) {
   sb.rpc("increment_thread_views", { tid: Number(id) }).then(() => {}, () => {});
 
   setMeta({
-    title: `${t.title} | פורום טארוט`,
+    title: `${t.title} | ${BRAND_NAME}`,
     description: excerpt(t.body, 200),
     hash: `#/thread/${t.id}`,
     jsonLd: {
@@ -594,12 +824,15 @@ async function viewThread(id) {
     related = data || [];
   }
 
+  const pollData = await loadPoll(t.id);
+
   app.innerHTML = `
     <p><a href="#/">→ חזרה לכל הדיונים</a></p>
     <article class="thread-head">
       <div class="meta">
         ${t.is_pinned ? `<span class="badge pinned">📌 נעוץ</span>` : ""}
         ${t.is_locked ? `<span class="badge locked">🔒 דיון נעול</span>` : ""}
+        ${t.is_solved ? `<span class="badge solved">✅ הדיון נפתר</span>` : ""}
         <a class="badge" href="#/category/${esc(t.category?.slug || "")}">${esc(t.category?.name || "")}</a>
       </div>
       <h1>${esc(t.title)}</h1>
@@ -614,12 +847,15 @@ async function viewThread(id) {
       <div class="post-body">${renderBody(t.body)}</div>
       ${attachedImageHtml(t.image_url)}
       ${tagsHtml(t.tags)}
+      ${pollHtml(pollData)}
       <div class="actions">
         <button class="btn btn-small ${liked ? "active" : "btn-ghost"}" data-action="like" data-id="${t.id}">
           ⭐ מעניין (${t.likes_count})</button>
         <button class="btn btn-small ${following ? "active" : "btn-ghost"}" data-action="bookmark" data-id="${t.id}">
           🔔 ${following ? "במעקב, התראות פעילות" : "מעקב אחרי הדיון"}</button>
         ${mine ? `<a class="btn btn-ghost btn-small" href="#/edit-thread/${t.id}">✏️ עריכה</a>` : ""}
+        ${(mine || isAdmin()) ? `<button class="btn btn-ghost btn-small" data-action="toggle-solved" data-id="${t.id}" data-val="${!!t.is_solved}">
+          ${t.is_solved ? "ביטול סימון נפתר" : "✅ סימון הדיון כפתור"}</button>` : ""}
         ${(mine || isAdmin()) ? `<button class="btn btn-danger btn-small" data-action="delete-thread" data-id="${t.id}">🗑️ מחיקת דיון</button>` : ""}
         ${state.user && !mine ? `<button class="btn btn-ghost btn-small" data-action="report-thread" data-id="${t.id}">🚩 דיווח</button>` : ""}
         ${isAdmin() ? `
@@ -633,8 +869,8 @@ async function viewThread(id) {
     <h2 class="section-title">תגובות (${(posts || []).length})</h2>
     <section class="posts">
       ${topLevel.length
-        ? topLevel.map((p) => postHtml(p, false) +
-            repliesOf(p.id).map((r) => postHtml(r, true)).join("")).join("")
+        ? topLevel.map((p) => postHtml(p, false, t) +
+            repliesOf(p.id).map((r) => postHtml(r, true, t)).join("")).join("")
         : `<div class="empty">עדיין אין תגובות. היו הראשונים להגיב.</div>`}
     </section>
 
@@ -694,9 +930,181 @@ function replyFormHtml(parentId) {
   </form>`;
 }
 
+/* ---------- תכנים מיוחדים ---------- */
+
+function viewCards(params) {
+  const q = (params.get("q") || "").trim();
+  const suit = params.get("suit") || "";
+  setMeta({
+    title: `אנציקלופדיית 78 קלפי הטארוט | ${BRAND_NAME}`,
+    description: "משמעות כל 78 קלפי הטארוט בעברית: מילות מפתח, משמעות ישרה והפוכה וסמלים.",
+    hash: "#/cards",
+    jsonLd: { "@context": "https://schema.org", "@type": "CollectionPage",
+      name: "אנציקלופדיית 78 קלפי הטארוט", url: `${SITE_URL}#/cards`, inLanguage: "he" },
+  });
+  const suits = [...new Set(TAROT_CARDS.map((c) => c.suit))];
+  const filtered = TAROT_CARDS.filter((c) =>
+    (!suit || c.suit === suit) &&
+    (!q || c.name.includes(q) || c.keywords.some((k) => k.includes(q)) ||
+      c.upright.includes(q) || c.symbols.includes(q)));
+  app.innerHTML = `
+    <h2 class="section-title">📚 אנציקלופדיית 78 קלפי הטארוט</h2>
+    <p class="hint">${esc(BRAND_SLOGAN)}. חפשו קלף לפי שם, מילת מפתח או סמל, או סננו לפי סדרה.</p>
+    <form class="advanced-search" id="cards-search">
+      <input type="search" name="q" placeholder="חיפוש קלף או מילת מפתח" value="${esc(q)}" maxlength="60">
+      <select name="suit" aria-label="סדרה">
+        <option value="">כל הסדרות</option>
+        ${suits.map((sName) => `<option value="${esc(sName)}" ${suit === sName ? "selected" : ""}>${esc(sName)}</option>`).join("")}
+      </select>
+      <button class="btn btn-ghost btn-small" type="submit">חיפוש</button>
+    </form>
+    <p class="hint">נמצאו ${filtered.length} קלפים</p>
+    <section class="cards-grid">
+      ${filtered.map((c) => `
+        <a class="tarot-card-tile" href="#/card/${esc(c.id)}">
+          <span class="tarot-card-num">${esc(c.number)}</span>
+          <strong>${esc(c.name)}</strong>
+          <small>${esc(c.suit)}</small>
+          <small>${c.keywords.map(esc).join(", ")}</small>
+        </a>`).join("") || `<div class="empty">לא נמצאו קלפים התואמים לחיפוש.</div>`}
+    </section>`;
+  document.getElementById("cards-search").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const p = new URLSearchParams();
+    if (fd.get("q").trim()) p.set("q", fd.get("q").trim());
+    if (fd.get("suit")) p.set("suit", fd.get("suit"));
+    const qs = p.toString();
+    go(qs ? `#/cards?${qs}` : "#/cards");
+  });
+}
+
+async function viewCard(cardId) {
+  const card = TAROT_CARDS.find((c) => c.id === cardId);
+  if (!card) { app.innerHTML = `<div class="empty">הקלף לא נמצא. <a href="#/cards">לכל הקלפים</a></div>`; return; }
+  const idx = TAROT_CARDS.indexOf(card);
+  const prev = TAROT_CARDS[(idx + TAROT_CARDS.length - 1) % TAROT_CARDS.length];
+  const next = TAROT_CARDS[(idx + 1) % TAROT_CARDS.length];
+  setMeta({
+    title: `${card.name} | משמעות הקלף | ${BRAND_NAME}`,
+    description: `${card.name}: ${excerpt(card.upright, 160)}`,
+    hash: `#/card/${card.id}`,
+    jsonLd: { "@context": "https://schema.org", "@type": "Article",
+      headline: `משמעות קלף ${card.name}`, inLanguage: "he",
+      url: `${SITE_URL}#/card/${card.id}`,
+      author: { "@type": "Person", name: "משה זוהר" } },
+  });
+  app.innerHTML = `
+    <p><a href="#/cards">→ לכל 78 הקלפים</a></p>
+    <article class="thread-head card-detail">
+      <div class="card-detail-badge" aria-hidden="true">☾</div>
+      <h1>${esc(card.name)}</h1>
+      <div class="meta"><span>${esc(card.suit)}</span><span>מספר או דרגה: ${esc(card.number)}</span></div>
+      <p><strong>מילות מפתח:</strong> ${card.keywords.map(esc).join(", ")}</p>
+      <h2 class="section-title">משמעות ישרה</h2>
+      <div class="post-body">${esc(card.upright)}</div>
+      <h2 class="section-title">משמעות הפוכה</h2>
+      <div class="post-body">${esc(card.reversed)}</div>
+      <h2 class="section-title">סמלים עיקריים</h2>
+      <div class="post-body">${esc(card.symbols)}</div>
+      <div class="actions">
+        <a class="btn btn-small" href="#/new?cat=cards&title=${encodeURIComponent("דיון על קלף " + card.name)}">פתיחת דיון על הקלף</a>
+        <a class="btn btn-ghost btn-small" href="#/?q=${encodeURIComponent(card.name)}">דיונים על הקלף</a>
+        <a class="btn btn-ghost btn-small" href="#/card/${esc(prev.id)}">הקלף הקודם: ${esc(prev.name)}</a>
+        <a class="btn btn-ghost btn-small" href="#/card/${esc(next.id)}">הקלף הבא: ${esc(next.name)}</a>
+      </div>
+    </article>
+    <h2 class="section-title">דיונים קשורים</h2>
+    <div id="card-threads" class="thread-list"><div class="loading">טוען…</div></div>`;
+  const el = document.getElementById("card-threads");
+  if (!sb) { el.innerHTML = `<div class="empty">הפורום ממתין לחיבור למסד הנתונים.</div>`; return; }
+  const safe = card.name.replaceAll("%", "").replaceAll(",", " ");
+  const { data } = await sb.from("threads").select(THREAD_SELECT)
+    .eq("is_deleted", false)
+    .or(`title.ilike.%${safe}%,body.ilike.%${safe}%`)
+    .order("last_activity_at", { ascending: false }).limit(5);
+  el.innerHTML = data?.length ? data.map(threadCard).join("")
+    : `<div class="empty">עדיין אין דיונים על קלף זה. היו הראשונים לפתוח דיון.</div>`;
+}
+
+const SPREADS = [
+  { name: "פריסת שלושה קלפים", cards: "3 קלפים", body: "עבר, הווה ועתיד, או מצב, אתגר ועצה. פריסה פשוטה ובהירה לשאלות יומיומיות ולמתחילים.", cat: "spreads" },
+  { name: "הצלב הקלטי", cards: "10 קלפים", body: "הפריסה הקלאסית המעמיקה: מצב נוכחי, מכשול, עבר, עתיד קרוב, שאיפות, תת מודע, גישה, סביבה, תקוות ופחדים ותוצאה.", cat: "spreads" },
+  { name: "פריסת אהבה וזוגיות", cards: "5 עד 7 קלפים", body: "מה אני מביא לקשר, מה הצד השני מביא, החיבור בינינו, האתגר המשותף והכיוון שאליו הקשר נע.", cat: "love" },
+  { name: "פריסת כן ולא", cards: "קלף אחד עד 3 קלפים", body: "שאלה סגורה עם קלף מרכזי וקלפי תמיכה שמסבירים את התנאים מאחורי התשובה.", cat: "yes-no" },
+  { name: "פריסת החלטה", cards: "5 קלפים", body: "שתי אפשרויות זו מול זו, עם קלף מרכזי לשאלה עצמה וקלף מסכם לכיוון המומלץ.", cat: "spreads" },
+  { name: "פריסת שנה אישית", cards: "12 קלפים", body: "קלף לכל חודש בשנה הקרובה, עם קלף מרכזי לנושא השנתי. מתאים לימי הולדת ולתחילת שנה.", cat: "numerology" },
+  { name: "פריסת קריירה", cards: "6 קלפים", body: "מצב מקצועי נוכחי, חוזקות, חסמים, הזדמנות, צעד מעשי ותוצאה אפשרית.", cat: "career" },
+  { name: "פריסת צל ומתנה", cards: "4 קלפים", body: "מה גלוי, מה נסתר, מה הצל שמבקש תשומת לב ומה המתנה שמסתתרת בתוך הקושי.", cat: "spiritual" },
+];
+
+function viewSpreads() {
+  setMeta({ title: `מדור פריסות טארוט מיוחדות | ${BRAND_NAME}`,
+    description: "פריסות טארוט מוכרות עם הסבר: שלושה קלפים, צלב קלטי, אהבה, כן ולא, החלטה, קריירה ועוד.",
+    hash: "#/spreads" });
+  app.innerHTML = `
+    <h2 class="section-title">🃏 מדור פריסות מיוחדות</h2>
+    <p class="hint">בחרו פריסה, נסחו שאלה ברורה, ושתפו את התוצאה בקהילה לקבלת פירושים נוספים.</p>
+    <section class="special-grid">
+      ${SPREADS.map((sp) => `
+        <article class="special-card static">
+          <strong>${esc(sp.name)}</strong>
+          <small>${esc(sp.cards)}</small>
+          <p>${esc(sp.body)}</p>
+          <a class="btn btn-ghost btn-small" href="#/new?cat=${esc(sp.cat)}&title=${encodeURIComponent(sp.name + ": ")}">פתיחת דיון עם הפריסה</a>
+        </article>`).join("")}
+    </section>`;
+}
+
+function viewLearn() {
+  setMeta({ title: `אזור לימוד טארוט למתחילים | ${BRAND_NAME}`,
+    description: "מסלול לימוד טארוט למתחילים צעד אחר צעד: הכרת הקלפים, סמלים, פריסות ראשונות ותרגול בקהילה.",
+    hash: "#/learn" });
+  const steps = [
+    ["הכירו את החפיסה", "78 קלפים: 22 קלפי ארקנה גדולה וארבע סדרות של 14 קלפים. התחילו מהאנציקלופדיה שלנו, קלף אחד ביום.", "#/cards"],
+    ["למדו את הסדרות", "מטות לאש ולעשייה, גביעים למים ולרגש, חרבות לאוויר ולמחשבה, מטבעות לאדמה ולחומר.", "#/category/cards"],
+    ["התבוננו בתמונה", "לפני המשמעות המוכרת, תארו מה רואים: דמויות, צבעים, חיות, מזג אוויר וכיוון מבט.", "#/category/symbols"],
+    ["קלף יומי ותרגול", "שלפו קלף בבוקר, כתבו משפט אחד, ובערב בדקו איך הוא פגש את היום שלכם.", "#/category/beginners"],
+    ["פריסה ראשונה", "התחילו בשלושה קלפים: מצב, אתגר ועצה. שאלה פתוחה אחת, בלי לערבב כמה נושאים.", "#/spreads"],
+    ["קלפים הפוכים", "רק אחרי שהישר מוכר, הוסיפו הפוכים כהזמנה להתבוננות, לא כבשורה רעה.", "#/category/reversed"],
+    ["שתפו וקבלו משוב", "העלו פריסה לעזרה בפירוש, ספרו את השאלה וההקשר, וקראו איך אחרים רואים את אותם קלפים.", "#/category/yes-no"],
+  ];
+  app.innerHTML = `
+    <h2 class="section-title">🌱 אזור לימוד למתחילים</h2>
+    <p class="hint">${esc(BRAND_SLOGAN)}. מסלול רגוע ובטוח, בלי למהר ובלי לפחד מהקלפים.</p>
+    <ol class="learn-steps">
+      ${steps.map(([title, body, href]) => `
+        <li><strong>${esc(title)}</strong><p>${esc(body)}</p>
+        <a href="${href}">להמשך למידה</a></li>`).join("")}
+    </ol>
+    ${dailyCardHtml()}`;
+}
+
+function viewChallenge() {
+  const ch = weeklyChallenge();
+  setMeta({ title: `אתגר פרשנות שבועי | ${BRAND_NAME}`,
+    description: `האתגר השבועי של הקהילה: ${ch.title}. ${excerpt(ch.body, 140)}`,
+    hash: "#/challenge" });
+  app.innerHTML = `
+    <article class="thread-head challenge-card">
+      <div class="hero-ornament" aria-hidden="true">✦ ☾ ✦</div>
+      <h1>🏆 אתגר הפרשנות השבועי</h1>
+      <h2 class="section-title">${esc(ch.title)}</h2>
+      <div class="post-body">${esc(ch.body)}</div>
+      <p class="hint">האתגר מתחלף בכל שבוע. פרסמו את הפרשנות שלכם בדיון חדש,
+        הגיבו לחברים אחרים, וסמנו תשובות מועילות.</p>
+      <div class="actions">
+        <a class="btn" href="#/new?cat=beginners&title=${encodeURIComponent("אתגר שבועי: " + ch.title)}">פרסום פרשנות לאתגר</a>
+        <a class="btn btn-ghost" href="#/?q=${encodeURIComponent("אתגר שבועי")}">דיוני אתגר קודמים</a>
+      </div>
+    </article>
+    ${dailyCardHtml()}`;
+}
+
+
 /* ---------- דיון חדש / עריכת דיון ---------- */
 
-async function viewThreadForm(editId) {
+async function viewThreadForm(editId, params = new URLSearchParams()) {
   if (!requireLogin(editId ? `#/edit-thread/${editId}` : "#/new")) return;
   if (!sb) { app.innerHTML = `<div class="empty">הפורום ממתין לחיבור ל-Supabase.</div>`; return; }
   if (state.profile?.is_banned) {
@@ -712,19 +1120,23 @@ async function viewThreadForm(editId) {
     existing = data;
   }
 
+  const presetCat = existing ? null : categoryBySlug(params.get("cat") || "");
+  const presetTitle = existing ? "" : (params.get("title") || "").slice(0, 160);
   app.innerHTML = `
     <section class="form-card" style="max-width:760px">
       <h1>${existing ? "עריכת דיון" : "פתיחת דיון חדש"}</h1>
       <form id="thread-form">
         <label>קטגוריה
           <select name="category_id" required>
-            ${state.categories.filter((c) => c.id).map((c) =>
-              `<option value="${c.id}" ${existing?.category_id === c.id ? "selected" : ""}>${esc(c.name)}</option>`
-            ).join("")}
+            ${topCategories().filter((c) => c.id).map((c) => `
+              <option value="${c.id}" ${(existing?.category_id === c.id || presetCat?.id === c.id) ? "selected" : ""}>${esc(c.name)}</option>
+              ${subCategories(c.id).map((sub) =>
+                `<option value="${sub.id}" ${(existing?.category_id === sub.id || presetCat?.id === sub.id) ? "selected" : ""}>↳ ${esc(sub.name)}</option>`).join("")}
+            `).join("")}
           </select></label>
         <label>כותרת
           <input type="text" name="title" required minlength="3" maxlength="160"
-            value="${esc(existing?.title || "")}" placeholder="למשל: מה משמעות קלף הכוכב בפריסת אהבה?"></label>
+            value="${esc(existing?.title || presetTitle)}" placeholder="למשל: מה משמעות קלף הכוכב בפריסת אהבה?"></label>
         <label>תוכן הדיון / השאלה <span class="hint">(אפשר לתייג משתמש עם @כינוי)</span>
           <textarea name="body" rows="8" required minlength="2" maxlength="10000"
             placeholder="ספרו על השאלה, הקלפים שיצאו וההקשר…">${esc(existing?.body || "")}</textarea></label>
@@ -732,6 +1144,14 @@ async function viewThreadForm(editId) {
           <input type="text" name="tags" maxlength="300"
             value="${esc((existing?.tags || []).join(", "))}" placeholder="תגית, תגית נוספת"></label>
         ${imageFieldHtml("צירוף תמונת קלפים", existing?.image_url)}
+        ${existing ? "" : `
+        <fieldset class="poll-fields">
+          <legend>📊 סקר קהילתי (לא חובה)</legend>
+          <label>שאלת הסקר
+            <input type="text" name="poll_question" maxlength="200" placeholder="למשל: איזה קלף הכי מדבר אליכם השבוע?"></label>
+          <label>אפשרויות <span class="hint">(אפשרות בכל שורה, 2 עד 8 אפשרויות)</span>
+            <textarea name="poll_options" rows="4" maxlength="800" placeholder="אפשרות ראשונה&#10;אפשרות שנייה"></textarea></label>
+        </fieldset>`}
         <div class="hp"><label>אל תמלאו<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
         <div class="form-actions">
           <button class="btn" type="submit">${existing ? "שמירת שינויים" : "פרסום הדיון"}</button>
@@ -766,6 +1186,18 @@ async function viewThreadForm(editId) {
       const { data, error } = await sb.from("threads")
         .insert({ ...payload, author_id: state.user.id }).select("id").single();
       if (error) { toast(errText(error), true); btn.disabled = false; return; }
+      const pollQuestion = (fd.get("poll_question") || "").trim();
+      const pollOptions = [...new Set(String(fd.get("poll_options") || "")
+        .split("\n").map((o) => o.trim().slice(0, 120)).filter(Boolean))].slice(0, 8);
+      if (pollQuestion && pollOptions.length >= 2) {
+        const { data: poll, error: pollErr } = await sb.from("polls")
+          .insert({ thread_id: data.id, question: pollQuestion.slice(0, 200), created_by: state.user.id })
+          .select("id").single();
+        if (!pollErr && poll) {
+          await sb.from("poll_options").insert(
+            pollOptions.map((label, i) => ({ poll_id: poll.id, label, sort_order: i })));
+        }
+      }
       // מעקב אוטומטי אחרי הדיון של עצמכם, כדי לקבל התראות על תגובות
       await sb.from("thread_bookmarks")
         .insert({ thread_id: data.id, user_id: state.user.id })
@@ -1020,7 +1452,7 @@ async function viewUser(username) {
   const { data: p } = await sb.from("profiles").select("*").eq("username", username).single();
   if (!p) { app.innerHTML = `<div class="empty">המשתמש לא נמצא.</div>`; return; }
   setMeta({
-    title: `${displayName(p)} | פורום טארוט`,
+    title: `${displayName(p)} | ${BRAND_NAME}`,
     description: p.bio || `הדיונים והתגובות של ${displayName(p)} בפורום הטארוט`,
     hash: `#/user/${encodeURIComponent(p.username)}`,
   });
@@ -1032,6 +1464,11 @@ async function viewUser(username) {
       .eq("author_id", p.id).eq("is_deleted", false).order("created_at", { ascending: false }).limit(20),
   ]);
   const isSelf = state.user?.id === p.id;
+  const [followersRes, followingRes] = sb ? await Promise.all([
+    sb.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("following_id", p.id),
+    sb.from("user_follows").select("following_id", { count: "exact", head: true }).eq("follower_id", p.id),
+  ]) : [{ count: 0 }, { count: 0 }];
+  const isFollowingUser = state.followingUsers.has(p.id);
   app.innerHTML = `
     <section class="thread-head">
       <div class="profile-head">${avatarHtml(p, "avatar-large")}
@@ -1048,7 +1485,10 @@ async function viewUser(username) {
       <div class="actions">
         ${isSelf
           ? `<a class="btn btn-ghost btn-small" href="#/profile">עריכת הפרופיל שלי</a>`
-          : `<button class="btn btn-small" data-action="start-conversation" data-id="${p.id}">✉️ שליחת הודעה פרטית</button>`}
+          : `<button class="btn btn-small" data-action="start-conversation" data-id="${p.id}">✉️ שליחת הודעה פרטית</button>
+             <button class="btn btn-small ${isFollowingUser ? "active" : "btn-ghost"}" data-action="follow-user" data-id="${p.id}">
+               ${isFollowingUser ? "✓ עוקבים" : "➕ מעקב אחרי המשתמש"}</button>`}
+        <span class="hint">${followersRes.count || 0} עוקבים · עוקב אחרי ${followingRes.count || 0}</span>
       </div>
     </section>
     <h2 class="section-title">דיונים של ${esc(displayName(p))}</h2>
@@ -1087,6 +1527,7 @@ const NOTIFICATION_TEXT = {
   follow: "הגיב/ה בדיון שאתם עוקבים אחריו",
   mention: "תייג/ה אתכם",
   message: "שלח/ה לכם הודעה פרטית",
+  followed_user_thread: "פתח/ה דיון חדש",
 };
 
 async function viewNotifications() {
@@ -1273,13 +1714,23 @@ async function viewAdmin() {
   }
   app.innerHTML = `<div class="loading">טוען ניהול…</div>`;
 
-  const [{ data: users }, { data: recent }, { data: reports }] = await Promise.all([
+  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+  const [usersRes, recentRes, reportsRes, threadCount, postCount, newUsersWeek, newThreadsWeek] =
+    await Promise.all([
     sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(200),
     sb.from("threads").select(THREAD_SELECT).order("created_at", { ascending: false }).limit(20),
     sb.from("reports")
       .select("*, reporter:profiles!reporter_id(username,display_name), thread:threads(title), post:posts(body,thread_id)")
       .order("created_at", { ascending: false }).limit(100),
+    sb.from("threads").select("id", { count: "exact", head: true }).eq("is_deleted", false),
+    sb.from("posts").select("id", { count: "exact", head: true }).eq("is_deleted", false),
+    sb.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", weekAgo),
+    sb.from("threads").select("id", { count: "exact", head: true }).gte("created_at", weekAgo),
   ]);
+  const users = usersRes.data;
+  const recent = recentRes.data;
+  const reports = reportsRes.data;
+
   const openReports = (reports || []).filter((r) => r.status === "open");
   const handledReports = (reports || []).filter((r) => r.status !== "open").slice(0, 10);
 
@@ -1306,6 +1757,17 @@ async function viewAdmin() {
 
   app.innerHTML = `
     <h2 class="section-title">🛡️ ניהול הפורום</h2>
+    <section class="stats-grid" aria-label="נתוני פעילות הקהילה">
+      <div class="stat-card"><strong>${(users || []).length}</strong><small>משתמשים רשומים</small></div>
+      <div class="stat-card"><strong>${threadCount.count || 0}</strong><small>דיונים</small></div>
+      <div class="stat-card"><strong>${postCount.count || 0}</strong><small>תגובות</small></div>
+      <div class="stat-card"><strong>${openReports.length}</strong><small>דיווחים פתוחים</small></div>
+      <div class="stat-card"><strong>${newUsersWeek.count || 0}</strong><small>משתמשים חדשים השבוע</small></div>
+      <div class="stat-card"><strong>${newThreadsWeek.count || 0}</strong><small>דיונים חדשים השבוע</small></div>
+    </section>
+    <div class="actions">
+      <button class="btn btn-ghost btn-small" data-action="admin-export">⬇️ ייצוא גיבוי נתונים כקובץ JSON</button>
+    </div>
 
     <h3 class="section-title">🚩 דיווחים ממתינים (${openReports.length})</h3>
     <div class="thread-list">${openReports.length ? openReports.map(reportHtml).join("")
@@ -1338,11 +1800,12 @@ async function viewAdmin() {
 
     <h3 class="section-title">קטגוריות</h3>
     <div class="table-scroll"><table>
-      <thead><tr><th>שם</th><th>כתובת</th><th>תיאור</th><th>סדר</th><th>פעולות</th></tr></thead>
+      <thead><tr><th>שם</th><th>כתובת</th><th>קטגוריית אב</th><th>תיאור</th><th>סדר</th><th>פעולות</th></tr></thead>
       <tbody>
       ${state.categories.filter((c) => c.id).map((c) => `
         <tr>
-          <td>${esc(c.name)}</td><td dir="ltr">${esc(c.slug)}</td>
+          <td>${c.parent_id ? "↳ " : ""}${esc(c.name)}</td><td dir="ltr">${esc(c.slug)}</td>
+          <td>${esc(state.categories.find((x) => Number(x.id) === Number(c.parent_id))?.name || "ראשית")}</td>
           <td>${esc(c.description || "ללא")}</td><td>${c.sort_order}</td>
           <td>
             <button class="btn btn-ghost btn-small" data-action="admin-edit-category" data-id="${c.id}">עריכה</button>
@@ -1363,6 +1826,12 @@ async function viewAdmin() {
           <input type="text" name="description" maxlength="300"></label>
         <label>סמל <span class="hint">(תו אחד, למשל ☾)</span>
           <input type="text" name="icon" maxlength="4"></label>
+        <label>קטגוריית אב <span class="hint">(ריק לקטגוריה ראשית)</span>
+          <select name="parent_id">
+            <option value="">קטגוריה ראשית</option>
+            ${topCategories().filter((c) => c.id).map((c) =>
+              `<option value="${c.id}">${esc(c.name)}</option>`).join("")}
+          </select></label>
         <label>סדר תצוגה
           <input type="text" name="sort_order" inputmode="numeric" value="0" dir="ltr"></label>
         <div class="form-actions">
@@ -1387,7 +1856,11 @@ async function viewAdmin() {
       description: fd.get("description").trim() || null,
       icon: fd.get("icon").trim() || null,
       sort_order: parseInt(fd.get("sort_order"), 10) || 0,
+      parent_id: fd.get("parent_id") ? Number(fd.get("parent_id")) : null,
     };
+    if (payload.parent_id && id && Number(id) === payload.parent_id) {
+      toast("קטגוריה לא יכולה להיות האב של עצמה", true); return;
+    }
     const id = fd.get("id");
     const { error } = id
       ? await sb.from("categories").update(payload).eq("id", id)
@@ -1461,6 +1934,90 @@ document.addEventListener("click", async (e) => {
     if (error) { toast(errText(error), true); btn.disabled = false; return; }
     state.helpful.has(postId) ? state.helpful.delete(postId) : state.helpful.add(postId);
     refreshThreadView();
+    return;
+  }
+
+  if (action === "follow-user") {
+    if (!requireLogin(location.hash)) return;
+    btn.disabled = true;
+    const { error } = state.followingUsers.has(id)
+      ? await sb.from("user_follows").delete()
+          .eq("follower_id", state.user.id).eq("following_id", id)
+      : await sb.from("user_follows")
+          .insert({ follower_id: state.user.id, following_id: id });
+    if (error) { toast(errText(error), true); btn.disabled = false; return; }
+    state.followingUsers.has(id)
+      ? state.followingUsers.delete(id) : state.followingUsers.add(id);
+    toast(state.followingUsers.has(id)
+      ? "עוקבים אחרי המשתמש, תקבלו התראה על דיונים חדשים"
+      : "המעקב אחרי המשתמש בוטל");
+    route();
+    return;
+  }
+
+  if (action === "poll-vote") {
+    if (!requireLogin(location.hash)) return;
+    if (!clientRateLimit("pollvote", 2)) return;
+    btn.disabled = true;
+    const { error } = await sb.from("poll_votes").upsert(
+      { poll_id: Number(btn.dataset.poll), option_id: Number(id), user_id: state.user.id },
+      { onConflict: "poll_id,user_id" });
+    if (error) { toast(errText(error), true); btn.disabled = false; return; }
+    toast("ההצבעה נקלטה");
+    refreshThreadView();
+    return;
+  }
+
+  if (action === "toggle-solved") {
+    const solved = btn.dataset.val === "true";
+    const { error } = await sb.from("threads")
+      .update({ is_solved: !solved, ...(solved ? { solution_post_id: null } : {}) })
+      .eq("id", id);
+    if (error) { toast(errText(error), true); return; }
+    toast(solved ? "סימון הנפתר בוטל" : "הדיון סומן כפתור");
+    refreshThreadView();
+    return;
+  }
+
+  if (action === "mark-solution") {
+    const threadId = Number(btn.dataset.thread);
+    const { data: thread } = await sb.from("threads")
+      .select("solution_post_id").eq("id", threadId).single();
+    const isCurrent = Number(thread?.solution_post_id) === Number(id);
+    const { error } = await sb.from("threads").update({
+      solution_post_id: isCurrent ? null : Number(id),
+      is_solved: !isCurrent,
+    }).eq("id", threadId);
+    if (error) { toast(errText(error), true); return; }
+    toast(isCurrent ? "סימון הפתרון בוטל" : "התשובה סומנה כפתרון שהתקבל");
+    refreshThreadView();
+    return;
+  }
+
+  if (action === "admin-export") {
+    if (!isAdmin()) return;
+    btn.disabled = true;
+    try {
+      const tables = ["profiles", "categories", "threads", "posts",
+        "thread_likes", "post_likes", "thread_bookmarks", "reports",
+        "user_follows", "polls", "poll_options", "poll_votes"];
+      const backup = { exported_at: new Date().toISOString(), forum: BRAND_NAME, tables: {} };
+      for (const table of tables) {
+        const { data, error } = await sb.from(table).select("*").limit(5000);
+        backup.tables[table] = error ? { error: error.message } : data;
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tarot-forum-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("קובץ הגיבוי הורד");
+    } catch (err) {
+      toast("הייצוא נכשל, נסו שוב", true);
+    }
+    btn.disabled = false;
     return;
   }
 
@@ -1589,6 +2146,7 @@ document.addEventListener("click", async (e) => {
     els.namedItem("description").value = c.description || "";
     els.namedItem("icon").value = c.icon || "";
     els.namedItem("sort_order").value = c.sort_order;
+    els.namedItem("parent_id").value = c.parent_id || "";
     document.getElementById("cat-form-title").textContent = `עריכת קטגוריה: ${c.name}`;
     form.scrollIntoView({ behavior: "smooth" });
     return;
@@ -1656,7 +2214,12 @@ function route() {
     return viewHome(params);
   }
   if (parts[0] === "thread" && parts[1]) return viewThread(parts[1]);
-  if (parts[0] === "new") return viewThreadForm(null);
+  if (parts[0] === "cards") return viewCards(params);
+  if (parts[0] === "card" && parts[1]) return viewCard(decodeURIComponent(parts[1]));
+  if (parts[0] === "spreads") return viewSpreads();
+  if (parts[0] === "learn") return viewLearn();
+  if (parts[0] === "challenge") return viewChallenge();
+  if (parts[0] === "new") return viewThreadForm(null, params);
   if (parts[0] === "edit-thread" && parts[1]) return viewThreadForm(parts[1]);
   if (parts[0] === "register") return viewRegister();
   if (parts[0] === "login") return viewLogin(params);
@@ -1706,7 +2269,8 @@ async function init() {
     await loadCategories();
     renderNav();
     loadUnreadCounts();
-    if (!isRecovery && (location.hash === "#/" || location.hash === "")) route();
+    if (!isRecovery && (location.hash === "#/" || location.hash === "" ||
+        location.hash.startsWith("#/category/"))) route();
   })();
 }
 
