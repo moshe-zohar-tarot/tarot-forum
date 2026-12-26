@@ -1,33 +1,35 @@
 -- ============================================================
 -- פורום טארוט: שדרוג מסד הנתונים (מיגרציה תוספתית בלבד)
+-- מותאם לסכמה החיה: מזהי דיון/תגובה/קטגוריה הם bigint,
+-- מזהי משתמש הם uuid. שמות חיים: views_count, replies_count,
+-- likes_count, parent_post_id, is_banned, is_banned_user(),
+-- is_admin(), protect_profile_fields().
 -- הרצה: Supabase Dashboard, SQL Editor, New query, הדבק את כל הקובץ, Run.
 -- בטוח להרצה חוזרת (idempotent). לא מוחק נתונים ולא משנה משתמשים קיימים.
--- מניח שהסכמה הבסיסית (schema.sql) כבר רצה בפרויקט.
+-- לא יוצר מחדש דברים קיימים (tags, avatar_url, last_activity_at,
+-- likes_count, post_likes) ולא דורס פונקציות, טריגרים או מדיניות קיימים.
 -- הכול במסלול החינמי של Supabase, בלי כרטיס אשראי.
 -- ============================================================
 
 create extension if not exists pgcrypto;
 
 -- ------------------------------------------------------------
--- עמודות חדשות לטבלאות קיימות
+-- עמודות חסרות בלבד לטבלאות קיימות
 -- ------------------------------------------------------------
 
+-- location נוספה כבר בהרצה חלקית קודמת, נשארת כאן לבטיחות הרצה חוזרת
 alter table public.profiles
-  add column if not exists avatar_url text
-  check (avatar_url is null or avatar_url like 'https://%/storage/v1/object/public/forum-images/%');
+  add column if not exists location text;
 
 alter table public.threads
-  add column if not exists tags text[] not null default '{}',
   add column if not exists image_url text
-    check (image_url is null or image_url like 'https://%/storage/v1/object/public/forum-images/%'),
-  add column if not exists last_activity_at timestamptz not null default now();
+    check (image_url is null or image_url like 'https://%/storage/v1/object/public/forum-images/%');
 
 alter table public.posts
   add column if not exists image_url text
-    check (image_url is null or image_url like 'https://%/storage/v1/object/public/forum-images/%'),
-  add column if not exists helpful_count int not null default 0;
+    check (image_url is null or image_url like 'https://%/storage/v1/object/public/forum-images/%');
 
--- הגבלת מספר התגיות לדיון
+-- הגבלת מספר התגיות לדיון (tags עצמה כבר קיימת בלייב)
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'threads_tags_max') then
@@ -36,42 +38,14 @@ begin
   end if;
 end $$;
 
--- מילוי פעילות אחרונה לדיונים קיימים לפי התגובה האחרונה
-select set_config('app.bypass_guard', '1', false);
-update public.threads t
-set last_activity_at = greatest(
-  t.created_at,
-  coalesce((select max(p.created_at) from public.posts p where p.thread_id = t.id), t.created_at)
-)
-where t.last_activity_at < greatest(
-  t.created_at,
-  coalesce((select max(p.created_at) from public.posts p where p.thread_id = t.id), t.created_at)
-);
-select set_config('app.bypass_guard', '', false);
-
 create index if not exists idx_threads_last_activity on public.threads(last_activity_at desc);
 create index if not exists idx_threads_tags on public.threads using gin (tags);
+create index if not exists idx_posts_thread on public.posts(thread_id, created_at);
+create index if not exists idx_posts_parent_post on public.posts(parent_post_id);
 
 -- ------------------------------------------------------------
--- טבלאות חדשות
+-- טבלאות חדשות (מזהי דיון/תגובה bigint, מזהי משתמש uuid)
 -- ------------------------------------------------------------
-
--- סימון תשובה מועילה לתגובה
-create table if not exists public.post_likes (
-  post_id    uuid not null references public.posts(id) on delete cascade,
-  user_id    uuid not null references public.profiles(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key (post_id, user_id)
-);
-alter table public.post_likes
-  add column if not exists created_at timestamptz not null default now();
-
--- מילוי מונה תשובות מועילות מסימונים קיימים, אם יש
-select set_config('app.bypass_guard', '1', false);
-update public.posts p
-set helpful_count = (select count(*) from public.post_likes pl where pl.post_id = p.id)
-where p.helpful_count <> (select count(*) from public.post_likes pl where pl.post_id = p.id);
-select set_config('app.bypass_guard', '', false);
 
 -- שיחות פרטיות בין שני משתמשים
 create table if not exists public.conversations (
@@ -102,8 +76,8 @@ create table if not exists public.notifications (
   user_id         uuid not null references public.profiles(id) on delete cascade,
   actor_id        uuid references public.profiles(id) on delete set null,
   type            text not null check (type in ('reply','reply_to_comment','follow','mention','message')),
-  thread_id       uuid references public.threads(id) on delete cascade,
-  post_id         uuid references public.posts(id) on delete cascade,
+  thread_id       bigint references public.threads(id) on delete cascade,
+  post_id         bigint references public.posts(id) on delete cascade,
   conversation_id uuid references public.conversations(id) on delete cascade,
   is_read         boolean not null default false,
   created_at      timestamptz not null default now()
@@ -115,8 +89,8 @@ create index if not exists idx_notifications_unread on public.notifications(user
 create table if not exists public.reports (
   id          uuid primary key default gen_random_uuid(),
   reporter_id uuid not null references public.profiles(id) on delete cascade,
-  thread_id   uuid references public.threads(id) on delete cascade,
-  post_id     uuid references public.posts(id) on delete cascade,
+  thread_id   bigint references public.threads(id) on delete cascade,
+  post_id     bigint references public.posts(id) on delete cascade,
   reason      text not null check (char_length(reason) between 2 and 500),
   status      text not null default 'open' check (status in ('open','resolved','dismissed')),
   resolved_by uuid references public.profiles(id) on delete set null,
@@ -131,97 +105,12 @@ create unique index if not exists idx_reports_unique_open_post
   on public.reports(reporter_id, post_id) where post_id is not null and status = 'open';
 
 -- ------------------------------------------------------------
--- פונקציות וטריגרים
+-- פונקציות וטריגרים חדשים בלבד.
+-- המונים הקיימים (replies_count, likes_count, views_count,
+-- last_activity_at) ממשיכים להתנהל בטריגרים החיים
+-- posts_counters, thread_likes_counters, post_likes_counters.
+-- תשובה מועילה נספרת בעמודה הקיימת posts.likes_count.
 -- ------------------------------------------------------------
-
--- הגנת שדות ניהול ומונים בדיון, כולל פעילות אחרונה
-create or replace function public.guard_thread_fields()
-returns trigger language plpgsql security definer set search_path = public
-as $$
-begin
-  if coalesce(current_setting('app.bypass_guard', true), '') = '1' then
-    return new;
-  end if;
-  if not public.is_admin() then
-    new.is_locked        := old.is_locked;
-    new.is_pinned        := old.is_pinned;
-    new.view_count       := old.view_count;
-    new.reply_count      := old.reply_count;
-    new.likes_count      := old.likes_count;
-    new.last_activity_at := old.last_activity_at;
-    new.author_id        := old.author_id;
-  end if;
-  return new;
-end;
-$$;
-
--- מונה תגובות ועדכון פעילות אחרונה
-create or replace function public.bump_reply_count()
-returns trigger language plpgsql security definer set search_path = public
-as $$
-begin
-  perform set_config('app.bypass_guard', '1', true);
-  if tg_op = 'INSERT' then
-    update public.threads
-    set reply_count = reply_count + 1, last_activity_at = now()
-    where id = new.thread_id;
-    return new;
-  elsif tg_op = 'DELETE' then
-    update public.threads
-    set reply_count = greatest(reply_count - 1, 0)
-    where id = old.thread_id;
-    return old;
-  end if;
-  return null;
-end;
-$$;
-
-drop trigger if exists trg_posts_count on public.posts;
-create trigger trg_posts_count after insert or delete on public.posts
-  for each row execute function public.bump_reply_count();
-
--- הגנת שדות בתגובה: מונה מועיל וזהות המחבר לא ניתנים לשינוי בידי משתמש רגיל
-create or replace function public.guard_post_fields()
-returns trigger language plpgsql security definer set search_path = public
-as $$
-begin
-  if coalesce(current_setting('app.bypass_guard', true), '') = '1' then
-    return new;
-  end if;
-  if not public.is_admin() then
-    new.helpful_count := old.helpful_count;
-    new.author_id     := old.author_id;
-    new.thread_id     := old.thread_id;
-    new.parent_id     := old.parent_id;
-  end if;
-  return new;
-end;
-$$;
-
-drop trigger if exists trg_guard_post on public.posts;
-create trigger trg_guard_post before update on public.posts
-  for each row execute function public.guard_post_fields();
-
--- מונה תשובות מועילות
-create or replace function public.bump_helpful_count()
-returns trigger language plpgsql security definer set search_path = public
-as $$
-begin
-  perform set_config('app.bypass_guard', '1', true);
-  if tg_op = 'INSERT' then
-    update public.posts set helpful_count = helpful_count + 1 where id = new.post_id;
-    return new;
-  elsif tg_op = 'DELETE' then
-    update public.posts set helpful_count = greatest(helpful_count - 1, 0) where id = old.post_id;
-    return old;
-  end if;
-  return null;
-end;
-$$;
-
-drop trigger if exists trg_post_likes_count on public.post_likes;
-create trigger trg_post_likes_count after insert or delete on public.post_likes
-  for each row execute function public.bump_helpful_count();
 
 -- יצירת התראות על תגובה חדשה: מחבר הדיון, מחבר תגובת האב, עוקבים, מתויגים
 create or replace function public.notify_on_post()
@@ -233,8 +122,8 @@ declare
   v_mentions text[];
 begin
   select author_id into v_thread_author from public.threads where id = new.thread_id;
-  if new.parent_id is not null then
-    select author_id into v_parent_author from public.posts where id = new.parent_id;
+  if new.parent_post_id is not null then
+    select author_id into v_parent_author from public.posts where id = new.parent_post_id;
   end if;
   select array_agg(m[1]) into v_mentions
   from regexp_matches(new.body, '@([[:alnum:]א-ת_]{2,30})', 'g') as m;
@@ -396,7 +285,7 @@ declare
 begin
   if v_me is null then raise exception 'יש להתחבר תחילה'; end if;
   if p_other is null or p_other = v_me then raise exception 'אי אפשר לפתוח שיחה עם עצמכם'; end if;
-  if public.is_blocked_user() then raise exception 'החשבון חסום משליחת הודעות'; end if;
+  if public.is_banned_user() then raise exception 'החשבון חסום משליחת הודעות'; end if;
   if not exists (select 1 from public.profiles where id = p_other) then
     raise exception 'המשתמש לא נמצא';
   end if;
@@ -412,27 +301,14 @@ $$;
 grant execute on function public.start_conversation(uuid) to authenticated;
 
 -- ------------------------------------------------------------
--- Row Level Security לטבלאות החדשות
+-- Row Level Security לטבלאות החדשות בלבד.
+-- המדיניות הקיימת על הטבלאות הוותיקות לא נוגעים בה.
 -- ------------------------------------------------------------
 
-alter table public.post_likes    enable row level security;
 alter table public.conversations enable row level security;
 alter table public.messages      enable row level security;
 alter table public.notifications enable row level security;
 alter table public.reports       enable row level security;
-
--- תשובה מועילה: קריאה ציבורית, סימון והסרה עצמיים
-drop policy if exists post_likes_select on public.post_likes;
-create policy post_likes_select on public.post_likes
-  for select using (true);
-
-drop policy if exists post_likes_insert_own on public.post_likes;
-create policy post_likes_insert_own on public.post_likes
-  for insert with check (auth.uid() = user_id and not public.is_blocked_user());
-
-drop policy if exists post_likes_delete_own on public.post_likes;
-create policy post_likes_delete_own on public.post_likes
-  for delete using (auth.uid() = user_id);
 
 -- שיחות: רק המשתתפים רואים
 drop policy if exists conversations_select on public.conversations;
@@ -442,7 +318,7 @@ create policy conversations_select on public.conversations
 drop policy if exists conversations_insert on public.conversations;
 create policy conversations_insert on public.conversations
   for insert with check (
-    auth.uid() in (user_a, user_b) and not public.is_blocked_user()
+    auth.uid() in (user_a, user_b) and not public.is_banned_user()
   );
 
 -- הודעות: רק משתתפי השיחה קוראים, השולח כותב בשמו, המקבל מסמן נקרא
@@ -459,7 +335,7 @@ drop policy if exists messages_insert on public.messages;
 create policy messages_insert on public.messages
   for insert with check (
     auth.uid() = sender_id
-    and not public.is_blocked_user()
+    and not public.is_banned_user()
     and exists (
       select 1 from public.conversations c
       where c.id = conversation_id and auth.uid() in (c.user_a, c.user_b)
@@ -499,7 +375,7 @@ create policy notifications_delete_own on public.notifications
 -- דיווחים: משתמש מדווח בשמו ורואה את דיווחיו, מנהל מטפל בכול
 drop policy if exists reports_insert_own on public.reports;
 create policy reports_insert_own on public.reports
-  for insert with check (auth.uid() = reporter_id and not public.is_blocked_user());
+  for insert with check (auth.uid() = reporter_id and not public.is_banned_user());
 
 drop policy if exists reports_select on public.reports;
 create policy reports_select on public.reports
@@ -514,42 +390,31 @@ create policy reports_admin_delete on public.reports
   for delete using (public.is_admin());
 
 -- ------------------------------------------------------------
--- שמות קטגוריות חדשים, בלי למחוק דיונים
+-- שמות ואייקוני קטגוריות חדשים, בלי למחוק דיונים
 -- ------------------------------------------------------------
 
--- מעבר מ-slug ישן לחדש אם נדרש, רק כשאין כבר קטגוריה ב-slug החדש
-update public.categories set slug = 'cards'
-  where slug = 'cards-meaning'
-    and not exists (select 1 from public.categories where slug = 'cards');
-update public.categories set slug = 'career'
-  where slug = 'career-money'
-    and not exists (select 1 from public.categories where slug = 'career');
-update public.categories set slug = 'spiritual'
-  where slug = 'spiritual-growth'
-    and not exists (select 1 from public.categories where slug = 'spiritual');
-
-update public.categories set name = 'טארוט למתחילים',
+update public.categories set name = 'טארוט למתחילים', icon = '☾',
   description = 'צעדים ראשונים בעולם הטארוט, שאלות בסיס ותרגול מודרך', sort_order = 1
   where slug = 'beginners';
-update public.categories set name = 'לימוד קלפי הטארוט',
+update public.categories set name = 'לימוד קלפי הטארוט', icon = '✦',
   description = 'משמעות הקלפים, סמליות, יסודות ופירושים מעמיקים', sort_order = 2
   where slug = 'cards';
-update public.categories set name = 'פריסות ופירושים',
+update public.categories set name = 'פריסות ופירושים', icon = '✧',
   description = 'פריסות, שיטות קריאה ופירוש משותף של תוצאות', sort_order = 3
   where slug = 'spreads';
-update public.categories set name = 'אהבה ויחסים',
+update public.categories set name = 'אהבה ויחסים', icon = '♥',
   description = 'שאלות ודיונים על אהבה, זוגיות ומערכות יחסים', sort_order = 4
   where slug = 'love';
-update public.categories set name = 'עבודה וקריירה',
+update public.categories set name = 'עבודה וקריירה', icon = '♜',
   description = 'עבודה, פרנסה, עסקים והחלטות כלכליות', sort_order = 5
   where slug = 'career';
-update public.categories set name = 'שאלות ותשובות',
+update public.categories set name = 'שאלות ותשובות', icon = '?',
   description = 'שאלות קצרות וקריאות ממוקדות, כולל שאלות של כן ולא', sort_order = 6
   where slug = 'yes-no';
-update public.categories set name = 'התייעצות בין קוראי טארוט',
+update public.categories set name = 'התייעצות בין קוראי טארוט', icon = '☉',
   description = 'התייעצות מקצועית בין קוראי טארוט על קריאות ומקרים', sort_order = 7
   where slug = 'general';
-update public.categories set name = 'מיסטיקה ורוחניות',
+update public.categories set name = 'מיסטיקה ורוחניות', icon = '✶',
   description = 'צמיחה אישית, מודעות, חיבור פנימי ועולם הרוח', sort_order = 8
   where slug = 'spiritual';
 
@@ -577,7 +442,7 @@ create policy forum_images_insert on storage.objects
     bucket_id = 'forum-images'
     and auth.uid() is not null
     and (storage.foldername(name))[1] = auth.uid()::text
-    and not public.is_blocked_user()
+    and not public.is_banned_user()
   );
 
 drop policy if exists forum_images_update on storage.objects;
@@ -600,7 +465,7 @@ create policy forum_images_delete on storage.objects
 
 -- ------------------------------------------------------------
 -- הרשאות גישה ל-Data API (GRANTs)
--- ה-RLS שלמעלה קובע בפועל מי רואה ומי כותב מה.
+-- ה-RLS קובע בפועל מי רואה ומי כותב מה.
 -- ------------------------------------------------------------
 
 grant usage on schema public to anon, authenticated;
@@ -615,3 +480,6 @@ grant select, insert, update, delete on public.profiles, public.categories,
 grant select, insert on public.conversations to authenticated;
 grant select, insert, update on public.messages to authenticated;
 grant select, update, delete on public.notifications to authenticated;
+
+-- מזהי bigint נוצרים מרצפים (sequences), נדרשת הרשאת שימוש בהם
+grant usage, select on all sequences in schema public to authenticated;
