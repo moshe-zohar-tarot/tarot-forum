@@ -1400,6 +1400,10 @@ async function viewArticle(slug) {
         ${a.is_published ? "" : `<span class="tag-admin">טיוטה</span>`}</div>
       ${a.excerpt ? `<p class="article-lead">${esc(a.excerpt)}</p>` : ""}
       <div class="article-body">${renderArticleBody(a.body)}</div>
+      <div class="article-cta">
+        <p>רוצים הכוונה אישית? דברו איתי</p>
+        <a class="article-cta-btn" href="https://wa.me/972522395321" target="_blank" rel="noopener">ליצירת קשר עם משה בוואטסאפ</a>
+      </div>
       <div class="actions">
         <a class="btn btn-small" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a>
         <a class="btn btn-ghost btn-small" href="#/contact">יצירת קשר עם משה זוהר</a>

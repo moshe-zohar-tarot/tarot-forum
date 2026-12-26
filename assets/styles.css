@@ -543,3 +543,9 @@ img,video,iframe{max-width:100%}
   .blog-grid{grid-template-columns:1fr}
   .article-card-media img{height:200px}
 }
+
+/* קריאה לפעולה בסוף מאמר */
+.article-cta{margin:2rem 0 1.2rem;padding:1.4rem 1rem;text-align:center;background:linear-gradient(180deg,#171140,#0d0a24);border:1px solid var(--gold2);border-radius:var(--radius)}
+.article-cta p{margin:0 0 1rem;font-size:1.2rem;font-weight:700;color:var(--gold)}
+.article-cta-btn{display:block;max-width:480px;margin:0 auto;padding:1rem 1.4rem;background:#25d366;color:#06281a;font-size:1.15rem;font-weight:800;text-decoration:none;border-radius:999px;box-shadow:0 8px 24px rgba(37,211,102,.35)}
+.article-cta-btn:active{transform:scale(.98)}
