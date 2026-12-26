@@ -877,6 +877,30 @@ grant usage, select on all sequences in schema public to authenticated;
 
 create extension if not exists pgcrypto;
 
+-- תיקון עמודות וטבלאות שנוצרו בעבר בטיפוס uuid שגוי
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'threads'
+      and column_name = 'solution_post_id' and data_type = 'uuid'
+  ) then
+    alter table public.threads
+      alter column solution_post_id type bigint using null;
+  end if;
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'polls'
+      and column_name in ('id', 'thread_id') and data_type = 'uuid'
+  ) then
+    drop table if exists public.poll_votes cascade;
+    drop table if exists public.poll_options cascade;
+    drop table if exists public.polls cascade;
+  end if;
+end $$;
+
+
+
 -- ============================================================
 -- קטגוריות עם קטגוריות אב ותתי קטגוריות
 -- ============================================================
