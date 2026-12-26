@@ -1676,37 +1676,38 @@ function route() {
 
 async function init() {
   const isRecovery = location.hash.includes("type=recovery");
-  // טופס האיפוס מוצג מיד, בלי לחכות לעיבוד הסשן או לטעינת נתונים
-  if (isRecovery) viewResetPassword();
   if (sb) {
-    // רישום המאזין לפני כל המתנה, כדי לא לפספס את אירוע איפוס הסיסמה
     sb.auth.onAuthStateChange((event, session) => {
       state.user = session?.user || null;
-      // דחיית העבודה האסינכרונית כדי לא לחסום את מנגנון ההתחברות
       setTimeout(async () => {
         await loadProfile();
         await loadMyMarks();
         renderNav();
         loadUnreadCounts();
-        if (event === "PASSWORD_RECOVERY") { go("#/reset-password"); route(); }
-        else if (event === "SIGNED_OUT") route();
+        if (event === "PASSWORD_RECOVERY" && !location.hash.startsWith("#/reset-password")) {
+          go("#/reset-password"); route();
+        } else if (event === "SIGNED_OUT") route();
       }, 0);
     });
-    const { data } = await sb.auth.getSession();
-    state.user = data.session?.user || null;
-    await loadProfile();
-    await loadMyMarks();
   }
-  await loadCategories();
-  if (isRecovery) {
-    renderNav();
-    window.addEventListener("hashchange", route);
-    return viewResetPassword();
-  }
+  // העמוד מוצג מיד. סשן וקטגוריות נטענים ברקע ולא חוסמים את התצוגה.
+  state.categories = FALLBACK_CATEGORIES;
   renderNav();
-  loadUnreadCounts();
   window.addEventListener("hashchange", route);
-  route();
+  if (isRecovery) viewResetPassword();
+  else route();
+  (async () => {
+    if (sb) {
+      const { data } = await sb.auth.getSession();
+      state.user = data.session?.user || null;
+      await loadProfile();
+      await loadMyMarks();
+    }
+    await loadCategories();
+    renderNav();
+    loadUnreadCounts();
+    if (!isRecovery && (location.hash === "#/" || location.hash === "")) route();
+  })();
 }
 
 init();
