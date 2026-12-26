@@ -1,0 +1,408 @@
+// בונה שכבת SEO סטטית לפורום: עמוד לכל קלף, עמוד לכל קטגוריה,
+// sitemap.xml, robots.txt ו-llms.txt. הרצה: node tools/build-seo.mjs
+import { mkdir, writeFile, readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { TAROT_CARDS } from "../assets/cards-data.js";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const BASE = "https://moshe-zohar-tarot.github.io/tarot-forum";
+const BRAND = "משה זוהר | פורום הטארוט והמיסטיקה";
+const SLOGAN = "המקום שבו הסמלים מקבלים משמעות";
+const TODAY = new Date().toISOString().slice(0, 10);
+let ARTICLES = [];
+try {
+  ARTICLES = JSON.parse(await readFile(join(ROOT, "tools", "articles.json"), "utf8"));
+} catch { ARTICLES = []; }
+
+const CATEGORIES = [
+  { slug: "welcome", name: "קבלת פנים והיכרות", icon: "✿", description: "ברוכים הבאים לקהילה, הציגו את עצמכם והכירו חברים חדשים", long: "זה המקום הראשון להיכנס אליו כשמצטרפים לפורום הטארוט והמיסטיקה של משה זוהר. כאן מציגים את עצמכם, מספרים מה הביא אתכם לעולם הקלפים, ומכירים חברי קהילה ותיקים וחדשים. הצגה קצרה וחמה פותחת דלת לשיחות, לשאלות ולחברויות סביב הטארוט." },
+  { slug: "beginners", name: "טארוט למתחילים", icon: "☾", description: "צעדים ראשונים בעולם הטארוט, שאלות בסיס ותרגול מודרך", long: "אזור הלימוד למי שעושה את הצעדים הראשונים עם קלפי הטארוט. כאן שואלים שאלות בסיס בלי חשש, מתרגלים קריאות קצרות, לומדים איך לבחור חפיסה ואיך להתחיל לזכור משמעויות. הקהילה מלווה כל מתחיל בסבלנות ובאהבה." },
+  { slug: "cards", forumSlug: "cards-78", name: "לימוד 78 קלפי הטארוט", icon: "✦", description: "משמעות כל הקלפים, סמליות, יסודות ופירושים מעמיקים", long: "לב הפורום ללימוד מעמיק של כל 78 קלפי הטארוט. כאן חוקרים את משמעות הארקנה הגדולה והקטנה, את הסמלים המצוירים על כל קלף, את היסודות ואת הדרך שבה קלף משנה את פירושו לפי מיקומו בפריסה. לכל קלף יש גם עמוד באנציקלופדיית הקלפים של הפורום." },
+  { slug: "reversed", forumSlug: "reversed-cards", name: "קלפים הפוכים", icon: "↺", description: "איך לקרוא קלפים הפוכים ומה הם מוסיפים לפריסה", long: "קלף הפוך אינו בהכרח קלף רע. באזור הזה לומדים את הגישות השונות לקריאת קלפים הפוכים, מתי הם מראים חסימה או עיכוב, מתי אנרגיה פנימית ומתי דווקא הקלה. מביאים דוגמאות מפריסות אמיתיות ומפרשים יחד." },
+  { slug: "symbols", forumSlug: "symbols-combinations", name: "סמלים וצירופי קלפים", icon: "✧", description: "סמלים חוזרים, צירופים ויחסים בין קלפים בפריסה", long: "הטארוט מדבר בשפת סמלים. כאן עוקבים אחרי סמלים חוזרים כמו מים, הרים, חיות ודמויות, ובוחנים צירופי קלפים שמופיעים יחד ויוצרים משמעות גדולה מסך חלקיה. זה המקום להעמיק בקריאה אינטואיטיבית ובעין שרואה את התמונה כולה." },
+  { slug: "spreads", name: "פריסות טארוט", icon: "♆", description: "פריסות מוכרות ומקוריות, שיטות קריאה ופירוש משותף", long: "ממשלושת הקלפים ועד הצלב הקלטי, כאן משתפים פריסות מוכרות ומקוריות, שיטות קריאה ושאלות טובות לפריסה. אפשר להעלות תמונת פריסה ולקבל פירוש משותף מהקהילה, וללמוד איך לבנות פריסה שמתאימה בדיוק לשאלה שלכם." },
+  { slug: "love", name: "אהבה ומערכות יחסים", icon: "♥", description: "שאלות ודיונים על אהבה, זוגיות ומערכות יחסים", long: "הלב שואל והקלפים עונים. באזור האהבה ומערכות היחסים דנים בשאלות על זוגיות, רווקות, פרידות וגעגועים, ולומדים לנסח שאלות שמכבדות את כל הצדדים. הפירושים כאן ניתנים ברגישות, בלי הבטחות ובלי שיפוטיות." },
+  { slug: "career", forumSlug: "career-money", name: "עבודה קריירה וכספים", icon: "♜", description: "עבודה, פרנסה, עסקים והחלטות כלכליות", long: "שאלות על עבודה, פרנסה, עסקים והחלטות כלכליות מקבלות כאן מקום משלהן. דנים בחיפוש עבודה, בשינוי כיוון מקצועי, בעצמאות ובעסקים, ולומדים אילו קלפים מדברים על שפע, על סבלנות ועל צעד נכון בזמן הנכון." },
+  { slug: "yes-no", forumSlug: "spread-help", name: "עזרה בפירוש פריסות", icon: "?", description: "הביאו פריסה וקבלו עזרה בפירוש, כולל שאלות כן ולא", long: "נתקעתם עם פריסה שלא מתחברת? כאן מביאים את הקלפים שיצאו, את השאלה ששאלתם ואת הפירוש שלכם, וחברי הקהילה עוזרים לראות זוויות נוספות. כולל שאלות כן ולא, בחירה בין אפשרויות ופריסות שמבקשות עין נוספת." },
+  { slug: "general", forumSlug: "readers", name: "התייעצות בין קוראי טארוט", icon: "☉", description: "התייעצות מקצועית בין קוראי טארוט על קריאות ומקרים", long: "מרחב מקצועי לקוראי טארוט שמבקשים להתייעץ עם עמיתים על קריאות ומקרים, בלי פרטים מזהים של לקוחות. כאן מדברים על אתיקה, על גבולות, על מקרים מורכבים ועל הדרך להמשיך להתפתח כקוראים." },
+  { slug: "numerology", name: "נומרולוגיה", icon: "⑦", description: "מספרי גורל, שנה אישית ומשמעות המספרים בחיים", long: "המספרים מספרים סיפור. באזור הנומרולוגיה לומדים על מספר גורל, שנה אישית, מחזורים ומשמעות המספרים שמופיעים בחיים ובקלפים, ומחברים בין חכמת המספרים לבין קריאת הטארוט." },
+  { slug: "astrology", name: "אסטרולוגיה", icon: "♇", description: "מפות לידה, מזלות, בתים והשפעות כוכבים", long: "מהכוכבים אל הקלפים. כאן דנים במפות לידה, במזלות ובבתים, בהשפעות כוכבים ובקשר שבין אסטרולוגיה לטארוט, כולל ההתאמות האסטרולוגיות של קלפי הארקנה הגדולה." },
+  { slug: "spiritual", forumSlug: "kabbalah-mysticism", name: "קבלה ומיסטיקה", icon: "✶", description: "קבלה, רוחניות, התפתחות אישית וחיבור פנימי", long: "אזור לרוח ולעומק. כאן מדברים על קבלה ומיסטיקה, על עץ החיים והנתיבות, על התפתחות אישית וחיבור פנימי, ועל הדרך שבה הטארוט יכול להיות כלי למסע רוחני ולא רק לתשובות מהירות." },
+  { slug: "professional", forumSlug: "tarot-profession", name: "טארוט כמקצוע", icon: "⚖", description: "עבודה עם לקוחות, אתיקה, תמחור ובניית פרקטיקה", long: "למי שקורא בקלפים לפרנסתו או חולם על כך. כאן דנים בעבודה עם לקוחות, באתיקה מקצועית, בתמחור הוגן, בבניית פרקטיקה ובשיווק מכבד, ומשתפים ניסיון מהשטח." },
+  { slug: "community", name: "שיחות חופשיות וקהילה", icon: "☕", description: "שיחות חופשיות, אירועים, מפגשים וחיי הקהילה", long: "הסלון של הקהילה. שיחות חופשיות, אירועים ומפגשים, חגיגות קטנות וחיי קהילה, הכול באווירה חמה ומכבדת. כאן מכירים את האנשים שמאחורי הכינויים." },
+];
+
+const esc = (s) => String(s ?? "")
+  .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+  .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+
+const CSS = `
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#0a1030;color:#f3efff;line-height:1.7}
+a{color:#e9c979}
+.wrap{max-width:860px;margin:0 auto;padding:1.2rem 1rem 3rem}
+header.site{border-bottom:1px solid #3a2f6b;background:#0d0a24}
+header.site .wrap{padding:.9rem 1rem;display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center;justify-content:space-between}
+.brand{font-weight:800;color:#e9c979;text-decoration:none;font-size:1.1rem}
+nav.top a{margin-inline-start:1rem;text-decoration:none}
+h1{color:#fff;line-height:1.3}
+h2{color:#e9c979;margin-top:2rem}
+.card-img{display:block;width:min(320px,80vw);margin:1.2rem auto;border:3px solid #c9a227;border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.55)}
+.keywords{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0}
+.keywords li{background:#241a52;border:1px solid #4a3a8a;border-radius:999px;padding:.15rem .8rem}
+.cta{display:inline-block;background:linear-gradient(180deg,#e9c979,#c9a227);color:#2a1a00;font-weight:800;border-radius:999px;padding:.7rem 1.6rem;text-decoration:none;margin:.6rem .3rem}
+.cta.ghost{background:transparent;color:#e9c979;border:1px solid #c9a227}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem;margin-top:1rem}
+.tile{background:#171140;border:1px solid #3a2f6b;border-radius:14px;padding:1rem;text-align:center;text-decoration:none;color:#f3efff}
+.tile img{width:100%;max-width:110px;border-radius:8px;border:2px solid #c9a227}
+.tile span{display:block;margin-top:.5rem;font-weight:700}
+.credit{color:#b9aede;font-size:.9rem;text-align:center}
+footer.site{border-top:1px solid #3a2f6b;color:#b9aede;font-size:.95rem}
+.crumb{color:#b9aede;font-size:.95rem}
+`;
+
+function page({ title, description, canonical, image, jsonLd, body }) {
+  return `<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="${canonical}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="${esc(BRAND)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:image" content="${esc(image)}">
+<meta property="og:locale" content="he_IL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${esc(image)}">
+<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+<style>${CSS}</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="../">☾ ${esc(BRAND)}</a>
+<nav class="top">
+<a href="../">בית</a>
+<a href="../blog/">בלוג מאמרים</a>
+<a href="../cards/">אנציקלופדיית הקלפים</a>
+<a href="../categories/">קטגוריות הפורום</a>
+<a href="../#/contact">יצירת קשר</a>
+</nav>
+</div></header>
+<main class="wrap">
+${body}
+</main>
+<footer class="site"><div class="wrap">
+<p><strong>${esc(BRAND)}</strong><br>${esc(SLOGAN)}. התוכן בפורום הוא דעות המשתמשים ואינו תחליף לייעוץ מקצועי.</p>
+<p><a href="../">לפורום</a> · <a href="../cards/">אנציקלופדיית 78 הקלפים</a> · <a href="../categories/">כל הקטגוריות</a> · <a href="https://wa.me/972522395321">וואטסאפ עם משה זוהר</a></p>
+</div></footer>
+</body>
+</html>
+`;
+}
+
+const org = {
+  "@type": "Organization",
+  name: BRAND,
+  url: BASE + "/",
+  founder: { "@type": "Person", name: "משה זוהר" },
+};
+
+function cardPage(card, i) {
+  const canonical = `${BASE}/cards/${card.id}.html`;
+  const title = `קלף ${card.name} בטארוט | משמעות ישרה והפוכה | ${BRAND}`;
+  const description = clip(
+    `משמעות קלף ${card.name} (${card.suit}) בטארוט: ${card.keywords.join(", ")}. ${card.upright}`,
+    300,
+  );
+  const related = TAROT_CARDS.filter((c, j) => c.suit === card.suit && j !== i).slice(0, 4);
+  const prev = TAROT_CARDS[(i - 1 + TAROT_CARDS.length) % TAROT_CARDS.length];
+  const next = TAROT_CARDS[(i + 1) % TAROT_CARDS.length];
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: `קלף ${card.name} בטארוט`,
+      description,
+      image: card.image,
+      inLanguage: "he",
+      author: { "@type": "Person", name: "משה זוהר" },
+      publisher: org,
+      mainEntityOfPage: canonical,
+      about: { "@type": "Thing", name: `קלף ${card.name}` },
+      keywords: card.keywords.join(", "),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "בית", item: BASE + "/" },
+        { "@type": "ListItem", position: 2, name: "אנציקלופדיית הקלפים", item: BASE + "/cards/" },
+        { "@type": "ListItem", position: 3, name: `קלף ${card.name}`, item: canonical },
+      ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: `מה משמעות קלף ${card.name} בטארוט?`,
+          acceptedAnswer: { "@type": "Answer", text: card.upright },
+        },
+        {
+          "@type": "Question",
+          name: `מה משמעות קלף ${card.name} הפוך?`,
+          acceptedAnswer: { "@type": "Answer", text: card.reversed },
+        },
+      ],
+    },
+  ];
+  const body = `
+<p class="crumb"><a href="../">בית</a> · <a href="./">אנציקלופדיית הקלפים</a> · קלף ${esc(card.name)}</p>
+<h1>קלף ${esc(card.name)} בטארוט</h1>
+<p>${esc(card.suit)} · מספר ${esc(card.number)} בחפיסת ריידר וייט</p>
+<img class="card-img" src="${esc(card.image)}" alt="קלף ${esc(card.name)} מחפיסת ריידר וייט" width="500" height="857" loading="lazy">
+<p class="credit">איור מקורי של פמלה קולמן סמית מחפיסת ריידר וייט משנת 1909, נחלת הכלל, מקור ויקישיתוף</p>
+<h2>מילות מפתח</h2>
+<ul class="keywords">${card.keywords.map((k) => `<li>${esc(k)}</li>`).join("")}</ul>
+<h2>משמעות ישרה של קלף ${esc(card.name)}</h2>
+<p>${esc(card.upright)}</p>
+<h2>משמעות הפוכה של קלף ${esc(card.name)}</h2>
+<p>${esc(card.reversed)}</p>
+<h2>סמלים בקלף</h2>
+<p>${esc(card.symbols)}</p>
+<p>
+<a class="cta" href="../#/card/${card.id}">לדיון על הקלף בפורום</a>
+<a class="cta ghost" href="../#/category/cards-78">לימוד 78 הקלפים</a>
+<a class="cta ghost" href="../#/contact">יצירת קשר עם משה זוהר</a>
+</p>
+<h2>קלפים קשורים מאותה סדרה</h2>
+<div class="grid">
+${related.map((c) => `<a class="tile" href="${c.id}.html"><img src="${esc(c.image)}" alt="קלף ${esc(c.name)} מחפיסת ריידר וייט" loading="lazy"><span>קלף ${esc(c.name)}</span></a>`).join("\n")}
+</div>
+<p><a href="${prev.id}.html">הקלף הקודם: ${esc(prev.name)}</a> · <a href="${next.id}.html">הקלף הבא: ${esc(next.name)}</a> · <a href="./">כל 78 הקלפים</a></p>`;
+  return page({ title, description, canonical, image: card.image, jsonLd, body });
+}
+
+function categoryPage(cat) {
+  const canonical = `${BASE}/categories/${cat.slug}.html`;
+  const title = `${cat.name} | ${BRAND}`;
+  const description = clip(`${cat.name} בפורום הטארוט והמיסטיקה של משה זוהר. ${cat.description}. ${SLOGAN}.`, 300);
+  const others = CATEGORIES.filter((c) => c.slug !== cat.slug);
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: cat.name,
+      description,
+      url: canonical,
+      inLanguage: "he",
+      isPartOf: { "@type": "WebSite", name: BRAND, url: BASE + "/" },
+      publisher: org,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "בית", item: BASE + "/" },
+        { "@type": "ListItem", position: 2, name: "קטגוריות הפורום", item: BASE + "/categories/" },
+        { "@type": "ListItem", position: 3, name: cat.name, item: canonical },
+      ],
+    },
+  ];
+  const body = `
+<p class="crumb"><a href="../">בית</a> · <a href="./">קטגוריות הפורום</a> · ${esc(cat.name)}</p>
+<h1>${esc(cat.icon)} ${esc(cat.name)}</h1>
+<p>${esc(cat.long)}</p>
+<p>
+<a class="cta" href="../#/category/${cat.forumSlug || cat.slug}">לדיונים בקטגוריית ${esc(cat.name)}</a>
+<a class="cta ghost" href="../#/new">פתיחת דיון חדש</a>
+</p>
+<h2>עוד קטגוריות בפורום</h2>
+<div class="grid">
+${others.map((c) => `<a class="tile" href="${c.slug}.html"><span>${esc(c.icon)} ${esc(c.name)}</span></a>`).join("\n")}
+</div>
+<p><a href="../cards/">אנציקלופדיית 78 הקלפים</a> · <a href="../">חזרה לפורום</a></p>`;
+  return page({
+    title, description, canonical,
+    image: `${BASE}/assets/og-image.jpg`,
+    jsonLd, body,
+  });
+}
+
+function cardsIndex() {
+  const canonical = `${BASE}/cards/`;
+  const title = `אנציקלופדיית 78 קלפי הטארוט | משמעות כל הקלפים | ${BRAND}`;
+  const description = "אנציקלופדיית 78 קלפי הטארוט בעברית: משמעות ישרה והפוכה, סמלים ומילות מפתח לכל קלף, עם התמונה המקורית מחפיסת ריידר וייט.";
+  const suits = [...new Set(TAROT_CARDS.map((c) => c.suit))];
+  const body = `
+<p class="crumb"><a href="../">בית</a> · אנציקלופדיית הקלפים</p>
+<h1>אנציקלופדיית 78 קלפי הטארוט</h1>
+<p>${esc(description)} לחצו על קלף כדי לקרוא את משמעותו ולהצטרף לדיון עליו בפורום.</p>
+${suits.map((suit) => `
+<h2>${esc(suit)}</h2>
+<div class="grid">
+${TAROT_CARDS.filter((c) => c.suit === suit).map((c) => `<a class="tile" href="${c.id}.html"><img src="${esc(c.image)}" alt="קלף ${esc(c.name)} מחפיסת ריידר וייט" loading="lazy"><span>קלף ${esc(c.name)}</span></a>`).join("\n")}
+</div>`).join("\n")}`;
+  return page({
+    title, description, canonical,
+    image: `${BASE}/assets/og-image.jpg`,
+    jsonLd: [{
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "אנציקלופדיית 78 קלפי הטארוט",
+      description, url: canonical, inLanguage: "he", publisher: org,
+      hasPart: TAROT_CARDS.map((c) => ({ "@type": "Article", name: `קלף ${c.name}`, url: `${BASE}/cards/${c.id}.html` })),
+    }],
+    body,
+  });
+}
+
+function categoriesIndex() {
+  const canonical = `${BASE}/categories/`;
+  const title = `קטגוריות הפורום | ${BRAND}`;
+  const description = "כל קטגוריות פורום הטארוט והמיסטיקה של משה זוהר: לימוד הקלפים, פריסות, אהבה ויחסים, קריירה, נומרולוגיה, אסטרולוגיה, קבלה ועוד.";
+  const body = `
+<p class="crumb"><a href="../">בית</a> · קטגוריות הפורום</p>
+<h1>קטגוריות הפורום</h1>
+<p>${esc(description)}</p>
+<div class="grid">
+${CATEGORIES.map((c) => `<a class="tile" href="${c.slug}.html"><span>${esc(c.icon)} ${esc(c.name)}</span></a>`).join("\n")}
+</div>
+<p><a class="cta" href="../">לפורום</a> <a class="cta ghost" href="../cards/">אנציקלופדיית הקלפים</a></p>`;
+  return page({
+    title, description, canonical,
+    image: `${BASE}/assets/og-image.jpg`,
+    jsonLd: [{
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "קטגוריות הפורום",
+      description, url: canonical, inLanguage: "he", publisher: org,
+    }],
+    body,
+  });
+}
+
+await mkdir(join(ROOT, "cards"), { recursive: true });
+await mkdir(join(ROOT, "categories"), { recursive: true });
+
+for (const [i, card] of TAROT_CARDS.entries()) {
+  await writeFile(join(ROOT, "cards", `${card.id}.html`), cardPage(card, i));
+}
+await writeFile(join(ROOT, "cards", "index.html"), cardsIndex());
+for (const cat of CATEGORIES) {
+  await writeFile(join(ROOT, "categories", `${cat.slug}.html`), categoryPage(cat));
+}
+await writeFile(join(ROOT, "categories", "index.html"), categoriesIndex());
+
+const urls = [
+  { loc: BASE + "/", freq: "daily", pri: "1.0" },
+  { loc: BASE + "/cards/", freq: "weekly", pri: "0.9" },
+  { loc: BASE + "/categories/", freq: "weekly", pri: "0.9" },
+  ...TAROT_CARDS.map((c) => ({ loc: `${BASE}/cards/${c.id}.html`, freq: "monthly", pri: "0.8" })),
+  ...CATEGORIES.map((c) => ({ loc: `${BASE}/categories/${c.slug}.html`, freq: "weekly", pri: "0.8" })),
+  ...(ARTICLES.length ? [
+    { loc: BASE + "/blog/", freq: "weekly", pri: "0.9" },
+    ...ARTICLES.map((a) => ({ loc: `${BASE}/blog/${a.slug}.html`, freq: "monthly", pri: "0.8" })),
+  ] : []),
+];
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url>
+    <loc>${u.loc}</loc>
+    <lastmod>${TODAY}</lastmod>
+    <changefreq>${u.freq}</changefreq>
+    <priority>${u.pri}</priority>
+  </url>`).join("\n")}
+</urlset>
+`;
+await writeFile(join(ROOT, "sitemap.xml"), sitemap);
+
+const bots = ["Googlebot", "Bingbot", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "*"];
+const robots = `# פורום הטארוט והמיסטיקה של משה זוהר
+# העמודים הציבוריים פתוחים לסריקה: בית, אנציקלופדיית הקלפים וקטגוריות הפורום.
+# אזורים פרטיים נמצאים מאחורי התחברות ואינם ניתנים לסריקה.
+${bots.map((b) => `\nUser-agent: ${b}\nAllow: /`).join("\n")}
+
+Sitemap: ${BASE}/sitemap.xml
+`;
+await writeFile(join(ROOT, "robots.txt"), robots);
+
+const llms = `# ${BRAND}
+
+> ${SLOGAN}. קהילת טארוט ומיסטיקה בעברית של משה זוהר, ללימוד 78 קלפי הטארוט, פריסות ופירושים, שאלות באהבה ויחסים, קריירה וכספים, נומרולוגיה, אסטרולוגיה וקבלה. הצפייה בפורום חופשית לכולם, ופרסום דיונים ותגובות פתוח לחברים רשומים.
+
+## עמודים מרכזיים
+
+* [פורום הטארוט והמיסטיקה](${BASE}/): עמוד הבית של הפורום, עם קלף יומי, אתגר שבועי ודיונים אחרונים.
+* [אנציקלופדיית 78 הקלפים](${BASE}/cards/): משמעות ישרה והפוכה, סמלים ומילות מפתח לכל קלף, עם התמונה המקורית מחפיסת ריידר וייט.
+* [קטגוריות הפורום](${BASE}/categories/): כל אזורי הדיון של הקהילה.
+* [יצירת קשר](${BASE}/#/contact): טופס פנייה למשה זוהר.
+
+## קטגוריות הפורום
+
+${CATEGORIES.map((c) => `* [${c.name}](${BASE}/categories/${c.slug}.html): ${c.description}.`).join("\n")}
+
+## אנציקלופדיית הקלפים
+
+${TAROT_CARDS.map((c) => `* [קלף ${c.name}](${BASE}/cards/${c.id}.html): ${c.suit}, מילות מפתח ${c.keywords.join(", ")}.`).join("\n")}
+
+${ARTICLES.length ? `## בלוג מאמרים
+
+* [בלוג המאמרים של משה זוהר](${BASE}/blog/): מאמרי טארוט ומיסטיקה בעברית מאת משה זוהר.
+${ARTICLES.map((a) => `* [${a.title}](${BASE}/blog/${a.slug}.html): ${a.excerpt}`).join("\n")}
+
+` : ""}## על בעל הפורום
+
+משה זוהר הוא קורא טארוט ונומרולוג מחדרה, מלווה רגשי ומנהל הפורום. יצירת קשר בוואטסאפ במספר 0522395321.
+`;
+await writeFile(join(ROOT, "llms.txt"), llms);
+
+// חיזוק עמוד הבית: נתוני Organization ו-FAQ ואזור שאלות נראה, אם חסרים.
+let index = await readFile(join(ROOT, "index.html"), "utf8");
+if (!index.includes('"Organization"')) {
+  const homeLd = `<script type="application/ld+json">
+  ${JSON.stringify([
+    { "@context": "https://schema.org", ...org, slogan: SLOGAN, image: BASE + "/assets/og-image.jpg" },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: [
+        { "@type": "Question", name: "מהו פורום הטארוט והמיסטיקה של משה זוהר?", acceptedAnswer: { "@type": "Answer", text: "קהילת טארוט ומיסטיקה בעברית ללימוד 78 הקלפים, פריסות ופירושים, שאלות ודיונים. הצפייה חופשית לכולם ופרסום פתוח לחברים רשומים." } },
+        { "@type": "Question", name: "איפה אפשר ללמוד את משמעות קלפי הטארוט?", acceptedAnswer: { "@type": "Answer", text: "באנציקלופדיית 78 הקלפים של הפורום, עם משמעות ישרה והפוכה, סמלים ומילות מפתח לכל קלף ותמונה מקורית מחפיסת ריידר וייט." } },
+        { "@type": "Question", name: "איך יוצרים קשר עם משה זוהר?", acceptedAnswer: { "@type": "Answer", text: "דרך טופס יצירת הקשר בפורום או בוואטסאפ במספר 0522395321." } },
+      ],
+    },
+  ])}
+  </script>
+  `;
+  index = index.replace("</head>", homeLd + "</head>");
+}
+if (!index.includes('id="faq"')) {
+  const faq = `
+      <section id="faq" aria-label="שאלות נפוצות">
+        <h2>שאלות נפוצות</h2>
+        <details><summary>מהו פורום הטארוט והמיסטיקה של משה זוהר?</summary>
+        <p>קהילת טארוט ומיסטיקה בעברית ללימוד 78 הקלפים, פריסות ופירושים, שאלות ודיונים. הצפייה חופשית לכולם ופרסום פתוח לחברים רשומים.</p></details>
+        <details><summary>איפה אפשר ללמוד את משמעות קלפי הטארוט?</summary>
+        <p>ב<a href="cards/">אנציקלופדיית 78 הקלפים</a> של הפורום, עם משמעות ישרה והפוכה, סמלים ומילות מפתח לכל קלף ותמונה מקורית מחפיסת ריידר וייט.</p></details>
+        <details><summary>איך יוצרים קשר עם משה זוהר?</summary>
+        <p>דרך <a href="#/contact">טופס יצירת הקשר</a> בפורום או בוואטסאפ במספר 0522395321.</p></details>
+        <p><a href="cards/">אנציקלופדיית הקלפים</a> · <a href="categories/">קטגוריות הפורום</a></p>
+      </section>
+`;
+  index = index.replace("</footer>", faq + "  </footer>");
+}
+await writeFile(join(ROOT, "index.html"), index);
+
+console.log(`cards: ${TAROT_CARDS.length} + index, categories: ${CATEGORIES.length} + index, sitemap urls: ${urls.length}`);
