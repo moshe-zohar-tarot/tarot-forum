@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://moshe-zohar-tarot.github.io/tarot-forum/sitemap.xml
