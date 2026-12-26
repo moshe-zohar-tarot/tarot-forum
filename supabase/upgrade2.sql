@@ -636,3 +636,20 @@ grant usage, select on all sequences in schema public to authenticated;
 -- select pg_get_constraintdef(oid) from pg_constraint where conname = 'notifications_type_check';
 -- select count(*) from public.categories where parent_id is null;
 -- ============================================================
+
+-- יישור 15 הקטגוריות הראשיות לשמות המדויקים שביקש בעל הפורום
+update public.categories set slug='welcome', name='קבלת פנים והיכרות', sort_order=1, is_archived=false, parent_id=null where slug in ('welcome','announcements') and name like '%היכרות%';
+update public.categories set name='טארוט למתחילים', sort_order=2, is_archived=false, parent_id=null where slug='beginners';
+update public.categories set slug='cards-78', name='לימוד 78 קלפי הטארוט', sort_order=3, is_archived=false, parent_id=null where slug='cards-learning';
+update public.categories set slug='reversed-cards', name='קלפים הפוכים', sort_order=4, is_archived=false, parent_id=null where slug='daily-card';
+update public.categories set slug='symbols-combinations', name='סמלים וצירופי קלפים', sort_order=5, is_archived=false, parent_id=null where slug='weekly-challenge';
+update public.categories set name='פריסות טארוט', sort_order=6, is_archived=false, parent_id=null where slug='spreads';
+update public.categories set name='אהבה ומערכות יחסים', sort_order=7, is_archived=false, parent_id=null where slug='love';
+update public.categories set slug='career-money', name='עבודה, קריירה וכספים', sort_order=8, is_archived=false, parent_id=null where slug in ('career-money','career') and is_archived=false;
+update public.categories set slug='spread-help', name='עזרה בפירוש פריסות', sort_order=9, is_archived=false, parent_id=null where slug='yes-no';
+update public.categories set name='התייעצות בין קוראי טארוט', sort_order=10, is_archived=false, parent_id=null where slug='readers';
+update public.categories set slug='numerology', name='נומרולוגיה', sort_order=11, is_archived=false, parent_id=null where slug='astrology-numerology';
+update public.categories set slug='astrology', name='אסטרולוגיה', sort_order=12, is_archived=false, parent_id=null where slug='dreams';
+update public.categories set slug='kabbalah-mysticism', name='קבלה ומיסטיקה', sort_order=13, is_archived=false, parent_id=null where slug='mysticism';
+update public.categories set slug='tarot-profession', name='טארוט כמקצוע', sort_order=14, is_archived=false, parent_id=null where slug='qa';
+update public.categories set slug='community', name='שיחות חופשיות וקהילה', sort_order=15, is_archived=false, parent_id=null where slug='announcements';
