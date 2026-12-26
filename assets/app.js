@@ -210,7 +210,7 @@ async function loadCategories() {
   if (!sb) { state.categories = FALLBACK_CATEGORIES; return; }
   const { data, error } = await sb.from("categories")
     .select("*").order("sort_order").order("name");
-  state.categories = error || !data?.length ? FALLBACK_CATEGORIES : data;
+  state.categories = error || !data?.length ? FALLBACK_CATEGORIES : data.filter((c) => !c.is_archived);
 }
 
 async function loadProfile() {
