@@ -417,6 +417,21 @@ insert into public.categories (name, slug, description, sort_order) values
 on conflict (slug) do nothing;
 
 -- ------------------------------------------------------------
+-- הרשאות גישה ל-Data API (GRANTs)
+-- בלי אלה, anon/authenticated מקבלים "permission denied" גם כשיש RLS.
+-- ה-RLS שלמעלה הוא שקובע בפועל מי רואה ומי כותב מה.
+-- ------------------------------------------------------------
+
+grant usage on schema public to anon, authenticated;
+
+grant select on public.profiles, public.categories, public.threads,
+  public.posts, public.thread_likes, public.post_likes to anon;
+
+grant select, insert, update, delete on public.profiles, public.categories,
+  public.threads, public.posts, public.thread_likes, public.post_likes,
+  public.thread_bookmarks to authenticated;
+
+-- ------------------------------------------------------------
 -- הפיכת המשתמש הראשון למנהל
 -- אחרי שנרשמת באתר עם האימייל שלך, הרץ כאן (החלף את הכינוי):
 --
