@@ -449,3 +449,9 @@ html,body{overflow-x:clip!important;max-width:100%}
 #app,main,.hero{overflow-x:clip}
 .hero{overflow:hidden}
 img,video,iframe{max-width:100%}
+
+/* תפריט מובייל בשורות גלויות במקום גלילה הצידה */
+@media (max-width:760px){
+  .main-nav{flex-wrap:wrap!important;overflow-x:visible!important;justify-content:center}
+  .main-nav a,.main-nav button{white-space:nowrap}
+}
