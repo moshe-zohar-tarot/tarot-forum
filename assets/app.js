@@ -1676,6 +1676,8 @@ function route() {
 
 async function init() {
   const isRecovery = location.hash.includes("type=recovery");
+  // טופס האיפוס מוצג מיד, בלי לחכות לעיבוד הסשן או לטעינת נתונים
+  if (isRecovery) viewResetPassword();
   if (sb) {
     // רישום המאזין לפני כל המתנה, כדי לא לפספס את אירוע איפוס הסיסמה
     sb.auth.onAuthStateChange((event, session) => {
