@@ -312,6 +312,7 @@ const urls = [
   { loc: BASE + "/numerology.html", freq: "weekly", pri: "0.9" },
   { loc: BASE + "/about.html", freq: "monthly", pri: "0.8" },
   { loc: BASE + "/horoscope.html", freq: "daily", pri: "0.9" },
+  { loc: BASE + "/love-return.html", freq: "weekly", pri: "0.9" },
   ...TAROT_CARDS.map((c) => ({ loc: `${BASE}/cards/${c.id}.html`, freq: "monthly", pri: "0.8" })),
   ...CATEGORIES.map((c) => ({ loc: `${BASE}/categories/${c.slug}.html`, freq: "weekly", pri: "0.8" })),
   ...(ARTICLES.length ? [
@@ -353,6 +354,7 @@ const llms = `# ${BRAND}
 * [מחשבון נומרולוגיה](${BASE}/numerology.html): מחשבון חינם למפה נומרולוגית לפי שם מלא, שם האמא ותאריך לידה, עם נתיב חיים, מספר גורל, נשמה, אישיות ושנה אישית.
 * [אודות משה זוהר](${BASE}/about.html): נומרולוג וקורא טארוט מחדרה ומלווה רגשי, מייסד הפורום. למי הפורום מתאים ולמי זה לא מתאים.
 * [הורוסקופ אונליין](${BASE}/horoscope.html): הורוסקופ יומי, שבועי, חודשי ושנתי לכל 12 המזלות, מתעדכן אוטומטית, עם אהבה, עבודה וכסף, בריאות, מספר מזל וצבע מזל.
+* [החזרת אהבה](${BASE}/love-return.html): מה זה החזרת אהבה ואיך זה עובד, מהי מאגיה שחורה ומהי מאגיה לבנה, וסגולות מהקבלה המעשית לקירוב לבבות, בלי כפייה ובלי הבטחות ועם כבוד לרצון חופשי.
 * [יצירת קשר](${BASE}/#/contact): טופס פנייה למשה זוהר.
 
 ## קטגוריות הפורום
