@@ -566,3 +566,11 @@ img,video,iframe{max-width:100%}
 .promo-later{display:block;width:100%;margin-top:.7rem;padding:.8rem;background:transparent;border:none;color:var(--muted);font:inherit;font-size:1rem;cursor:pointer}
 .promo-later:hover{color:var(--ink);text-decoration:underline}
 @media (max-width:480px){.promo-card{padding:1.7rem 1.1rem 1.2rem}.promo-card h2{font-size:1.35rem}}
+.promo-cards{display:flex;justify-content:center;align-items:flex-end;gap:.6rem;margin-bottom:.4rem}
+.promo-cards img{width:76px;aspect-ratio:7/12;object-fit:cover;border-radius:8px;border:2px solid var(--gold2);box-shadow:0 10px 24px rgba(0,0,0,.55);transform:rotate(-4deg)}
+.promo-cards img:last-child{transform:rotate(4deg)}
+.promo-cards .promo-card-mid{width:88px;transform:none;border-color:var(--gold)}
+.promo-c-gold{color:var(--gold);font-weight:800}
+.promo-c-white{color:#fff}
+.promo-c-purple{color:#c9a7ff;font-weight:800}
+@media (max-width:480px){.promo-cards img{width:64px}.promo-cards .promo-card-mid{width:76px}}

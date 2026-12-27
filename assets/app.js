@@ -2709,10 +2709,14 @@ function showPromoPopup(key, today) {
   overlay.innerHTML = `
     <div class="promo-card" role="dialog" aria-modal="true" aria-labelledby="promo-title">
       <button type="button" class="promo-close" aria-label="סגירת החלון">×</button>
-      <div class="promo-moon" aria-hidden="true">☾</div>
+      <div class="promo-cards" aria-hidden="true">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/RWS_Tarot_01_Magician.jpg/500px-RWS_Tarot_01_Magician.jpg" alt="" loading="lazy">
+        <img class="promo-card-mid" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_17_Star.jpg/500px-RWS_Tarot_17_Star.jpg" alt="" loading="lazy">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/RWS_Tarot_18_Moon.jpg/500px-RWS_Tarot_18_Moon.jpg" alt="" loading="lazy">
+      </div>
       <div class="promo-badge">מבצע מיוחד</div>
-      <h2 id="promo-title">שאלה אחת ממוקדת במחיר 70 ₪ בלבד</h2>
-      <p>יש שאלה שמעסיקה אתכם? שלחו למשה שאלה אחת ממוקדת בוואטסאפ וקבלו תשובה אישית ומכוונת מקלפי הטארוט.</p>
+      <h2 id="promo-title"><span class="promo-c-gold">שאלה אחת ממוקדת</span> <span class="promo-c-white">במחיר</span> <span class="promo-c-purple">70 ₪ בלבד</span></h2>
+      <p>יש שאלה שמעסיקה אתכם? שלחו למשה <span class="promo-c-gold">שאלה אחת ממוקדת</span> בוואטסאפ וקבלו <span class="promo-c-purple">תשובה אישית ומכוונת</span> מקלפי הטארוט.</p>
       <a class="promo-wa-btn" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">לשליחת השאלה בוואטסאפ</a>
       <button type="button" class="promo-later">אולי אחר כך</button>
     </div>`;
