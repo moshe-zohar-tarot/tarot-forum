@@ -633,3 +633,19 @@ html.a11y-no-motion *,html.a11y-no-motion *::before,html.a11y-no-motion *::after
   .about-photo{width:160px;height:160px}
   .fit-grid{grid-template-columns:1fr}
 }
+
+/* קלפי ריידר מתערבבים מעל כותרת דף הבית */
+.hero-shuffle{position:relative;height:128px;width:min(360px,92vw);margin:0 auto .4rem;overflow:visible}
+.shuffle-card{position:absolute;top:6px;left:50%;width:66px;height:114px;object-fit:cover;border:2px solid var(--gold,#c9a227);border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,.55);background:#1a1030;will-change:transform}
+.shuffle-card-1{animation:shuffle1 5.2s ease-in-out infinite;z-index:1}
+.shuffle-card-2{animation:shuffle2 5.2s ease-in-out infinite;z-index:2}
+.shuffle-card-3{animation:shuffle3 5.2s ease-in-out infinite;z-index:3}
+.shuffle-card-4{animation:shuffle4 5.2s ease-in-out infinite;z-index:2}
+.shuffle-card-5{animation:shuffle5 5.2s ease-in-out infinite;z-index:1}
+@keyframes shuffle1{0%,100%{transform:translateX(-150px) rotate(-14deg)}30%{transform:translateX(-40px) translateY(-10px) rotate(6deg)}55%{transform:translateX(70px) rotate(12deg)}80%{transform:translateX(-90px) translateY(4px) rotate(-8deg)}}
+@keyframes shuffle2{0%,100%{transform:translateX(-92px) rotate(-7deg)}25%{transform:translateX(30px) translateY(-12px) rotate(10deg)}50%{transform:translateX(-120px) rotate(-12deg)}75%{transform:translateX(-20px) translateY(3px) rotate(3deg)}}
+@keyframes shuffle3{0%,100%{transform:translateX(-33px) translateY(-6px) rotate(0deg)}25%{transform:translateX(-105px) rotate(-13deg)}50%{transform:translateX(45px) translateY(-12px) rotate(11deg)}75%{transform:translateX(-60px) rotate(-5deg)}}
+@keyframes shuffle4{0%,100%{transform:translateX(26px) rotate(7deg)}25%{transform:translateX(-70px) translateY(3px) rotate(-9deg)}50%{transform:translateX(95px) translateY(-10px) rotate(14deg)}75%{transform:translateX(0px) rotate(2deg)}}
+@keyframes shuffle5{0%,100%{transform:translateX(84px) rotate(14deg)}30%{transform:translateX(-15px) translateY(-10px) rotate(-6deg)}55%{transform:translateX(-135px) rotate(-15deg)}80%{transform:translateX(45px) translateY(4px) rotate(8deg)}}
+@media (max-width:480px){.hero-shuffle{height:104px;width:min(300px,92vw)}.shuffle-card{width:54px;height:93px}}
+@media (prefers-reduced-motion:reduce){.shuffle-card{animation:none!important}.shuffle-card-1{transform:translateX(-150px) rotate(-14deg)}.shuffle-card-2{transform:translateX(-92px) rotate(-7deg)}.shuffle-card-3{transform:translateX(-33px) translateY(-6px)}.shuffle-card-4{transform:translateX(26px) rotate(7deg)}.shuffle-card-5{transform:translateX(84px) rotate(14deg)}}

@@ -591,7 +591,13 @@ async function viewHome(params) {
     <section class="hero">
       <img class="hero-card hero-card-start" src="assets/cards/magician.jpg" alt="" aria-hidden="true">
       <div class="hero-content">
-        <div class="hero-ornament" aria-hidden="true">✦ ☾ ✦</div>
+        ${isHome ? `<div class="hero-shuffle" aria-hidden="true">
+            <img class="shuffle-card shuffle-card-1" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/RWS_Tarot_01_Magician.jpg/500px-RWS_Tarot_01_Magician.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="shuffle-card shuffle-card-2" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_17_Star.jpg/500px-RWS_Tarot_17_Star.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="shuffle-card shuffle-card-3" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/RWS_Tarot_18_Moon.jpg/500px-RWS_Tarot_18_Moon.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="shuffle-card shuffle-card-4" src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/RWS_Tarot_19_Sun.jpg/500px-RWS_Tarot_19_Sun.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="shuffle-card shuffle-card-5" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/RWS_Tarot_21_World.jpg/500px-RWS_Tarot_21_World.jpg" alt="" aria-hidden="true" loading="lazy">
+          </div>` : `<div class="hero-ornament" aria-hidden="true">✦ ☾ ✦</div>`}
         <h1>${esc(BRAND_NAME)}</h1>
         <p class="hero-slogan">${esc(BRAND_SLOGAN)}</p>
         <p>קהילת טארוט ומיסטיקה בעברית ללמידה, שאלות ופירושים משותפים.
