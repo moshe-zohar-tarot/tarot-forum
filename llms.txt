@@ -7,6 +7,8 @@
 * [פורום הטארוט והמיסטיקה](https://moshe-zohar-tarot.github.io/tarot-forum/): עמוד הבית של הפורום, עם קלף יומי, אתגר שבועי ודיונים אחרונים.
 * [אנציקלופדיית 78 הקלפים](https://moshe-zohar-tarot.github.io/tarot-forum/cards/): משמעות ישרה והפוכה, סמלים ומילות מפתח לכל קלף, עם התמונה המקורית מחפיסת ריידר וייט.
 * [קטגוריות הפורום](https://moshe-zohar-tarot.github.io/tarot-forum/categories/): כל אזורי הדיון של הקהילה.
+* [מחשבון נומרולוגיה](https://moshe-zohar-tarot.github.io/tarot-forum/numerology.html): מחשבון חינם למפה נומרולוגית לפי שם מלא, שם האמא ותאריך לידה, עם נתיב חיים, מספר גורל, נשמה, אישיות ושנה אישית.
+* [אודות משה זוהר](https://moshe-zohar-tarot.github.io/tarot-forum/about.html): נומרולוג וקורא טארוט מחדרה ומלווה רגשי, מייסד הפורום. למי הפורום מתאים ולמי זה לא מתאים.
 * [יצירת קשר](https://moshe-zohar-tarot.github.io/tarot-forum/#/contact): טופס פנייה למשה זוהר.
 
 ## קטגוריות הפורום
@@ -107,9 +109,6 @@
 * [קלף אביר המטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/knight-of-pentacles.html): מטבעות, מילות מפתח אמינות, שגרה, התמדה.
 * [קלף מלכת המטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/queen-of-pentacles.html): מטבעות, מילות מפתח הזנה, מעשיות, בית חם.
 * [קלף מלך המטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/king-of-pentacles.html): מטבעות, מילות מפתח הצלחה חומרית, יציבות, נדיבות בוגרת.
-
-
-
 
 ## בלוג מאמרים
 
