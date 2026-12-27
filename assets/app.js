@@ -31,6 +31,208 @@ const state = {
   followingUsers: new Set(),
 };
 
+/* ---------- הגדרות אתר, מעקב צפיות ויומן פעולות ---------- */
+/* הכול חינם. אם טבלאות upgrade4 עדיין לא קיימות, האתר ממשיך עם ברירות המחדל. */
+
+const DEFAULT_SETTINGS = {
+  site_name: BRAND_NAME,
+  site_slogan: BRAND_SLOGAN,
+  whatsapp_number: "972522395321",
+  contact_email: "moshe42z@icloud.com",
+  promo_enabled: "true",
+  promo_price: "70",
+  promo_title: "שאלה אחת ממוקדת",
+  promo_text: "יש שאלה שמעסיקה אתכם? שלחו למשה שאלה אחת ממוקדת בוואטסאפ וקבלו תשובה אישית ומכוונת מקלפי הטארוט.",
+  promo_whatsapp_message: "משה אני רוצה שאלה אחת ממוקדת בטארוט",
+  promo_delay_seconds: "25",
+  announcement_enabled: "false",
+  announcement_text: "",
+};
+state.settings = { ...DEFAULT_SETTINGS };
+state.settingsAvailable = null;
+state.settingsLoaded = false;
+state.adminTab = "overview";
+state.adminData = null;
+
+function parseSettingValue(value) {
+  if (value && typeof value === "object") {
+    if ("value" in value) return parseSettingValue(value.value);
+    return JSON.stringify(value);
+  }
+  if (typeof value === "boolean" || typeof value === "number") return String(value);
+  const text = String(value ?? "");
+  if (text.length > 1 && text.startsWith('"') && text.endsWith('"')) {
+    try { return String(JSON.parse(text)); } catch { return text; }
+  }
+  return text;
+}
+const setting = (key) => state.settings?.[key] ?? DEFAULT_SETTINGS[key] ?? "";
+const settingBool = (key) => ["true", "1", "yes", "כן"].includes(String(setting(key)).trim().toLowerCase());
+const settingNum = (key, fallback) => {
+  const n = Number(setting(key));
+  return Number.isFinite(n) ? n : fallback;
+};
+const siteName = () => String(setting("site_name") || BRAND_NAME).trim() || BRAND_NAME;
+const siteSlogan = () => String(setting("site_slogan") || BRAND_SLOGAN).trim() || BRAND_SLOGAN;
+
+function normalizeWhatsapp(raw) {
+  let digits = String(raw || "").replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("0")) digits = "972" + digits.slice(1);
+  else if (digits.startsWith("5") && digits.length === 9) digits = "972" + digits;
+  return digits.length >= 11 && digits.length <= 15 ? digits : DEFAULT_SETTINGS.whatsapp_number;
+}
+const whatsappNumber = () => normalizeWhatsapp(setting("whatsapp_number"));
+const whatsappDisplay = () => {
+  const n = whatsappNumber();
+  return n.startsWith("972") ? "0" + n.slice(3) : n;
+};
+const waLink = (message) => "https://wa.me/" + whatsappNumber() +
+  (message ? "?text=" + encodeURIComponent(message) : "");
+
+function applySiteSettings() {
+  const nameEl = document.getElementById("forum-name");
+  const tagEl = document.getElementById("forum-tagline");
+  if (nameEl) nameEl.textContent = siteName();
+  if (tagEl) tagEl.textContent = siteSlogan();
+  const float = document.querySelector(".whatsapp-float");
+  if (float) float.href = waLink();
+  const footerName = document.querySelector(".site-footer p strong");
+  if (footerName) footerName.textContent = siteName();
+  let banner = document.getElementById("announcement-banner");
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "announcement-banner";
+    banner.className = "announcement-banner wrap";
+    banner.hidden = true;
+    const header = document.querySelector(".site-header");
+    if (header) header.after(banner);
+    else document.body.prepend(banner);
+  }
+  const text = String(setting("announcement_text") || "").trim();
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem("announcementDismissed") === text; } catch {}
+  if (settingBool("announcement_enabled") && text && !dismissed) {
+    banner.innerHTML = `<span>${esc(text)}</span>
+      <button type="button" class="announcement-close" aria-label="סגירת ההודעה">×</button>`;
+    banner.hidden = false;
+    banner.querySelector(".announcement-close").addEventListener("click", () => {
+      banner.hidden = true;
+      try { sessionStorage.setItem("announcementDismissed", text); } catch {}
+    });
+  } else {
+    banner.hidden = true;
+    banner.innerHTML = "";
+  }
+}
+
+async function loadSiteSettings(force = false) {
+  if (!sb) { state.settingsAvailable = false; applySiteSettings(); return state.settings; }
+  if (state.settingsLoaded && !force) return state.settings;
+  try {
+    const { data, error } = await sb.from("site_settings").select("key,value");
+    if (error) {
+      state.settingsAvailable = false;
+    } else {
+      state.settingsAvailable = true;
+      (data || []).forEach((row) => {
+        if (row.key in DEFAULT_SETTINGS) state.settings[row.key] = parseSettingValue(row.value);
+      });
+    }
+  } catch {
+    state.settingsAvailable = false;
+  }
+  state.settingsLoaded = true;
+  applySiteSettings();
+  return state.settings;
+}
+
+async function saveSiteSettings(entries) {
+  if (!sb) throw new Error("אין חיבור למסד הנתונים");
+  const rows = Object.entries(entries).map(([key, value]) => ({
+    key,
+    value: String(value ?? ""),
+    updated_at: new Date().toISOString(),
+    updated_by: state.user?.id || null,
+  }));
+  const { error } = await sb.from("site_settings").upsert(rows, { onConflict: "key" });
+  if (error) throw error;
+  rows.forEach((row) => { state.settings[row.key] = row.value; });
+  state.settingsAvailable = true;
+  state.settingsLoaded = true;
+  applySiteSettings();
+}
+
+let lastPageViewKey = "";
+let lastPageViewAt = 0;
+function cleanTrackPath(raw) {
+  const text = String(raw || "#/").split("?")[0].slice(0, 200);
+  return text.startsWith("#") ? text : "#/" + text.replace(/^\/+/, "");
+}
+async function recordPageView(rawPath, referrerOverride) {
+  if (!sb) return;
+  const path = cleanTrackPath(rawPath);
+  const key = path + "|" + (referrerOverride || "");
+  const now = Date.now();
+  if (key === lastPageViewKey && now - lastPageViewAt < 1500) return;
+  lastPageViewKey = key;
+  lastPageViewAt = now;
+  let referrer = referrerOverride ? cleanTrackPath(referrerOverride) : "";
+  if (!referrer && document.referrer) {
+    try {
+      const u = new URL(document.referrer);
+      referrer = (u.origin + u.pathname).slice(0, 300);
+    } catch { referrer = ""; }
+  }
+  try {
+    await sb.from("page_views").insert({
+      path,
+      referrer: referrer || null,
+      user_agent: String(navigator.userAgent || "").slice(0, 300),
+    });
+  } catch { /* מעקב שקט, לא מפריע לגלישה אם הטבלה עדיין לא קיימת */ }
+}
+
+async function logActivity(action, entityType, entityId, details) {
+  if (!sb || !state.user) return false;
+  const base = { actor_id: state.user.id, action, entity_type: entityType || null };
+  const detailText = (typeof details === "string" ? details
+    : JSON.stringify(details || {})).slice(0, 1900);
+  const entityText = entityId == null ? null : String(entityId).slice(0, 100);
+  const attempts = [
+    { ...base, entity_id: entityText, details: detailText },
+    { ...base, entity_id: entityText, details: details || {} },
+  ];
+  for (const payload of attempts) {
+    try {
+      const { error } = await sb.from("activity_log").insert(payload);
+      if (!error) return true;
+    } catch { /* מנסים את הצורה הבאה */ }
+  }
+  return false;
+}
+
+function downloadFile(filename, content, type = "text/plain;charset=utf-8") {
+  const blob = content instanceof Blob ? content : new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const csvCell = (v) => '"' + String(v ?? "").replaceAll('"', '""') + '"';
+const toLocalInput = (iso) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+
 const FALLBACK_CATEGORIES = [
   { slug: "welcome",     name: "קבלת פנים והיכרות",        description: "ברוכים הבאים לקהילה, הציגו את עצמכם והכירו חברים חדשים", icon: "✿", sort_order: 1 },
   { slug: "beginners",   name: "טארוט למתחילים",           description: "צעדים ראשונים בעולם הטארוט, שאלות בסיס ותרגול מודרך", icon: "☾", sort_order: 2 },
@@ -145,10 +347,10 @@ function errText(error) {
 /* ---------- SEO דינמי ---------- */
 
 function setMeta({ title, description, hash = "#/", jsonLd = null }) {
-  const fullTitle = title || `${BRAND_NAME} | ${BRAND_SLOGAN}`;
+  const fullTitle = title || `${siteName()} | ${siteSlogan()}`;
   document.title = fullTitle;
   const desc = excerpt(description ||
-    `${BRAND_NAME}. ${BRAND_SLOGAN}. קהילת טארוט בעברית ללמידה, פריסות, פירושים ודיונים.`, 300);
+    `${siteName()}. ${siteSlogan()}. קהילת טארוט בעברית ללמידה, פריסות, פירושים ודיונים.`, 300);
   const set = (selector, attr, value) => {
     const el = document.querySelector(selector);
     if (el) el.setAttribute(attr, value);
@@ -209,6 +411,7 @@ function renderNav() {
     <a href="#/blog">בלוג מאמרים</a>
     <a href="#/numerology">מחשבון נומרולוגיה</a>
     <a href="#/horoscope">הורוסקופ</a>
+    <a href="#/love-return">החזרת אהבה</a>
     <a href="#/contact">יצירת קשר</a>
     <a href="#/new">דיון חדש</a>
     ${state.user ? `
@@ -604,8 +807,8 @@ async function viewHome(params) {
             <img class="shuffle-card shuffle-card-4" src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/RWS_Tarot_19_Sun.jpg/500px-RWS_Tarot_19_Sun.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-5" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/RWS_Tarot_21_World.jpg/500px-RWS_Tarot_21_World.jpg" alt="" aria-hidden="true" loading="lazy">
           </div>` : `<div class="hero-ornament" aria-hidden="true">✦ ☾ ✦</div>`}
-        <h1>${esc(BRAND_NAME)}</h1>
-        <p class="hero-slogan">${esc(BRAND_SLOGAN)}</p>
+        <h1>${esc(siteName())}</h1>
+        <p class="hero-slogan">${esc(siteSlogan())}</p>
         <p>קהילת טארוט ומיסטיקה בעברית ללמידה, שאלות ופירושים משותפים.
            הצפייה חופשית לכולם, ופרסום פתוח לחברים רשומים.</p>
         <div class="hero-actions">
@@ -1329,7 +1532,7 @@ function articleCard(a) {
       <h3><a href="#/blog/${esc(a.slug)}">${esc(a.title)}</a></h3>
       <p>${esc(a.excerpt || excerpt(a.body, 150))}</p>
       <div class="meta"><span>משה זוהר</span><span>${fmtDate(a.created_at)}</span>
-        ${a.is_published ? "" : `<span class="tag-admin">טיוטה</span>`}</div>
+        ${a.is_published ? (a.publish_at && new Date(a.publish_at) > new Date() ? `<span class="tag-admin">מתוזמן</span>` : "") : `<span class="tag-admin">טיוטה</span>`}</div>
       <div class="actions">
         <a class="btn btn-small" href="#/blog/${esc(a.slug)}">לקריאת המאמר</a>
         ${isAdmin() ? `<a class="btn btn-ghost btn-small" href="#/blog/edit/${esc(a.slug)}">עריכה</a>
@@ -1339,26 +1542,36 @@ function articleCard(a) {
   </article>`;
 }
 
+const isArticlePublic = (a) => !!a?.is_published &&
+  (!a.publish_at || new Date(a.publish_at).getTime() <= Date.now());
+
 async function fetchArticles(limit = 50) {
   if (!sb) return { data: [], error: null };
-  let query = sb.from("articles")
-    .select("id,slug,title,excerpt,cover_image,is_published,views_count,created_at,updated_at")
-    .order("created_at", { ascending: false }).limit(limit);
-  if (!isAdmin()) query = query.eq("is_published", true);
-  return query;
+  const extended = "id,slug,title,excerpt,cover_image,is_published,views_count,created_at,updated_at,publish_at,meta_title,meta_description";
+  const basic = "id,slug,title,excerpt,cover_image,is_published,views_count,created_at,updated_at";
+  const run = (cols) => {
+    let query = sb.from("articles").select(cols)
+      .order("created_at", { ascending: false }).limit(limit);
+    if (!isAdmin()) query = query.eq("is_published", true);
+    return query;
+  };
+  let res = await run(extended);
+  if (res.error) res = await run(basic);
+  if (!res.error && !isAdmin()) {
+    res = { ...res, data: (res.data || []).filter(isArticlePublic) };
+  }
+  return res;
 }
 
 async function loadHomeArticles() {
   const el = document.getElementById("home-articles");
   if (!el || !sb) return;
-  const { data, error } = await sb.from("articles")
-    .select("id,slug,title,excerpt,cover_image,is_published,created_at")
-    .eq("is_published", true)
-    .order("created_at", { ascending: false }).limit(3);
-  if (error || !data?.length) { el.innerHTML = ""; return; }
+  const { data, error } = await fetchArticles(12);
+  const publicData = (data || []).filter(isArticlePublic).slice(0, 3);
+  if (error || !publicData.length) { el.innerHTML = ""; return; }
   el.innerHTML = `
     <h2 class="section-title">📖 מאמרים אחרונים מהבלוג</h2>
-    <section class="blog-grid">${data.map(articleCard).join("")}</section>
+    <section class="blog-grid">${publicData.map(articleCard).join("")}</section>
     <p><a class="btn btn-ghost btn-small" href="#/blog">לכל המאמרים בבלוג</a></p>`;
 }
 
@@ -1392,8 +1605,10 @@ function bindArticleDelete(root, refresh) {
   root.querySelectorAll("[data-delete-article]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       if (!confirm("למחוק את המאמר? אי אפשר לשחזר אחרי המחיקה.")) return;
-      const { error } = await sb.from("articles").delete().eq("slug", btn.dataset.deleteArticle);
+      const slug = btn.dataset.deleteArticle;
+      const { error } = await sb.from("articles").delete().eq("slug", slug);
       if (error) { toast(errText(error), true); return; }
+      await logActivity("מחיקת מאמר", "article", slug, { slug });
       toast("המאמר נמחק");
       refresh();
     });
@@ -1415,7 +1630,7 @@ async function viewArticle(slug) {
   let query = sb.from("articles").select("*").eq("slug", slug);
   if (!isAdmin()) query = query.eq("is_published", true);
   const { data: a, error } = await query.single();
-  if (error || !a) {
+  if (error || !a || (!isAdmin() && !isArticlePublic(a))) {
     app.innerHTML = `<div class="empty">המאמר לא נמצא. <a href="#/blog">לכל המאמרים</a></div>`;
     return;
   }
@@ -1423,8 +1638,8 @@ async function viewArticle(slug) {
   const shareUrl = `${SITE_URL}blog/${a.slug}.html`;
   const shareText = encodeURIComponent(`${a.title} | בלוג המאמרים של משה זוהר ${shareUrl}`);
   setMeta({
-    title: `${a.title} | בלוג מאמרים | ${BRAND_NAME}`,
-    description: a.excerpt || excerpt(a.body, 200),
+    title: a.meta_title || `${a.title} | בלוג מאמרים | ${BRAND_NAME}`,
+    description: a.meta_description || a.excerpt || excerpt(a.body, 200),
     hash: `#/blog/${a.slug}`,
     jsonLd: { "@context": "https://schema.org", "@type": "Article",
       headline: a.title, description: a.excerpt || excerpt(a.body, 200),
@@ -1441,12 +1656,12 @@ async function viewArticle(slug) {
       <p class="hint card-credit">איור מקורי של פמלה קולמן סמית מחפיסת ריידר וייט, מקור ויקישיתוף</p>` : ""}
       <h1>${esc(a.title)}</h1>
       <div class="meta"><span>מאת משה זוהר</span><span>${fmtDate(a.created_at)}</span>
-        ${a.is_published ? "" : `<span class="tag-admin">טיוטה</span>`}</div>
+        ${a.is_published ? (a.publish_at && new Date(a.publish_at) > new Date() ? `<span class="tag-admin">מתוזמן לפרסום</span>` : "") : `<span class="tag-admin">טיוטה</span>`}</div>
       ${a.excerpt ? `<p class="article-lead">${esc(a.excerpt)}</p>` : ""}
       <div class="article-body">${renderArticleBody(a.body)}</div>
       <div class="article-cta">
         <p>רוצים הכוונה אישית? דברו איתי</p>
-        <a class="article-cta-btn" href="https://wa.me/972522395321" target="_blank" rel="noopener">ליצירת קשר עם משה בוואטסאפ</a>
+        <a class="article-cta-btn" href="${waLink()}" target="_blank" rel="noopener">ליצירת קשר עם משה בוואטסאפ</a>
       </div>
       <div class="actions">
         <a class="btn btn-small" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a>
@@ -1459,12 +1674,10 @@ async function viewArticle(slug) {
     <h2 class="section-title">מאמרים נוספים</h2>
     <section id="more-articles" class="blog-grid"><div class="loading">טוען…</div></section>`;
   bindArticleDelete(app, () => go("#/blog"));
-  const { data: more } = await sb.from("articles")
-    .select("id,slug,title,excerpt,cover_image,is_published,created_at")
-    .eq("is_published", true).neq("slug", slug)
-    .order("created_at", { ascending: false }).limit(3);
+  const { data: moreData } = await fetchArticles(12);
+  const more = (moreData || []).filter((x) => isArticlePublic(x) && x.slug !== slug).slice(0, 3);
   const moreEl = document.getElementById("more-articles");
-  if (moreEl) moreEl.innerHTML = more?.length ? more.map(articleCard).join("")
+  if (moreEl) moreEl.innerHTML = more.length ? more.map(articleCard).join("")
     : `<div class="empty">עדיין אין מאמרים נוספים.</div>`;
 }
 
@@ -1503,45 +1716,120 @@ async function viewArticleForm(editSlug) {
         <label>תוכן המאמר
           <textarea name="body" required minlength="50" rows="18"
             placeholder="כתבו כאן את המאמר. שורה ריקה מפרידה בין פסקאות, ושורה שמתחילה בסולמית כפולה היא כותרת משנה.">${esc(existing?.body || "")}</textarea></label>
+        <label>כותרת למנועי חיפוש
+          <input type="text" name="meta_title" maxlength="200"
+            value="${esc(existing?.meta_title || "")}" placeholder="אם ריק תשמש כותרת המאמר"></label>
+        <label>תיאור למנועי חיפוש
+          <textarea name="meta_description" rows="2" maxlength="320"
+            placeholder="משפט או שניים שיופיעו בתוצאות החיפוש">${esc(existing?.meta_description || "")}</textarea></label>
+        <label>מועד פרסום מתוזמן
+          <input type="datetime-local" name="publish_at" value="${esc(toLocalInput(existing?.publish_at))}"></label>
+        <p class="hint">אם נבחר מועד עתידי והמאמר מסומן כמפורסם, הוא יופיע לכולם רק מהמועד הזה. שדה ריק פירושו פרסום מיידי.</p>
         <label class="check-label">
           <input type="checkbox" name="is_published" ${existing?.is_published !== false ? "checked" : ""}>
           המאמר מפורסם וגלוי לכולם</label>
         <div class="form-actions">
           <button class="btn" type="submit">${existing ? "שמירת המאמר" : "פרסום המאמר"}</button>
+          <button class="btn btn-ghost" type="button" id="article-preview-btn">תצוגה מקדימה</button>
+          ${existing ? `<button class="btn btn-ghost" type="button" id="article-revisions-btn">היסטוריית גרסאות</button>` : ""}
           <a class="btn btn-ghost" href="#/blog">ביטול</a>
         </div>
       </form>
+      <div id="article-preview" aria-live="polite"></div>
+      <div id="article-revisions" aria-live="polite"></div>
     </section>`;
-  document.getElementById("article-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const payload = {
+
+  const form = document.getElementById("article-form");
+  const readPayload = () => {
+    const fd = new FormData(form);
+    const publishRaw = String(fd.get("publish_at") || "").trim();
+    return {
       title: String(fd.get("title") || "").trim(),
       slug: String(fd.get("slug") || "").trim().toLowerCase(),
       excerpt: String(fd.get("excerpt") || "").trim() || null,
       cover_image: String(fd.get("cover_image") || "").trim() || null,
       body: String(fd.get("body") || "").trim(),
+      meta_title: String(fd.get("meta_title") || "").trim() || null,
+      meta_description: String(fd.get("meta_description") || "").trim() || null,
+      publish_at: publishRaw ? new Date(publishRaw).toISOString() : null,
       is_published: fd.get("is_published") === "on",
       author_id: state.user.id,
     };
+  };
+
+  document.getElementById("article-preview-btn").addEventListener("click", () => {
+    const p = readPayload();
+    const preview = document.getElementById("article-preview");
+    preview.innerHTML = `
+      <h2 class="section-title">תצוגה מקדימה לפני שמירה</h2>
+      <article class="thread-head article-full">
+        ${p.cover_image ? `<img class="article-cover" src="${esc(p.cover_image)}" alt="תמונת כיסוי למאמר ${esc(p.title)}">` : ""}
+        <h1>${esc(p.title || "ללא כותרת")}</h1>
+        <div class="meta"><span>מאת משה זוהר</span>
+          <span>${p.is_published ? (p.publish_at && new Date(p.publish_at) > new Date() ? "מתוזמן לפרסום" : "מפורסם") : "טיוטה"}</span></div>
+        ${p.excerpt ? `<p class="article-lead">${esc(p.excerpt)}</p>` : ""}
+        <div class="article-body">${renderArticleBody(p.body)}</div>
+        <p class="hint">כותרת חיפוש: ${esc(p.meta_title || p.title || "ללא")}<br>
+        תיאור חיפוש: ${esc(p.meta_description || p.excerpt || "ללא")}</p>
+      </article>`;
+    preview.scrollIntoView({ behavior: "smooth", block: "start" });
+    toast("התצוגה המקדימה מוכנה");
+  });
+
+  const revisionsBtn = document.getElementById("article-revisions-btn");
+  if (revisionsBtn && existing) {
+    revisionsBtn.addEventListener("click", async () => {
+      const box = document.getElementById("article-revisions");
+      box.innerHTML = `<div class="loading">טוען גרסאות קודמות…</div>`;
+      box.innerHTML = await articleRevisionsHtml(existing);
+      bindRevisionRestore(box, () => viewArticleForm(existing.slug));
+    });
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = readPayload();
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(payload.slug) || payload.slug === "new" || payload.slug === "edit") {
       toast("כתובת המאמר חייבת להיות באותיות אנגליות קטנות, מספרים ומקפים", true);
       return;
     }
-    const btn = e.target.querySelector("button[type=submit]");
+    const btn = form.querySelector("button[type=submit]");
     btn.disabled = true;
-    const { error } = existing
-      ? await sb.from("articles").update(payload).eq("id", existing.id)
-      : await sb.from("articles").insert(payload);
+    let revisionNote = "";
+    if (existing) {
+      const saved = await saveArticleRevision(existing);
+      if (!saved) revisionNote = " הגרסה הקודמת לא נשמרה בהיסטוריה, ייתכן שיש להריץ את upgrade4.sql.";
+    }
+    const runSave = (data) => existing
+      ? sb.from("articles").update(data).eq("id", existing.id).select("id").single()
+      : sb.from("articles").insert(data).select("id").single();
+    let { data: savedArticle, error } = await runSave(payload);
+    let strippedNote = "";
+    if (error && /publish_at|meta_title|meta_description|column|schema cache/i.test(error.message || "")) {
+      const { publish_at, meta_title, meta_description, ...basic } = payload;
+      const retry = await runSave(basic);
+      if (!retry.error) {
+        error = null;
+        savedArticle = retry.data;
+        strippedNote = " התזמון ושדות החיפוש יישמרו אחרי הרצת upgrade4.sql.";
+      } else {
+        error = retry.error;
+      }
+    }
     btn.disabled = false;
     if (error) {
       toast(error.code === "23505" ? "כבר קיים מאמר עם כתובת כזו, בחרו כתובת אחרת" : errText(error), true);
       return;
     }
-    toast(existing ? "המאמר עודכן" : "המאמר פורסם בבלוג");
+    await logActivity(existing ? "עריכת מאמר" : "יצירת מאמר", "article",
+      savedArticle?.id || existing?.id || payload.slug,
+      { slug: payload.slug, title: payload.title });
+    toast((existing ? "המאמר עודכן" : "המאמר פורסם בבלוג") + strippedNote + revisionNote,
+      Boolean(strippedNote || revisionNote));
     go(`#/blog/${payload.slug}`);
   });
 }
+
 
 /* ---------- מחשבון נומרולוגיה ---------- */
 
@@ -1705,7 +1993,7 @@ function viewNumerology() {
         <section class="num-summary">
           <h3>סיכום המפה</h3>
           <p>נתיב החיים ${lifePath} (${esc(NUM_MEANINGS[lifePath].name)}) מספר על הדרך והשיעורים שלכם. מספר הגורל ${destiny.reduced} (${esc(NUM_MEANINGS[destiny.reduced].name)}) מספר על הכישרונות והביטוי שלכם בעולם${soul.reduced ? `, ומספר הנשמה ${soul.reduced} (${esc(NUM_MEANINGS[soul.reduced].name)}) מספר על מה שהלב מבקש מבפנים` : ""}. כששלושתם עובדים יחד, הדרך החיצונית והרצון הפנימי נפגשים, ומשם מגיעה תחושת המשמעות. זו מפה כללית להכוונה ולהתבוננות, לא תחזית מוחלטת.</p>
-          <a class="btn num-wa" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">למפה אישית מעמיקה עם משה בוואטסאפ</a>
+          <a class="btn num-wa" href="${waLink()}?text=${waText}" target="_blank" rel="noopener">למפה אישית מעמיקה עם משה בוואטסאפ</a>
           <button class="btn btn-ghost" type="button" id="num-reset">חישוב מחדש</button>
         </section>
       </section>`;
@@ -1966,7 +2254,7 @@ function viewHoroscope() {
           <article class="horo-tile"><h3>טיפ מעשי</h3><p>${esc(t.tip)}</p></article>
         </div>
         <p class="horo-lucky">מספר מזל: <strong>${t.luckyNumber}</strong> · צבע מזל: <strong>${esc(t.luckyColor)}</strong></p>
-        <a class="btn num-wa" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">למפה אישית מעמיקה עם משה בוואטסאפ</a>
+        <a class="btn num-wa" href="${waLink()}?text=${waText}" target="_blank" rel="noopener">למפה אישית מעמיקה עם משה בוואטסאפ</a>
       </section>`;
   }
 
@@ -1989,6 +2277,92 @@ function viewHoroscope() {
   });
 
   render();
+}
+
+/* ---------- החזרת אהבה ---------- */
+
+function viewLoveReturn() {
+  setMeta({
+    title: "החזרת אהבה | מאגיה לבנה, מאגיה שחורה וסגולות מהקבלה המעשית לקירוב לבבות | משה זוהר",
+    description: "החזרת אהבה בדרך האור: מה זה החזרת אהבה, איך זה עובד, מהי מאגיה שחורה ומהי מאגיה לבנה, וסגולות מהקבלה המעשית לקירוב לבבות, בלי כפייה ובלי הבטחות, עם כבוד לרצון חופשי.",
+    hash: "#/love-return",
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: "החזרת אהבה",
+        description: "החזרת אהבה בדרך האור: מה זה החזרת אהבה, איך זה עובד, מהי מאגיה שחורה ומהי מאגיה לבנה, וסגולות מהקבלה המעשית לקירוב לבבות, בלי כפייה ובלי הבטחות, עם כבוד לרצון חופשי.",
+        image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_06_Lovers.jpg/500px-RWS_Tarot_06_Lovers.jpg",
+        inLanguage: "he",
+        author: { "@type": "Person", name: "משה זוהר" },
+        publisher: { "@type": "Person", name: "משה זוהר" },
+        mainEntityOfPage: "https://moshe-zohar-tarot.github.io/tarot-forum/love-return.html",
+      },
+      {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "מה זה החזרת אהבה?", "acceptedAnswer": {"@type": "Answer", "text": "החזרת אהבה היא שם כולל למאמצים רוחניים, רגשיים ומעשיים לקרב מחדש בין שני אנשים שהקשר ביניהם התרחק או נקטע, בדרך של ריפוי הלב, תפילה ופתיחת הדרך, תמיד מתוך כבוד לרצון החופשי של שני הצדדים."}}, {"@type": "Question", "name": "מה ההבדל בין מאגיה שחורה למאגיה לבנה?", "acceptedAnswer": {"@type": "Answer", "text": "מאגיה שחורה מנסה להשפיע על אדם אחר בכוח ובלי הסכמתו, והיא מסוכנת ופוגעת בכולם. מאגיה לבנה מכוונת לריפוי, לברכה ולפתיחת דרכים, בלי לכפות תוצאה ובלי לפגוע בחופש הבחירה של אף אדם."}}, {"@type": "Question", "name": "האם אפשר להבטיח שאהוב או אהובה יחזרו?", "acceptedAnswer": {"@type": "Answer", "text": "לא. איש אינו יכול להבטיח תוצאה כזאת, ומי שמבטיח זאת אינו מדבר אמת. אפשר ללוות, להבין את הדינמיקה בין הלבבות ולבנות דרך נקייה של ריפוי ותפילה, והתוצאה נשארת בידי שמיים ובידי הבחירה החופשית של שני הצדדים."}}, {"@type": "Question", "name": "מהן סגולות מהקבלה המעשית לקירוב לבבות?", "acceptedAnswer": {"@type": "Answer", "text": "בין הסגולות בדרך האור נמנים תפילה ותהילים, צדקה, הדלקת נר בכוונה, שמירת שבת ומצוות כמקור אור, תיקון המידות, סליחה ושחרור, והזכרת שם האדם בתפילה לברכה ולשלום, בלי נוסחאות כפייה ובלי הבטחות."}}]},
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "פורום הטארוט והמיסטיקה", item: "https://moshe-zohar-tarot.github.io/tarot-forum/" },
+          { "@type": "ListItem", position: 2, name: "החזרת אהבה", item: "https://moshe-zohar-tarot.github.io/tarot-forum/love-return.html" },
+        ],
+      },
+    ],
+  });
+  app.innerHTML = `
+    <article class="love-page">
+      <figure class="love-hero">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_06_Lovers.jpg/500px-RWS_Tarot_06_Lovers.jpg" alt="קלף האוהבים המקורי מחפיסת ריידר וייט, גבר ואישה תחת מלאך מברך ושמש גדולה בשמיים" loading="eager">
+        <figcaption>תמונה: קלף האוהבים המקורי מחפיסת ריידר וייט, ויקימדיה קומונס</figcaption>
+      </figure>
+      <h1 class="love-title">החזרת אהבה</h1>
+      <div class="love-body">
+      <p>יש רגעים שבהם הלב מסרב להאמין שהסיפור נגמר. הטלפון שקט, הדלת סגורה, ובכל זאת משהו עמוק בפנים ממשיך ללחוש את אותו שם בלילה, כשכל העולם ישן. דווקא שם, במקום שבו הגעגוע פוגש את המסתורין, נולד המושג העתיק והטעון החזרת אהבה. במשך דורות פנו אנשים חכמים וגם אנשים שבורים אל תפילה, אל קבלה, אל סמלים ואל כוחות נסתרים, מתוך תקווה לפתוח שוב שער שנראה נעול.</p>
+      <p>אבל לפני שצוללים אל העומק, חשוב לומר את האמת בקול ברור וצלול. החזרת אהבה אמיתית אינה טריק, אינה קסם של רגע ואינה דרך לעקוף את בחירתו של אדם אחר. היא מסע רגשי ורוחני שבו בודקים מה באמת קרה, מה עדיין חי בין שני הלבבות, מה חוסם את הדרך, והאם יש בכלל דרך נקייה ובטוחה לפתוח אותה מחדש. לפעמים התשובה מרגשת ומלאת אור. לפעמים היא כואבת ומלמדת לשחרר. בשני המקרים הלב יוצא חזק וצלול יותר.</p>
+      <h2>מה זה החזרת אהבה בעצם</h2>
+      <p>החזרת אהבה היא שם כולל למאמצים רוחניים, רגשיים ומעשיים שנועדו לקרב מחדש בין שני אנשים שהקשר ביניהם התרחק, התקרר או נקטע. יש מי שמחפש לחדש קשר עם אהוב או אהובה מן העבר, יש מי שמבקש להציל זוגיות שעומדת על סף פרידה, ויש מי שמרגיש שיש ביניהם חוט נסתר שעדיין לא נקרע, גם אם המילים האחרונות היו קשות. מתחת לכל הסיפורים האלה מסתתרת אותה שאלה אנושית עמוקה: האם האהבה הזאת סיימה את תפקידה, או שעדיין יש לה פרק נוסף שמחכה להיכתב.</p>
+      <p>בתפיסה המיסטית, קשר בין שני אנשים אינו רק הודעות, מפגשים וזיכרונות. הוא גם שדה של רגשות, כוונות, פחדים ותקוות, מעין נהר אנרגטי שזורם בין שני לבבות. כשיש כעס, עלבון, קנאה או שתיקה ארוכה, הנהר הזה מתמלא בסלעים והזרימה נעצרת. עבודת החזרת אהבה בדרך האור מנסה לפנות את הסלעים האלה בעדינות, לרפא את המקומות הפצועים, להחזיר כבוד וכנות, ולבדוק אם המים יכולים לזרום שוב מעצמם. היא מנקה את הדרך כדי שהטבע האמיתי של הקשר יתגלה.</p>
+      <h2>איך זה עובד כשעושים את זה בדרך הנכונה</h2>
+      <p>הכול מתחיל בהתבוננות אמיצה. לפני כל תפילה ולפני כל סגולה, צריך להבין את שורש הריחוק. האם הייתה בגידה, האם הייתה שחיקה, האם פחד מקרבה דחף אחד הצדדים לברוח, או שמא מדובר במעגל ישן שחוזר על עצמו שוב ושוב. קלפי הטארוט, הנומרולוגיה והשיחה הכנה יכולים להאיר את המקומות האפלים האלה ולחשוף מה הלב באמת מבקש. לא פעם מתברר שהגעגוע אינו רק לאדם עצמו, אלא לתחושת הביטחון, לחום או לחלום שהאדם הזה ייצג. ההבנה הזאת לבדה משנה את כל התמונה ומחזירה את הכוח לידיים שלכם.</p>
+      <p>אחרי ההבנה מגיעה העבודה הפנימית. סליחה על מה שהיה, שחרור של טינה ישנה, תיקון של התנהגות שפגעה, ובעיקר חזרה אל הערך העצמי. אדם שמרגיש שלם ובטוח מקרין אור אחר לגמרי מאדם שרודף, מתחנן או מנסה לשלוט. דווקא השקט הפנימי הזה, יחד עם תפילה נקייה וכוונה טהורה, יכול לפתוח דלתות ששום לחץ לא יצליח לפתוח. ואם בצד השני עדיין יש רגש ורצון חופשי להתקרב, החיבור יכול להתחדש ממקום בוגר, רגוע ובריא יותר. ואם לא, העבודה הזאת מכינה את הלב לאהבה הבאה, שתגיע בלי צללים מן העבר.</p>
+      <h2>מהי מאגיה שחורה ולמה היא מסוכנת</h2>
+      <p>מאגיה שחורה היא השם שניתן לאורך הדורות לניסיונות להשפיע על אדם אחר בכוח, בלי הסכמתו ובלי כבוד לרצונו החופשי. בעולם האהבה היא לובשת פנים מפתות ומסוכנות: הבטחות לכפות על מישהו לחזור, לגרום לו לחשוב רק עליכם, לעזוב קשר אחר או לאבד את שיקול דעתו. מאחורי ההבטחות הנוצצות האלה מסתתרת תפיסה אפלה שרואה באדם חפץ שאפשר להזיז ממקום למקום, ולא נשמה חופשית עם בחירה, רגשות וגבולות. כאן, בדף הזה, לא תמצאו הוראות כאלה, כי הדרך הזאת אינה דרכנו.</p>
+      <p>הסכנה בדרך החושך כפולה. ראשית, היא פוגעת באדם המבקש עצמו, כי מי שמנסה לשלוט באהבה נכנס למעגל של פחד, תלות ואובססיה, ומאבד את השקט ואת הכבוד העצמי שלו. שנית, גם אם נדמה לרגע שמשהו זז, קשר שנבנה על כפייה אינו אהבה אלא כלוב, והוא מתפרק בכאב גדול עוד יותר. המסורת היהודית והקבלה מזהירות שוב ושוב מפני כוחות של חושך ומפני שימוש לרעה בשמות ובסודות. מי שמבטיח לכם תוצאה מובטחת, מי שמבקש סכומים גדולים תוך הפחדה, ומי שמדבר על שליטה באדם אחר, כדאי להתרחק ממנו מיד. אהבה אמיתית אינה נולדת מפחד.</p>
+      <h2>מהי מאגיה לבנה ומה ההבדל בין אור לחושך</h2>
+      <p>מאגיה לבנה, כפי שהיא מובנת במסורות רבות, היא עבודה רוחנית שמכוונת לריפוי, להגנה, לברכה ולפתיחת דרכים, תמיד מתוך כבוד לחופש הבחירה של כל אדם. היא אינה מנסה לכפות תוצאה אחת מסוימת, אלא מבקשת שהטוב והנכון ביותר יתגלה. במקום לשאול איך לגרום לו או לה לחזור בכל מחיר, היא שואלת מה צריך להתרפא בי, מה עלי לשחרר, ואיך אוכל לפתוח את לבי לאהבה בריאה, עם האדם הזה אם זה נכון, או עם אדם אחר אם זהו רצון שמיים. זו תפילה של אמון, לא של שליטה.</p>
+      <p>ההבדל בין דרך האור לדרך החושך פשוט ועמוק כמו ההבדל בין נר שמאיר חדר לבין יד שסוגרת עליו. דרך האור מגדילה חופש, כבוד, רוגע ואמת. דרך החושך מגדילה פחד, סודיות, תלות ולחץ. דרך האור אומרת: אם יש אהבה אמיתית, היא תמצא את דרכה כשהדרך תהיה נקייה. דרך החושך אומרת: נעשה הכול כדי שהתוצאה תהיה בדיוק כפי שאני רוצה, ויהי מה. מי שבוחר באור אינו מוותר על החלום, הוא פשוט מסרב לשלם עליו במחיר הנשמה שלו. ודווקא היא פותחת שערים ששום כוח אחר אינו יכול לפתוח.</p>
+      <h2>רצון חופשי הוא הגבול שאסור לחצות</h2>
+      <p>בלב כל הדברים עומד עיקרון אחד שאין עליו פשרה: לכל אדם יש רצון חופשי. אי אפשר ואסור לנסות לבטל אותו, לעקוף אותו או לשבור אותו. גם האהבה הגדולה ביותר בעולם אינה מצדיקה כפייה, מעקב, איומים או מניפולציה רגשית. אם אדם אמר לא, אם הוא ביקש מרחק, אם הוא נמצא בקשר אחר, הכבוד אליו הוא חלק בלתי נפרד מהאהבה עצמה. לפעמים הדבר הרוחני ביותר שאפשר לעשות הוא לברך את האדם מרחוק, לשחרר אותו באהבה, ולסמוך שמה ששייך לכם באמת יגיע אליכם בלי מלחמה ובלי כאב מיותר.</p>
+      <p>ולכן גם כאן לא תמצאו הבטחות תוצאה. איש אינו יכול להבטיח שמישהו יחזור, יתקשר או יתאהב מחדש, ומי שמבטיח זאת אינו מדבר אמת. מה שכן אפשר לעשות הוא ללוות אתכם בכנות, לבדוק יחד מה הקלפים והמספרים מספרים, להבין את הדינמיקה בין הלבבות, ולבנות דרך נקייה של ריפוי, תפילה וצעדים מעשיים נכונים. התוצאה תמיד נשארת בידי שמיים ובידי הבחירה החופשית של שני הצדדים. האמונה הזאת אינה חולשה, היא הכוח הגדול ביותר של מי שמחפש אהבה אמיתית ולא רק ניצחון רגעי.</p>
+      <h2>כשהלב מבקש תשובה</h2>
+      <p>אם אתם קוראים את המילים האלה עכשיו, כנראה שהלב שלכם עדיין לא ויתר. אולי אתם מתעוררים באמצע הלילה עם שמו או שמה על השפתיים, אולי אתם בודקים שוב ושוב אם הגיעה הודעה, ואולי אתם פשוט מרגישים שיש כאן סיפור שלא נסגר עד הסוף. התחושה הזאת ראויה לכבוד ולהקשבה, לא לזלזול ולא לפתרונות קסם מפוקפקים. קחו נשימה עמוקה. האהבה שלכם אינה טעות, והכאב שלכם אינו חולשה. הם סימן ללב חי, אמיץ ומלא אור, שמבקש להבין, להתרפא ולמצוא את דרכו הנכונה, בין אם חזרה אל אותו אדם ובין אם קדימה אל פרק חדש ומבורך.</p>
+      </div>
+      <h2 class="love-title love-title-second">סגולות מהקבלה המעשית לקירוב לבבות</h2>
+      <div class="love-body">
+      <p>הקבלה המעשית היא הענף העתיק והמסתורי של חכמת הקבלה שעוסק ביישום מעשי של תפילה, שמות קדושים, כוונה ומעשים טובים כדי למשוך שפע, רפואה וברכה אל החיים. לאורך הדורות נשמרו בה סגולות לקירוב לבבות, והן מעולם לא היו נוסחאות של כפייה, אלא דרכים של אור: לפתוח את הלב, לנקות את הדרך, ולהזמין את השכינה לשרות במקום שבו יש אהבה, כבוד ושלום. הסגולות שלפניכם מובאות ברוח הזאת בלבד, בלי הבטחות ובלי קיצורי דרך אפלים, מתוך אמונה שמעשה טוב אחד שווה יותר מאלף מילים של לחץ.</p>
+      <h3>תפילה ותהילים מתוך הלב</h3>
+      <p>אין כוח גדול מתפילה שנאמרת בדמעות ובכוונה נקייה. קריאת תהילים, במיוחד פרקי אהבה, שלום וביטחון, מרגיעה את הנפש ומחברת את הלב אל מקור האור. כשמתפללים על קירוב לבבות, לא מבקשים לשלוט באדם אחר, אלא מבקשים ריפוי, בהירות ושלום לשני הצדדים, ושהטוב ביותר יתגלה בדרכו. תפילה כזאת משנה קודם כול את המתפלל עצמו, ומשם מתחיל כל שינוי אמיתי.</p>
+      <h3>צדקה שפותחת שערים</h3>
+      <p>במסורת נאמר שהצדקה מצילה ומקרבת את הגאולה, ויש מי שנוהג לתת צדקה בכוונה של קירוב לבבות ושלום בית. נתינה שקטה, בלי פרסום ובלי תנאים, מזככת את הלב ומזכירה שהאהבה האמיתית מתחילה בנתינה ולא בדרישה. מי שנותן לאחרים מרחיב את הכלי שלו לקבל אהבה בחזרה, בדרך נקייה ומבורכת.</p>
+      <h3>הדלקת נר וכוונת האור</h3>
+      <p>הנר הוא סמל עתיק של נשמה ושל אור שדוחה חושך בלי מלחמה. הדלקת נר בערב שבת או לעילוי נשמת צדיק, מתוך כוונה שקטה לשלום ולאהבה, יוצרת רגע של קדושה שבו הלב מתרכך והמחשבות מתבהרות. האור הקטן של הנר מזכיר שגם חושך גדול נסוג מפני נקודת אור אחת אמיתית, ושאהבה מתחילה תמיד מבפנים.</p>
+      <h3>שבת ומצוות כמקור אור</h3>
+      <p>שמירת שבת ומצוות מתוארות בקבלה כמקור של אור עליון שיורד אל האדם ואל ביתו. שולחן שבת רגוע, ברכות בכוונה, כבוד הדדי ומילים טובות בונים אווירה שבה לבבות מתקרבים מעצמם. מי שמכניס אור אל חייו מגלה שגם מערכות היחסים שלו משתנות, כי קשה להישאר בכעס במקום שבו שורה קדושה ושמחה פשוטה.</p>
+      <h3>תיקון המידות וסליחה ושחרור</h3>
+      <p>בקבלה מדברים על תיקון המידות כעל עבודת החיים של האדם: לרכך את הכעס, לרפא את הקנאה, וללמוד ענווה והקשבה. סליחה אמיתית, גם בלי שהצד השני ביקש אותה, משחררת את הלב מכבלי העבר ומפנה מקום לאהבה חדשה או מחודשת. מי שמשחרר טינה אינו מפסיד, הוא מרוויח את החופש שלו בחזרה, וזהו תנאי ראשון לכל קירוב אמיתי.</p>
+      <h3>כוונה ושם האדם בתפילה</h3>
+      <p>יש הנוהגים להזכיר בתפילה את שם האדם ושם אמו, כמקובל בתפילות לרפואה ולישועה, ולבקש עליו טוב, שלום ובהירות. הכוונה כאן היא ברכה ולא שליטה: מבקשים שהלבבות יתקרבו אם זהו רצון שמיים וטוב לשני הצדדים, ושהדרך תיפתח בלי כאב ובלי כפייה. תפילה כזאת, הנאמרת באהבה ובאמון, היא לב לבה של הקבלה המעשית בדרך האור.</p>
+      <p>כל הסגולות האלה אינן הבטחה ואינן תחליף לשיחה כנה, לכבוד הדדי או לייעוץ מקצועי כשצריך. הן הזמנה ללכת בדרך של אור, צעד אחר צעד, ולהאמין שהלב שמתרפא ומתנקה מושך אליו את האהבה הנכונה בזמן הנכון. אם אתם מרגישים שהגיע הזמן להבין מה באמת קורה בין הלבבות שלכם, משה זוהר כאן בשבילכם, לייעוץ אישי, רגיש וישר, בלי הבטחות שווא ועם הרבה כבוד ללב שלכם.</p>
+      </div>
+      <div class="love-cta">
+        <p>רוצים להבין מה באמת קורה בין הלבבות שלכם?</p>
+        <a class="love-wa-btn" href="https://wa.me/972522395321?text=%D7%A9%D7%9C%D7%95%D7%9D%20%D7%9E%D7%A9%D7%94%2C%20%D7%90%D7%A0%D7%99%20%D7%A8%D7%95%D7%A6%D7%94%20%D7%99%D7%99%D7%A2%D7%95%D7%A5%20%D7%90%D7%99%D7%A9%D7%99%20%D7%91%D7%A0%D7%95%D7%A9%D7%90%20%D7%94%D7%97%D7%96%D7%A8%D7%AA%20%D7%90%D7%94%D7%91%D7%94" target="_blank" rel="noopener">ייעוץ אישי עם משה בוואטסאפ</a>
+        <p class="love-links">
+          <a href="#/category/love">לדיון בפורום על אהבה ומערכות יחסים</a>
+          <a href="#/blog">לבלוג המאמרים של משה זוהר</a>
+        </p>
+      </div>
+    </article>`;
 }
 
 function viewContact() {
@@ -2020,7 +2394,7 @@ function viewContact() {
         <div id="contact-status" aria-live="polite"></div>
       </form>
       <p class="contact-alt">אפשר גם לפנות בוואטסאפ:
-        <a href="https://wa.me/972522395321" target="_blank" rel="noopener">0522395321</a></p>
+        <a href="${waLink()}" target="_blank" rel="noopener">${esc(whatsappDisplay())}</a></p>
     </section>`;
 
   document.getElementById("contact-form").addEventListener("submit", async (e) => {
@@ -2055,8 +2429,18 @@ function viewContact() {
     btn.disabled = true;
     btn.textContent = "שולח את הפנייה";
     status.innerHTML = "";
+    const leadPromise = (async () => {
+      if (!sb) return false;
+      try {
+        const { error } = await sb.from("contact_leads")
+          .insert({ full_name: fullName, phone, message });
+        return !error;
+      } catch { return false; }
+    })();
     try {
-      const response = await fetch("https://formsubmit.co/ajax/moshe42z@icloud.com", {
+      const contactEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(setting("contact_email") || "").trim())
+        ? String(setting("contact_email")).trim() : DEFAULT_SETTINGS.contact_email;
+      const response = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(contactEmail), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -2075,12 +2459,20 @@ function viewContact() {
       const succeeded = response.ok && result &&
         (result.success === true || String(result.success).toLowerCase() === "true");
       if (!succeeded) throw new Error("contact submit failed");
+      await leadPromise;
       form.reset();
       status.innerHTML = `<div class="notice contact-success">הפנייה נשלחה בהצלחה. תודה, משה זוהר יחזור אליך בהקדם.</div>`;
       toast("הפנייה נשלחה בהצלחה");
     } catch {
-      status.innerHTML = `<div class="error-box">השליחה לא הצליחה כרגע. אפשר לנסות שוב בעוד רגע או לפנות בוואטסאפ למספר <a href="https://wa.me/972522395321" target="_blank" rel="noopener">0522395321</a>.</div>`;
-      toast("השליחה לא הצליחה, אפשר לפנות בוואטסאפ", true);
+      const leadSaved = await leadPromise;
+      if (leadSaved) {
+        form.reset();
+        status.innerHTML = `<div class="notice contact-success">הפנייה נשמרה בהצלחה. תודה, משה זוהר יחזור אליך בהקדם.</div>`;
+        toast("הפנייה נשמרה בהצלחה");
+      } else {
+        status.innerHTML = `<div class="error-box">השליחה לא הצליחה כרגע. אפשר לנסות שוב בעוד רגע או לפנות בוואטסאפ למספר <a href="${waLink()}" target="_blank" rel="noopener">${esc(whatsappDisplay())}</a>.</div>`;
+        toast("השליחה לא הצליחה, אפשר לפנות בוואטסאפ", true);
+      }
     } finally {
       btn.disabled = false;
       btn.textContent = "שליחת הפנייה";
@@ -2595,134 +2987,485 @@ async function viewConversation(id) {
 
 /* ---------- ממשק ניהול ---------- */
 
-async function viewAdmin() {
-  if (!requireLogin("#/admin")) return;
-  if (!authGuardConfigured()) return;
-  if (!isAdmin()) {
-    app.innerHTML = `<div class="empty">אזור זה מיועד למנהלי הפורום בלבד.</div>`; return;
+/* ---------- ניהול מורחב ---------- */
+/* כל הנתונים אמיתיים מהמסד. טבלאות upgrade4 חסרות מוצגות בכנות ולא שוברות את המסך. */
+/* כל הכלים חינמיים. שירות שדורש תשלום אינו מופעל ומסומן ככזה עם חלופה חינמית. */
+
+const ADMIN_TABS = [
+  { id: "overview", label: "סקירה", keywords: "סטטיסטיקה צפיות גרף פופולרי דיווחים וואטסאפ" },
+  { id: "content", label: "תוכן", keywords: "מאמרים קטגוריות תגיות טיוטה תזמון גרסאות שכפול" },
+  { id: "seo", label: "SEO", keywords: "חיפוש גוגל מטא קישורים שבורים מפת אתר" },
+  { id: "users", label: "משתמשים", keywords: "חסימה מנהל חברים פעילות" },
+  { id: "security", label: "אבטחה וגיבוי", keywords: "ייצוא תקינות יומן אימות דו שלבי" },
+  { id: "media", label: "מדיה", keywords: "תמונות העלאה דחיסה אחסון קבצים" },
+  { id: "marketing", label: "שיווק", keywords: "חלון קופץ מבצע באנר הודעה וואטסאפ לחיצות" },
+  { id: "leads", label: "פניות", keywords: "יצירת קשר לידים טלפון טופל" },
+  { id: "activity", label: "פעילות והמלצות", keywords: "יומן אחרון ישנים המלצות" },
+  { id: "performance", label: "ביצועים", keywords: "מהירות גודל עמוד תמונות כבדות" },
+  { id: "tools", label: "כלי עזר", keywords: "כותרות מטא כפילות קישורים פנימיים דוח חודשי" },
+  { id: "settings", label: "הגדרות", keywords: "שם אתר סלוגן וואטסאפ אימייל ייצוא" },
+];
+let adminRangeDays = 7;
+let adminMediaCache = null;
+let adminGeneratedItems = [];
+const adminRevisionsCache = new Map();
+
+const fmtNum = (n) => Number(n || 0).toLocaleString("he-IL");
+const fmtBytes = (n) => {
+  const size = Number(n || 0);
+  if (!size) return "ללא גודל ידוע";
+  if (size < 1024) return `${fmtNum(size)} בתים`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} קילו בייט`;
+  return `${(size / 1024 / 1024).toFixed(2)} מגה בייט`;
+};
+const upgradeNoteHtml = (feature) => `
+  <div class="admin-upgrade" role="note">
+    <strong>יש להריץ את upgrade4.sql</strong>
+    <span>${esc(feature)} יופעל אחרי הרצת הקובץ ב Supabase. בינתיים שאר האתר והניהול ממשיכים לעבוד כרגיל.</span>
+  </div>`;
+const freeNoteHtml = (text) => `<p class="admin-free-note">${esc(text)}</p>`;
+
+async function safeQuery(promise) {
+  try {
+    const res = await promise;
+    return { data: res?.data ?? null, error: res?.error ?? null, count: res?.count ?? null };
+  } catch (error) {
+    return { data: null, error, count: null };
   }
-  app.innerHTML = `<div class="loading">טוען ניהול…</div>`;
+}
+const countQuery = (table, build) => {
+  let query = sb.from(table).select("id", { count: "exact", head: true });
+  if (build) query = build(query);
+  return safeQuery(query);
+};
 
-  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
-  const [usersRes, recentRes, reportsRes, threadCount, postCount, newUsersWeek, newThreadsWeek] =
-    await Promise.all([
-    sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(200),
-    sb.from("threads").select(THREAD_SELECT).order("created_at", { ascending: false }).limit(20),
-    sb.from("reports")
-      .select("*, reporter:profiles!reporter_id(username,display_name), thread:threads(title), post:posts(body,thread_id)")
-      .order("created_at", { ascending: false }).limit(100),
-    sb.from("threads").select("id", { count: "exact", head: true }).eq("is_deleted", false),
-    sb.from("posts").select("id", { count: "exact", head: true }).eq("is_deleted", false),
-    sb.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", weekAgo),
-    sb.from("threads").select("id", { count: "exact", head: true }).gte("created_at", weekAgo),
-  ]);
-  const users = usersRes.data;
-  const recent = recentRes.data;
-  const reports = reportsRes.data;
-
-  const openReports = (reports || []).filter((r) => r.status === "open");
-  const handledReports = (reports || []).filter((r) => r.status !== "open").slice(0, 10);
-
-  const reportHtml = (r) => `
-    <article class="thread-card">
-      <div class="meta">
-        <span class="badge ${r.status === "open" ? "locked" : ""}">
-          ${r.status === "open" ? "ממתין לטיפול" : r.status === "resolved" ? "טופל" : "נדחה"}</span>
-        <span>דיווח מאת ${esc(displayName(r.reporter))}</span>
-        <span>🕐 ${fmtDate(r.created_at)}</span>
+const dateKeyLocal = (date) => {
+  const d = new Date(date);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+function dailySeries(rows, days) {
+  const map = new Map();
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    map.set(dateKeyLocal(d), 0);
+  }
+  (rows || []).forEach((row) => {
+    const key = dateKeyLocal(row.created_at);
+    if (map.has(key)) map.set(key, map.get(key) + 1);
+  });
+  return [...map.entries()].map(([key, count]) => ({ key, count }));
+}
+function activityChartHtml(d, days) {
+  const series = [
+    { label: "דיונים", cls: "chart-threads", values: dailySeries(d.dates.threads, days) },
+    { label: "תגובות", cls: "chart-posts", values: dailySeries(d.dates.posts, days) },
+    { label: "משתמשים חדשים", cls: "chart-users", values: dailySeries(d.dates.profiles, days) },
+  ];
+  const totals = series.map((x) => x.values.reduce((sum, v) => sum + v.count, 0));
+  const max = Math.max(1, ...series[0].values.map((_, i) =>
+    series.reduce((sum, x) => sum + x.values[i].count, 0)));
+  const bars = series[0].values.map((day, i) => {
+    const counts = series.map((x) => x.values[i].count);
+    const total = counts.reduce((a, b) => a + b, 0);
+    const label = new Date(day.key + "T12:00:00").toLocaleDateString("he-IL",
+      { day: "numeric", month: "numeric" });
+    const title = `${label}: ${series.map((x, j) => `${x.label} ${counts[j]}`).join(", ")}`;
+    return `<div class="admin-bar-col" title="${esc(title)}">
+      <div class="admin-bar-stack" style="height:${Math.max(3, Math.round(total / max * 100))}%">
+        ${counts.map((count, j) => count
+          ? `<span class="admin-bar-seg ${series[j].cls}" style="flex:${count}"></span>` : "").join("")}
       </div>
-      <p class="thread-excerpt">סיבה: ${esc(r.reason)}</p>
-      ${r.thread_id ? `<p>דיון מדווח: <a href="#/thread/${r.thread_id}">${esc(r.thread?.title || "צפייה בדיון")}</a></p>` : ""}
-      ${r.post_id ? `<p>תגובה מדווחת: ${esc(excerpt(r.post?.body || "", 140))}
-        ${r.post?.thread_id ? `<a href="#/thread/${r.post.thread_id}">לצפייה בדיון</a>` : ""}</p>` : ""}
-      ${r.status === "open" ? `
-      <div class="actions">
-        <button class="btn btn-small" data-action="report-resolve" data-id="${r.id}">סימון כטופל</button>
-        <button class="btn btn-ghost btn-small" data-action="report-dismiss" data-id="${r.id}">דחיית הדיווח</button>
-        ${r.thread_id ? `<button class="btn btn-danger btn-small" data-action="delete-thread" data-id="${r.thread_id}">מחיקת הדיון</button>` : ""}
-        ${r.post_id ? `<button class="btn btn-danger btn-small" data-action="delete-post" data-id="${r.post_id}">מחיקת התגובה</button>` : ""}
-      </div>` : ""}
-    </article>`;
+      <small>${days > 7 && i % 5 !== 0 && i !== days - 1 ? "" : esc(label)}</small>
+    </div>`;
+  }).join("");
+  return `
+    <div class="admin-chart" role="img" aria-label="גרף פעילות יומי ל ${days} הימים האחרונים">${bars}</div>
+    <div class="admin-legend">
+      ${series.map((x, i) => `<span><i class="${x.cls}"></i>${x.label}: ${fmtNum(totals[i])}</span>`).join("")}
+    </div>`;
+}
 
-  app.innerHTML = `
-    <h2 class="section-title">🛡️ ניהול הפורום</h2>
-    <section class="stats-grid" aria-label="נתוני פעילות הקהילה">
-      <div class="stat-card"><strong>${(users || []).length}</strong><small>משתמשים רשומים</small></div>
-      <div class="stat-card"><strong>${threadCount.count || 0}</strong><small>דיונים</small></div>
-      <div class="stat-card"><strong>${postCount.count || 0}</strong><small>תגובות</small></div>
-      <div class="stat-card"><strong>${openReports.length}</strong><small>דיווחים פתוחים</small></div>
-      <div class="stat-card"><strong>${newUsersWeek.count || 0}</strong><small>משתמשים חדשים השבוע</small></div>
-      <div class="stat-card"><strong>${newThreadsWeek.count || 0}</strong><small>דיונים חדשים השבוע</small></div>
-    </section>
+function adminStatCard(value, label, sub = "") {
+  return `<div class="stat-card admin-stat" data-search-text="${esc(label + " " + sub)}">
+    <strong>${esc(value)}</strong><small>${esc(label)}</small>
+    ${sub ? `<span class="hint">${esc(sub)}</span>` : ""}</div>`;
+}
+const reportCardHtml = (r) => `
+  <article class="thread-card" data-search-text="${esc("דיווח " + (r.reason || ""))}">
+    <div class="meta">
+      <span class="badge ${r.status === "open" ? "locked" : ""}">
+        ${r.status === "open" ? "ממתין לטיפול" : r.status === "resolved" ? "טופל" : "נדחה"}</span>
+      <span>דיווח מאת ${esc(displayName(r.reporter))}</span>
+      <span>🕐 ${fmtDate(r.created_at)}</span>
+    </div>
+    <p class="thread-excerpt">סיבה: ${esc(r.reason)}</p>
+    ${r.thread_id ? `<p>דיון מדווח: <a href="#/thread/${r.thread_id}">${esc(r.thread?.title || "צפייה בדיון")}</a></p>` : ""}
+    ${r.post_id ? `<p>תגובה מדווחת: ${esc(excerpt(r.post?.body || "", 140))}
+      ${r.post?.thread_id ? `<a href="#/thread/${r.post.thread_id}">לצפייה בדיון</a>` : ""}</p>` : ""}
+    ${r.status === "open" ? `
     <div class="actions">
-      <button class="btn btn-ghost btn-small" data-action="admin-export">⬇️ ייצוא גיבוי נתונים כקובץ JSON</button>
+      <button class="btn btn-small" data-action="report-resolve" data-id="${r.id}">סימון כטופל</button>
+      <button class="btn btn-ghost btn-small" data-action="report-dismiss" data-id="${r.id}">דחיית הדיווח</button>
+      ${r.thread_id ? `<button class="btn btn-danger btn-small" data-action="delete-thread" data-id="${r.thread_id}">מחיקת הדיון</button>` : ""}
+      ${r.post_id ? `<button class="btn btn-danger btn-small" data-action="delete-post" data-id="${r.post_id}">מחיקת התגובה</button>` : ""}
+    </div>` : ""}
+  </article>`;
+
+async function loadAdminData() {
+  const since30 = new Date(Date.now() - 30 * 86400000).toISOString();
+  await loadSiteSettings(true);
+  const [
+    profilesCount, threadsCount, postsCount, articlesCount, openReportsCount,
+    usersRes, recentRes, popularThreadsRes, tagThreadsRes, recentPostsRes,
+    articlesRes, reportsRes, threadViewsRes,
+    profileDates, threadDates, postDates, articleDates,
+    pageViewsRes, leadsRes, activityRes,
+  ] = await Promise.all([
+    countQuery("profiles"),
+    countQuery("threads", (q) => q.eq("is_deleted", false)),
+    countQuery("posts", (q) => q.eq("is_deleted", false)),
+    countQuery("articles"),
+    countQuery("reports", (q) => q.eq("status", "open")),
+    safeQuery(sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(200)),
+    safeQuery(sb.from("threads").select(THREAD_SELECT).eq("is_deleted", false)
+      .order("created_at", { ascending: false }).limit(20)),
+    safeQuery(sb.from("threads").select("id,title,views_count,likes_count,replies_count,created_at,author_id")
+      .eq("is_deleted", false).order("views_count", { ascending: false }).limit(10)),
+    safeQuery(sb.from("threads").select("id,title,tags,views_count,likes_count,created_at,author_id")
+      .eq("is_deleted", false).order("created_at", { ascending: false }).limit(500)),
+    safeQuery(sb.from("posts").select("id,body,thread_id,author_id,created_at")
+      .eq("is_deleted", false).order("created_at", { ascending: false }).limit(300)),
+    safeQuery(sb.from("articles").select("*").order("created_at", { ascending: false }).limit(200)),
+    safeQuery(sb.from("reports")
+      .select("*, reporter:profiles!reporter_id(username,display_name), thread:threads(title), post:posts(body,thread_id)")
+      .order("created_at", { ascending: false }).limit(100)),
+    safeQuery(sb.from("threads").select("views_count,likes_count")
+      .eq("is_deleted", false).limit(10000)),
+    safeQuery(sb.from("profiles").select("created_at").gte("created_at", since30).limit(10000)),
+    safeQuery(sb.from("threads").select("created_at").eq("is_deleted", false)
+      .gte("created_at", since30).limit(10000)),
+    safeQuery(sb.from("posts").select("created_at").eq("is_deleted", false)
+      .gte("created_at", since30).limit(10000)),
+    safeQuery(sb.from("articles").select("created_at").gte("created_at", since30).limit(10000)),
+    safeQuery(sb.from("page_views").select("*").order("created_at", { ascending: false }).limit(500)),
+    safeQuery(sb.from("contact_leads").select("*").order("created_at", { ascending: false }).limit(200)),
+    safeQuery(sb.from("activity_log").select("*").order("created_at", { ascending: false }).limit(100)),
+  ]);
+  const articles = articlesRes.data || [];
+  const threadViews = threadViewsRes.data || [];
+  return {
+    counts: {
+      profiles: profilesCount.count ?? (usersRes.data || []).length,
+      threads: threadsCount.count ?? 0,
+      posts: postsCount.count ?? 0,
+      articles: articlesCount.count ?? articles.length,
+      openReports: openReportsCount.count ??
+        (reportsRes.data || []).filter((r) => r.status === "open").length,
+    },
+    users: usersRes.data || [],
+    recentThreads: recentRes.data || [],
+    popularThreads: popularThreadsRes.data || [],
+    tagThreads: tagThreadsRes.data || [],
+    recentPosts: recentPostsRes.data || [],
+    articles,
+    reports: reportsRes.data || [],
+    viewsSum: {
+      articles: articles.reduce((sum, a) => sum + Number(a.views_count || 0), 0),
+      threads: threadViews.reduce((sum, t) => sum + Number(t.views_count || 0), 0),
+      threadLikes: threadViews.reduce((sum, t) => sum + Number(t.likes_count || 0), 0),
+    },
+    dates: {
+      profiles: profileDates.data || [],
+      threads: threadDates.data || [],
+      posts: postDates.data || [],
+      articles: articleDates.data || [],
+    },
+    pageViews: pageViewsRes.error ? null : (pageViewsRes.data || []),
+    leads: leadsRes.error ? null : (leadsRes.data || []),
+    activity: activityRes.error ? null : (activityRes.data || []),
+    errors: { articles: articlesRes.error, users: usersRes.error },
+  };
+}
+
+function userLastActivityMap(d) {
+  const map = new Map();
+  const consider = (authorId, iso, kind, title) => {
+    if (!authorId || !iso) return;
+    const prev = map.get(authorId);
+    if (!prev || new Date(iso) > new Date(prev.iso)) map.set(authorId, { iso, kind, title });
+  };
+  d.tagThreads.forEach((t) => consider(t.author_id, t.created_at, "דיון", t.title));
+  d.recentPosts.forEach((p) => consider(p.author_id, p.created_at, "תגובה", excerpt(p.body, 60)));
+  return map;
+}
+
+function adminRecommendations(d) {
+  const recs = [];
+  if (d.counts.openReports) recs.push({
+    title: "דיווחים ממתינים לטיפול",
+    text: `יש ${fmtNum(d.counts.openReports)} דיווחים פתוחים. כדאי לטפל בהם קודם.`,
+    tab: "overview",
+  });
+  if (d.leads && d.leads.some((l) => !l.is_handled)) recs.push({
+    title: "פניות חדשות שלא טופלו",
+    text: `יש ${fmtNum(d.leads.filter((l) => !l.is_handled).length)} פניות שממתינות למענה.`,
+    tab: "leads",
+  });
+  const missingCover = d.articles.filter((a) => a.is_published && !a.cover_image);
+  if (missingCover.length) recs.push({
+    title: "מאמרים בלי תמונת כיסוי",
+    text: `${fmtNum(missingCover.length)} מאמרים מפורסמים בלי תמונת כיסוי. תמונה עוזרת בשיתוף ובחיפוש.`,
+    tab: "seo",
+  });
+  const missingMeta = d.articles.filter((a) => a.is_published && (!a.meta_title || !a.meta_description));
+  if (missingMeta.length) recs.push({
+    title: "מאמרים בלי כותרת או תיאור חיפוש",
+    text: `${fmtNum(missingMeta.length)} מאמרים יכולים לקבל כותרת ותיאור חיפוש מדויקים יותר.`,
+    tab: "seo",
+  });
+  const old = d.articles.filter((a) => a.is_published &&
+    Date.now() - new Date(a.updated_at || a.created_at).getTime() > 90 * 86400000);
+  if (old.length) recs.push({
+    title: "מאמרים שלא עודכנו זמן רב",
+    text: `${fmtNum(old.length)} מאמרים לא עודכנו מעל תשעים יום. רענון קצר יכול לעזור לחיפוש.`,
+    tab: "activity",
+  });
+  const lastArticle = d.articles[0];
+  if (!lastArticle || Date.now() - new Date(lastArticle.created_at).getTime() > 14 * 86400000) {
+    recs.push({
+      title: "לא פורסם מאמר חדש לאחרונה",
+      text: "מאמר חדש פעם בשבוע שומר על האתר חי בעיני הקוראים ומנועי החיפוש.",
+      tab: "content",
+    });
+  }
+  if (!d.pageViews) recs.push({
+    title: "מעקב צפיות עדיין לא פעיל",
+    text: "אחרי הרצת upgrade4.sql יופיעו כאן צפיות בעמודים ולחיצות וואטסאפ אמיתיות.",
+    tab: "overview",
+  });
+  if (!recs.length) recs.push({
+    title: "הכול נראה מסודר",
+    text: "לא נמצאו משימות דחופות מהנתונים הנוכחיים. אפשר לפרסם מאמר חדש או לפתוח דיון בקהילה.",
+    tab: "content",
+  });
+  return recs;
+}
+const recommendationsHtml = (d) => `
+  <div class="admin-rec-list">
+    ${adminRecommendations(d).map((r) => `
+      <article class="admin-rec" data-search-text="${esc(r.title + " " + r.text)}">
+        <strong>${esc(r.title)}</strong><p>${esc(r.text)}</p>
+        <a class="btn btn-ghost btn-small" href="#/admin/${r.tab}">מעבר למסך המתאים</a>
+      </article>`).join("")}
+  </div>`;
+
+
+function adminOverviewHtml(d) {
+  const openReports = d.reports.filter((r) => r.status === "open");
+  const handledReports = d.reports.filter((r) => r.status !== "open").slice(0, 10);
+  const popularArticles = [...d.articles]
+    .sort((a, b) => Number(b.views_count || 0) - Number(a.views_count || 0)).slice(0, 8);
+  const popularThreads = [...d.popularThreads]
+    .sort((a, b) => Number(b.views_count || 0) - Number(a.views_count || 0)).slice(0, 8);
+  const views = d.pageViews;
+  const publicViews = views ? views.filter((v) => !String(v.path || "").startsWith("#/admin")) : [];
+  const adminViews = views ? views.filter((v) => String(v.path || "").startsWith("#/admin")) : [];
+  const waClicks = views ? views.filter((v) => v.path === "#/event/whatsapp") : [];
+  const byPath = new Map();
+  publicViews.forEach((v) => byPath.set(v.path, (byPath.get(v.path) || 0) + 1));
+  const topPaths = [...byPath.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const lastMap = userLastActivityMap(d);
+  const recentActive = d.users
+    .map((u) => ({ user: u, last: lastMap.get(u.id) }))
+    .filter((x) => x.last)
+    .sort((a, b) => new Date(b.last.iso) - new Date(a.last.iso)).slice(0, 8);
+  const newLeads = d.leads ? d.leads.filter((l) => !l.is_handled).length : null;
+  return `
+    ${freeNoteHtml("כל הכלים בלוח הזה חינמיים. לא הופעל שום שירות בתשלום ולא נדרש כרטיס אשראי.")}
+    <section class="stats-grid admin-stats" aria-label="נתוני האתר">
+      ${adminStatCard(fmtNum(d.counts.profiles), "משתמשים רשומים")}
+      ${adminStatCard(fmtNum(d.counts.threads), "דיונים")}
+      ${adminStatCard(fmtNum(d.counts.posts), "תגובות")}
+      ${adminStatCard(fmtNum(d.counts.articles), "מאמרים")}
+      ${adminStatCard(fmtNum(d.counts.openReports), "דיווחים פתוחים")}
+      ${adminStatCard(newLeads === null ? "לא זמין" : fmtNum(newLeads), "פניות חדשות",
+        newLeads === null ? "יש להריץ את upgrade4.sql" : "")}
+      ${adminStatCard(fmtNum(d.viewsSum.articles), "צפיות במאמרים")}
+      ${adminStatCard(fmtNum(d.viewsSum.threads), "צפיות בדיונים")}
+      ${adminStatCard(fmtNum(d.viewsSum.threadLikes), "סימוני מעניין בדיונים")}
+      ${adminStatCard(views ? fmtNum(waClicks.length) : "לא זמין", "לחיצות וואטסאפ",
+        views ? "מתוך הצפיות האחרונות שנטענו" : "יש להריץ את upgrade4.sql")}
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <h3>פעילות לפי ימים</h3>
+        <div class="tabs" role="group" aria-label="טווח ימים">
+          <button type="button" class="btn btn-small ${adminRangeDays === 7 ? "" : "btn-ghost"}"
+            data-admin-range="7">שבעה ימים</button>
+          <button type="button" class="btn btn-small ${adminRangeDays === 30 ? "" : "btn-ghost"}"
+            data-admin-range="30">שלושים יום</button>
+        </div>
+      </div>
+      <div id="admin-activity-chart">${activityChartHtml(d, adminRangeDays)}</div>
+      <p class="hint">הגרף בנוי מתאריכי היצירה האמיתיים של דיונים, תגובות ומשתמשים.</p>
+    </section>
+
+    <div class="admin-two">
+      <section class="admin-card">
+        <h3>מאמרים פופולריים</h3>
+        ${popularArticles.length ? `<ol class="admin-rank-list">${popularArticles.map((a) => `
+          <li data-search-text="${esc(a.title)}"><a href="#/blog/${esc(a.slug)}">${esc(a.title)}</a>
+          <span>${fmtNum(a.views_count)} צפיות</span></li>`).join("")}</ol>`
+          : `<div class="empty">עדיין אין מאמרים.</div>`}
+      </section>
+      <section class="admin-card">
+        <h3>דיונים פופולריים</h3>
+        ${popularThreads.length ? `<ol class="admin-rank-list">${popularThreads.map((t) => `
+          <li data-search-text="${esc(t.title)}"><a href="#/thread/${t.id}">${esc(t.title)}</a>
+          <span>${fmtNum(t.views_count)} צפיות · ${fmtNum(t.likes_count)} מעניין</span></li>`).join("")}</ol>`
+          : `<div class="empty">עדיין אין דיונים.</div>`}
+      </section>
     </div>
 
-    <h3 class="section-title">🚩 דיווחים ממתינים (${openReports.length})</h3>
-    <div class="thread-list">${openReports.length ? openReports.map(reportHtml).join("")
+    <section class="admin-card">
+      <h3>צפיות בעמודים</h3>
+      ${views ? `
+        <p>נטענו ${fmtNum(views.length)} צפיות אחרונות. מתוכן ${fmtNum(publicViews.length)} צפיות ציבוריות,
+        ${fmtNum(adminViews.length)} צפיות במסכי הניהול שמסומנות בנפרד,
+        ו ${fmtNum(waClicks.length)} לחיצות וואטסאפ.</p>
+        <div class="admin-two">
+          <div><h4>עמודים מובילים</h4>
+            ${topPaths.length ? `<ol class="admin-rank-list">${topPaths.map(([path, count]) => `
+              <li data-search-text="${esc(path)}"><span dir="ltr">${esc(path)}</span>
+              <span>${fmtNum(count)} צפיות</span></li>`).join("")}</ol>`
+              : `<div class="empty">עדיין לא נרשמו צפיות ציבוריות.</div>`}
+          </div>
+          <div><h4>צפיות אחרונות</h4>
+            <div class="table-scroll"><table>
+              <thead><tr><th>עמוד</th><th>זמן</th><th>מקור</th></tr></thead>
+              <tbody>${views.slice(0, 15).map((v) => `<tr data-search-text="${esc(v.path || "")}">
+                <td dir="ltr">${esc(v.path || "")}</td><td>${fmtDate(v.created_at)}</td>
+                <td>${esc(excerpt(v.referrer || "כניסה ישירה", 60))}</td></tr>`).join("")}
+              </tbody></table></div>
+          </div>
+        </div>`
+        : upgradeNoteHtml("מעקב צפיות בעמודים ולחיצות וואטסאפ")}
+    </section>
+
+    <section class="admin-card">
+      <h3>משתמשים פעילים לאחרונה</h3>
+      <p class="hint">זו הערכה לפי הדיון או התגובה האחרונים שנטענו. אין באתר נוכחות בזמן אמת.</p>
+      ${recentActive.length ? `<div class="member-list">${recentActive.map(({ user, last }) => `
+        <a class="member-chip" href="#/user/${encodeURIComponent(user.username)}"
+          data-search-text="${esc(displayName(user))}">
+          ${avatarHtml(user, "avatar-small")} ${esc(displayName(user))}
+          <small>${esc(last.kind)} · ${fmtDate(last.iso)}</small></a>`).join("")}</div>`
+        : `<div class="empty">לא נמצאה פעילות תוכן אחרונה.</div>`}
+    </section>
+
+    <h3 class="section-title">דיווחים ממתינים (${fmtNum(openReports.length)})</h3>
+    <div class="thread-list">${openReports.length ? openReports.map(reportCardHtml).join("")
       : `<div class="empty">אין דיווחים ממתינים. הקהילה רגועה.</div>`}</div>
     ${handledReports.length ? `
       <h3 class="section-title">דיווחים שטופלו לאחרונה</h3>
-      <div class="thread-list">${handledReports.map(reportHtml).join("")}</div>` : ""}
+      <div class="thread-list">${handledReports.map(reportCardHtml).join("")}</div>` : ""}`;
+}
 
-    <h3 class="section-title">משתמשים (${(users || []).length})</h3>
-    <div class="table-scroll"><table>
-      <thead><tr><th>כינוי</th><th>שם תצוגה</th><th>תפקיד</th><th>סטטוס</th><th>הצטרף</th><th>פעולות</th></tr></thead>
-      <tbody>
-      ${(users || []).map((u) => `
-        <tr>
-          <td><span class="author-line">${avatarHtml(u, "avatar-small")}
-            <a href="#/user/${encodeURIComponent(u.username)}">${esc(u.username)}</a></span></td>
-          <td>${esc(u.display_name || "ללא")}</td>
-          <td>${u.role === "admin" ? `<span class="tag-admin">מנהל</span>` : "משתמש"}</td>
-          <td>${u.is_banned ? `<span class="tag-blocked">חסום</span>` : "פעיל"}</td>
-          <td>${fmtDate(u.created_at)}</td>
-          <td>
-            ${u.id === state.user.id ? `<span class="hint">זה אתם</span>` : `
-            <button class="btn btn-ghost btn-small" data-action="admin-toggle-block" data-id="${u.id}" data-val="${u.is_banned}">
-              ${u.is_banned ? "ביטול חסימה" : "חסימה"}</button>
-            <button class="btn btn-ghost btn-small" data-action="admin-toggle-role" data-id="${u.id}" data-val="${u.role}">
-              ${u.role === "admin" ? "הסרת ניהול" : "הפיכה למנהל"}</button>`}
-          </td>
-        </tr>`).join("")}
-      </tbody></table></div>
+function articleStatusLabel(a) {
+  if (!a.is_published) return "טיוטה";
+  if (a.publish_at && new Date(a.publish_at) > new Date()) return "מתוזמן";
+  return "מפורסם";
+}
+function adminContentHtml(d) {
+  const tagCounts = new Map();
+  d.tagThreads.forEach((t) => (t.tags || []).forEach((tag) =>
+    tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1)));
+  const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]);
+  return `
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <h3>מאמרים (${fmtNum(d.articles.length)})</h3>
+        <a class="btn btn-small" href="#/blog/new">מאמר חדש</a>
+      </div>
+      <label>חיפוש מאמר
+        <input type="search" id="admin-article-search" placeholder="כותרת או כתובת מאמר"></label>
+      <div class="table-scroll"><table>
+        <thead><tr><th>כותרת</th><th>מצב</th><th>נוצר</th><th>מועד פרסום</th><th>צפיות</th><th>פעולות</th></tr></thead>
+        <tbody id="admin-articles-body">
+        ${d.articles.map((a) => `
+          <tr data-article-row data-search-text="${esc(a.title + " " + a.slug)}">
+            <td><a href="#/blog/${esc(a.slug)}">${esc(a.title)}</a></td>
+            <td>${esc(articleStatusLabel(a))}</td>
+            <td>${fmtDate(a.created_at)}</td>
+            <td>${a.publish_at ? fmtDate(a.publish_at) : "מיידי"}</td>
+            <td>${fmtNum(a.views_count)}</td>
+            <td><div class="admin-row-actions">
+              <a class="btn btn-ghost btn-small" href="#/blog/edit/${esc(a.slug)}">עריכה</a>
+              <button type="button" class="btn btn-ghost btn-small"
+                data-admin-article-duplicate="${a.id}">שכפול</button>
+              <button type="button" class="btn btn-ghost btn-small"
+                data-admin-article-toggle="${a.id}" data-val="${a.is_published}">
+                ${a.is_published ? "העברה לטיוטה" : "פרסום"}</button>
+              <button type="button" class="btn btn-ghost btn-small"
+                data-admin-article-revisions="${a.id}">גרסאות</button>
+              <button type="button" class="btn btn-danger btn-small"
+                data-delete-article="${esc(a.slug)}">מחיקה</button>
+            </div></td>
+          </tr>`).join("") || `<tr><td colspan="6">עדיין אין מאמרים.</td></tr>`}
+        </tbody></table></div>
+      <p class="hint" id="admin-article-search-note" aria-live="polite"></p>
+      <div id="admin-revisions-box" aria-live="polite"></div>
+    </section>
 
-    <h3 class="section-title">קטגוריות</h3>
-    <div class="table-scroll"><table>
-      <thead><tr><th>שם</th><th>כתובת</th><th>קטגוריית אב</th><th>תיאור</th><th>סדר</th><th>פעולות</th></tr></thead>
-      <tbody>
-      ${state.categories.filter((c) => c.id).map((c) => `
-        <tr>
-          <td>${c.parent_id ? "↳ " : ""}${esc(c.name)}</td><td dir="ltr">${esc(c.slug)}</td>
-          <td>${esc(state.categories.find((x) => Number(x.id) === Number(c.parent_id))?.name || "ראשית")}</td>
-          <td>${esc(c.description || "ללא")}</td><td>${c.sort_order}</td>
-          <td>
-            <button class="btn btn-ghost btn-small" data-action="admin-edit-category" data-id="${c.id}">עריכה</button>
-            <button class="btn btn-danger btn-small" data-action="admin-delete-category" data-id="${c.id}">מחיקה</button>
-          </td>
-        </tr>`).join("")}
-      </tbody></table></div>
+    <section class="admin-card">
+      <h3>תגיות מהדיונים</h3>
+      ${tags.length ? `<div class="tags">${tags.map(([tag, count]) => `
+        <a class="tag-chip" href="#/?tag=${encodeURIComponent(tag)}"
+          data-search-text="${esc(tag)}">#${esc(tag)} · ${fmtNum(count)}</a>`).join("")}</div>
+        <p class="hint">הספירה מבוססת על הדיונים האחרונים שנטענו למסך זה.</p>`
+        : `<div class="empty">עדיין אין תגיות בדיונים שנטענו.</div>`}
+    </section>
 
-    <section class="form-card" style="max-width:none">
-      <h1 style="font-size:1.2rem" id="cat-form-title">הוספת קטגוריה</h1>
-      <form id="category-form">
+    <section class="admin-card">
+      <h3>קטגוריות</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>שם</th><th>כתובת</th><th>קטגוריית אב</th><th>תיאור</th><th>סדר</th><th>פעולות</th></tr></thead>
+        <tbody>
+        ${state.categories.filter((c) => c.id).map((c) => `
+          <tr data-search-text="${esc(c.name + " " + c.slug)}">
+            <td>${c.parent_id ? "↳ " : ""}${esc(c.name)}</td><td dir="ltr">${esc(c.slug)}</td>
+            <td>${esc(state.categories.find((x) => Number(x.id) === Number(c.parent_id))?.name || "ראשית")}</td>
+            <td>${esc(c.description || "ללא")}</td><td>${c.sort_order}</td>
+            <td><div class="admin-row-actions">
+              <button class="btn btn-ghost btn-small" data-action="admin-edit-category" data-id="${c.id}">עריכה</button>
+              <button class="btn btn-danger btn-small" data-action="admin-delete-category" data-id="${c.id}">מחיקה</button>
+            </div></td>
+          </tr>`).join("")}
+        </tbody></table></div>
+      <form id="category-form" class="admin-form">
+        <h4 id="cat-form-title">הוספת קטגוריה</h4>
         <input type="hidden" name="id">
-        <label>שם הקטגוריה
-          <input type="text" name="name" required minlength="2" maxlength="80"></label>
-        <label>כתובת הקטגוריה <span class="hint">(אנגלית קטנה ומספרים, מופיעה בכתובת העמוד)</span>
-          <input type="text" name="slug" required pattern="[a-z0-9-]+" dir="ltr" placeholder="my-category"></label>
-        <label>תיאור
-          <input type="text" name="description" maxlength="300"></label>
-        <label>סמל <span class="hint">(תו אחד, למשל ☾)</span>
-          <input type="text" name="icon" maxlength="4"></label>
-        <label>קטגוריית אב <span class="hint">(ריק לקטגוריה ראשית)</span>
-          <select name="parent_id">
-            <option value="">קטגוריה ראשית</option>
-            ${topCategories().filter((c) => c.id).map((c) =>
-              `<option value="${c.id}">${esc(c.name)}</option>`).join("")}
-          </select></label>
-        <label>סדר תצוגה
-          <input type="text" name="sort_order" inputmode="numeric" value="0" dir="ltr"></label>
+        <div class="admin-form-grid">
+          <label>שם הקטגוריה
+            <input type="text" name="name" required minlength="2" maxlength="80"></label>
+          <label>כתובת הקטגוריה <span class="hint">אנגלית קטנה ומספרים</span>
+            <input type="text" name="slug" required pattern="[a-z0-9-]+" dir="ltr" placeholder="my-category"></label>
+          <label>תיאור
+            <input type="text" name="description" maxlength="300"></label>
+          <label>סמל <span class="hint">תו אחד, למשל ☾</span>
+            <input type="text" name="icon" maxlength="4"></label>
+          <label>קטגוריית אב
+            <select name="parent_id">
+              <option value="">קטגוריה ראשית</option>
+              ${topCategories().filter((c) => c.id).map((c) =>
+                `<option value="${c.id}">${esc(c.name)}</option>`).join("")}
+            </select></label>
+          <label>סדר תצוגה
+            <input type="text" name="sort_order" inputmode="numeric" value="0" dir="ltr"></label>
+        </div>
         <div class="form-actions">
           <button class="btn" type="submit">שמירת קטגוריה</button>
           <button class="btn btn-ghost" type="button" id="cat-form-reset">ניקוי</button>
@@ -2730,39 +3473,1362 @@ async function viewAdmin() {
       </form>
     </section>
 
-    <h3 class="section-title">דיונים אחרונים (פיקוח)</h3>
-    <div class="thread-list">${(recent || []).map(threadCard).join("") ||
-      `<div class="empty">אין דיונים.</div>`}</div>
-    <p class="hint">מחיקת דיונים ותגובות, נעילה ונעיצה נעשות מתוך עמוד הדיון עצמו.</p>`;
+    <section class="admin-card">
+      <h3>דיונים אחרונים לפיקוח</h3>
+      <div class="thread-list">${d.recentThreads.map(threadCard).join("") ||
+        `<div class="empty">אין דיונים.</div>`}</div>
+      <p class="hint">מחיקת דיונים ותגובות, נעילה ונעיצה נעשות מתוך עמוד הדיון עצמו.</p>
+    </section>`;
+}
 
-  const form = document.getElementById("category-form");
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fd = new FormData(form);
-    const payload = {
-      name: fd.get("name").trim(),
-      slug: fd.get("slug").trim().toLowerCase(),
-      description: fd.get("description").trim() || null,
-      icon: fd.get("icon").trim() || null,
-      sort_order: parseInt(fd.get("sort_order"), 10) || 0,
-      parent_id: fd.get("parent_id") ? Number(fd.get("parent_id")) : null,
-    };
-    if (payload.parent_id && id && Number(id) === payload.parent_id) {
-      toast("קטגוריה לא יכולה להיות האב של עצמה", true); return;
-    }
-    const id = fd.get("id");
-    const { error } = id
-      ? await sb.from("categories").update(payload).eq("id", id)
-      : await sb.from("categories").insert(payload);
-    if (error) { toast(errText(error), true); return; }
-    toast("הקטגוריה נשמרה");
-    await loadCategories(); viewAdmin();
-  });
-  document.getElementById("cat-form-reset").addEventListener("click", () => {
-    form.reset(); form.elements.namedItem("id").value = "";
-    document.getElementById("cat-form-title").textContent = "הוספת קטגוריה";
+async function saveArticleRevision(article) {
+  if (!sb || !article?.id) return false;
+  try {
+    const { error } = await sb.from("article_revisions").insert({
+      article_id: article.id,
+      title: article.title,
+      excerpt: article.excerpt || null,
+      body: article.body,
+      cover_image: article.cover_image || null,
+      meta_title: article.meta_title || null,
+      meta_description: article.meta_description || null,
+      created_by: state.user?.id || null,
+    });
+    return !error;
+  } catch { return false; }
+}
+async function articleRevisionsHtml(article) {
+  const res = await safeQuery(sb.from("article_revisions").select("*")
+    .eq("article_id", article.id).order("created_at", { ascending: false }).limit(50));
+  if (res.error) return `<h3 class="section-title">היסטוריית גרסאות</h3>` +
+    upgradeNoteHtml("היסטוריית גרסאות למאמרים");
+  const rows = res.data || [];
+  rows.forEach((row) => adminRevisionsCache.set(String(row.id), { revision: row, article }));
+  if (!rows.length) {
+    return `<h3 class="section-title">היסטוריית גרסאות של ${esc(article.title)}</h3>
+      <div class="empty">עדיין אין גרסאות קודמות. מהעריכה הבאה הגרסה שלפני השינוי תישמר כאן.</div>`;
+  }
+  return `<h3 class="section-title">היסטוריית גרסאות של ${esc(article.title)}</h3>
+    <div class="table-scroll"><table>
+      <thead><tr><th>נשמרה</th><th>כותרת</th><th>תקציר</th><th>פעולה</th></tr></thead>
+      <tbody>${rows.map((row) => `<tr data-search-text="${esc(row.title || "")}">
+        <td>${fmtDate(row.created_at)}</td><td>${esc(row.title || "")}</td>
+        <td>${esc(excerpt(row.excerpt || row.body || "", 100))}</td>
+        <td><button type="button" class="btn btn-ghost btn-small"
+          data-admin-revision-restore="${row.id}">שחזור גרסה זו</button></td></tr>`).join("")}
+      </tbody></table></div>`;
+}
+function bindRevisionRestore(root, refresh) {
+  root.querySelectorAll("[data-admin-revision-restore]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const item = adminRevisionsCache.get(String(btn.dataset.adminRevisionRestore));
+      if (!item) { toast("הגרסה לא נמצאה, טענו שוב את ההיסטוריה", true); return; }
+      if (!confirm("לשחזר את הגרסה הזו? הגרסה הנוכחית תישמר בהיסטוריה לפני השחזור.")) return;
+      btn.disabled = true;
+      await saveArticleRevision(item.article);
+      const row = item.revision;
+      const payload = {
+        title: row.title,
+        excerpt: row.excerpt || null,
+        body: row.body,
+        cover_image: row.cover_image || null,
+      };
+      let { error } = await sb.from("articles")
+        .update({ ...payload, meta_title: row.meta_title || null,
+          meta_description: row.meta_description || null })
+        .eq("id", item.article.id);
+      if (error && /meta_title|meta_description|column|schema cache/i.test(error.message || "")) {
+        ({ error } = await sb.from("articles").update(payload).eq("id", item.article.id));
+      }
+      btn.disabled = false;
+      if (error) { toast(errText(error), true); return; }
+      await logActivity("שחזור גרסת מאמר", "article", item.article.id,
+        { revision_id: row.id, slug: item.article.slug });
+      toast("הגרסה שוחזרה");
+      if (refresh) refresh();
+    });
   });
 }
+
+const ADMIN_STATIC_PAGES = [
+  { label: "דף הבית", path: "", hash: "#/" },
+  { label: "אנציקלופדיית הקלפים", path: "cards/", hash: "#/cards" },
+  { label: "קטגוריות הפורום", path: "categories/", hash: "#/" },
+  { label: "בלוג המאמרים", path: "blog/", hash: "#/blog" },
+  { label: "מחשבון נומרולוגיה", path: "numerology.html", hash: "#/numerology" },
+  { label: "אודות משה זוהר", path: "about.html", hash: "#/contact" },
+  { label: "הורוסקופ אונליין", path: "horoscope.html", hash: "#/horoscope" },
+];
+function seoRecommendations(d) {
+  const items = [];
+  d.articles.filter((a) => a.is_published).forEach((a) => {
+    if (!a.cover_image) items.push({ article: a, text: "חסרה תמונת כיסוי" });
+    if (String(a.excerpt || "").trim().length < 80) {
+      items.push({ article: a, text: "התקציר קצר משמונים תווים" });
+    }
+    if (!a.meta_title) items.push({ article: a, text: "חסרה כותרת חיפוש" });
+    if (!a.meta_description) items.push({ article: a, text: "חסר תיאור חיפוש" });
+    if (Date.now() - new Date(a.updated_at || a.created_at).getTime() > 90 * 86400000) {
+      items.push({ article: a, text: "המאמר לא עודכן מעל תשעים יום" });
+    }
+  });
+  return items;
+}
+function adminSeoHtml(d) {
+  const recs = seoRecommendations(d);
+  return `
+    ${freeNoteHtml("כל כלי החיפוש כאן חינמיים. לא הופעל שירות בתשלום, בלי מנוי ובלי כרטיס אשראי.")}
+    <section class="admin-card">
+      <h3>עמודים סטטיים ידועים</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>עמוד</th><th>כתובת</th><th>פתיחה</th></tr></thead>
+        <tbody>${ADMIN_STATIC_PAGES.map((page) => `<tr data-search-text="${esc(page.label)}">
+          <td>${esc(page.label)}</td><td dir="ltr">${esc(page.path || "index.html")}</td>
+          <td><a class="btn btn-ghost btn-small" href="${esc(page.path || "./")}"
+            target="_blank" rel="noopener">פתיחת העמוד</a>
+            <a class="btn btn-ghost btn-small" href="${esc(page.hash)}">בתוך האתר</a></td></tr>`).join("")}
+        </tbody></table></div>
+      <div class="actions">
+        <a class="btn btn-ghost btn-small" href="sitemap.xml" target="_blank" rel="noopener">מפת האתר</a>
+        <a class="btn btn-ghost btn-small" href="robots.txt" target="_blank" rel="noopener">קובץ הרובוטים</a>
+        <a class="btn btn-ghost btn-small" href="llms.txt" target="_blank" rel="noopener">קובץ מידע לכלי בינה</a>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3>מאמרים וכותרות חיפוש</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>מאמר</th><th>כותרת חיפוש</th><th>תיאור חיפוש</th><th>תמונה</th><th>עריכה</th></tr></thead>
+        <tbody>${d.articles.map((a) => `<tr data-search-text="${esc(a.title)}">
+          <td><a href="#/blog/${esc(a.slug)}">${esc(a.title)}</a><br>
+            <small>${esc(articleStatusLabel(a))}</small></td>
+          <td>${a.meta_title ? esc(a.meta_title) : "חסרה, תשמש כותרת המאמר"}</td>
+          <td>${a.meta_description ? esc(excerpt(a.meta_description, 120)) : "חסר, ישמש התקציר"}</td>
+          <td>${a.cover_image ? "יש תמונה" : "אין תמונה"}</td>
+          <td><a class="btn btn-ghost btn-small" href="#/blog/edit/${esc(a.slug)}">עריכה</a></td>
+        </tr>`).join("") || `<tr><td colspan="5">עדיין אין מאמרים.</td></tr>`}
+        </tbody></table></div>
+    </section>
+
+    <section class="admin-card">
+      <h3>המלצות מהנתונים</h3>
+      ${recs.length ? `<ul class="admin-simple-list">${recs.slice(0, 60).map((item) => `
+        <li data-search-text="${esc(item.article.title + " " + item.text)}">
+          <a href="#/blog/edit/${esc(item.article.slug)}">${esc(item.article.title)}</a>
+          <span>${esc(item.text)}</span></li>`).join("")}</ul>`
+        : `<div class="empty">לא נמצאו חוסרים במאמרים המפורסמים לפי הבדיקות כאן.</div>`}
+    </section>
+
+    <section class="admin-card">
+      <h3>בדיקת קישורים פנימיים</h3>
+      <p>הבדיקה פונה מהדפדפן לכתובות הפנימיות הידועות ולעמודי המאמרים המפורסמים,
+      ומציגה את התשובה האמיתית שהתקבלה.</p>
+      <button type="button" class="btn btn-small" id="admin-seo-check">הפעלת בדיקת קישורים</button>
+      <div id="admin-seo-results" aria-live="polite"></div>
+    </section>
+
+    <section class="admin-card">
+      <h3>כלים חינמיים של גוגל</h3>
+      <p><a href="https://search.google.com/search-console" target="_blank" rel="noopener">Search Console</a>
+      הוא כלי חינמי של גוגל שמראה הופעות בחיפוש, לחיצות ושאילתות שהביאו מבקרים.
+      זו גם החלופה החינמית למעקב אחרי מיקומי מילות מפתח.</p>
+      <p><a href="https://analytics.google.com/" target="_blank" rel="noopener">Analytics</a>
+      הוא כלי חינמי של גוגל למדידת ביקורים. הקישור כאן בלבד, קוד מדידה של Analytics
+      אינו מותקן באתר כרגע, ובינתיים מעקב הצפיות הפנימי החינמי מופיע במסך הסקירה.</p>
+      <p>הפניות קבועות מסוג 301 דורשות שליטה בשרת, ובאחסון Pages אי אפשר להגדיר אותן.
+      החלופה החינמית היא עמוד הפניה רגיל ב HTML כשצריך להעביר כתובת ישנה לחדשה.
+      מעקב מיקומי מילות מפתח בשירות חיצוני בתשלום אינו מופעל כאן.</p>
+    </section>`;
+}
+
+function adminUsersHtml(d) {
+  const lastMap = userLastActivityMap(d);
+  const admins = d.users.filter((u) => u.role === "admin").length;
+  const banned = d.users.filter((u) => u.is_banned).length;
+  const weekAgo = Date.now() - 7 * 86400000;
+  const newWeek = d.users.filter((u) => new Date(u.created_at).getTime() >= weekAgo).length;
+  return `
+    <section class="stats-grid admin-stats">
+      ${adminStatCard(fmtNum(d.counts.profiles), "משתמשים רשומים")}
+      ${adminStatCard(fmtNum(admins), "מנהלים", "מתוך המשתמשים שנטענו")}
+      ${adminStatCard(fmtNum(banned), "חסומים", "מתוך המשתמשים שנטענו")}
+      ${adminStatCard(fmtNum(newWeek), "חדשים השבוע", "מתוך המשתמשים שנטענו")}
+    </section>
+    <section class="admin-card">
+      <label>חיפוש משתמש
+        <input type="search" id="admin-user-search" placeholder="כינוי או שם תצוגה"></label>
+      <div class="table-scroll"><table>
+        <thead><tr><th>כינוי</th><th>שם תצוגה</th><th>תפקיד</th><th>סטטוס</th>
+        <th>הצטרף</th><th>פעילות אחרונה</th><th>פעולות</th></tr></thead>
+        <tbody id="admin-users-body">
+        ${d.users.map((u) => {
+          const last = lastMap.get(u.id);
+          return `<tr data-user-row data-search-text="${esc(u.username + " " + (u.display_name || ""))}">
+          <td><span class="author-line">${avatarHtml(u, "avatar-small")}
+            <a href="#/user/${encodeURIComponent(u.username)}">${esc(u.username)}</a></span></td>
+          <td>${esc(u.display_name || "ללא")}</td>
+          <td>${u.role === "admin" ? `<span class="tag-admin">מנהל</span>` : "משתמש"}</td>
+          <td>${u.is_banned ? `<span class="tag-blocked">חסום</span>` : "פעיל"}</td>
+          <td>${fmtDate(u.created_at)}</td>
+          <td>${last ? `${esc(last.kind)} · ${fmtDate(last.iso)}` : "לא נמצאה בתוכן שנטען"}</td>
+          <td>${u.id === state.user.id ? `<span class="hint">זה אתם</span>` : `
+            <div class="admin-row-actions">
+            <button class="btn btn-ghost btn-small" data-action="admin-toggle-block" data-id="${u.id}" data-val="${u.is_banned}">
+              ${u.is_banned ? "ביטול חסימה" : "חסימה"}</button>
+            <button class="btn btn-ghost btn-small" data-action="admin-toggle-role" data-id="${u.id}" data-val="${u.role}">
+              ${u.role === "admin" ? "הסרת ניהול" : "הפיכה למנהל"}</button>
+            </div>`}</td>
+        </tr>`;
+        }).join("")}
+        </tbody></table></div>
+      <p class="hint" id="admin-user-search-note" aria-live="polite"></p>
+      <p class="hint">פעילות אחרונה מחושבת מהדיונים והתגובות האחרונים שנטענו, לא מנוכחות בזמן אמת.
+      פעולות חסימה ושינוי תפקיד נרשמות ביומן הפעילות כשהטבלה קיימת.</p>
+    </section>`;
+}
+
+function activityRowsHtml(rows, users) {
+  if (!rows) return upgradeNoteHtml("יומן פעילות מנהלים");
+  if (!rows.length) return `<div class="empty">עדיין לא נרשמו פעולות ביומן.</div>`;
+  const names = new Map((users || []).map((u) => [u.id, displayName(u)]));
+  return `<div class="table-scroll"><table>
+    <thead><tr><th>זמן</th><th>מי</th><th>פעולה</th><th>על מה</th><th>פרטים</th></tr></thead>
+    <tbody>${rows.map((row) => {
+      let details = row.details;
+      if (details && typeof details === "object") details = JSON.stringify(details);
+      return `<tr data-search-text="${esc(row.action || "")}">
+        <td>${fmtDate(row.created_at)}</td>
+        <td>${esc(names.get(row.actor_id) || "מנהל")}</td>
+        <td>${esc(row.action || "")}</td>
+        <td>${esc(row.entity_type || "")}${row.entity_id ? ` · ${esc(row.entity_id)}` : ""}</td>
+        <td>${esc(excerpt(details || "", 140))}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+}
+
+function adminSecurityHtml(d) {
+  return `
+    ${freeNoteHtml("הגיבוי והבדיקות כאן חינמיים וידניים. לא הופעל שירות גיבוי בתשלום.")}
+    <section class="admin-card">
+      <h3>ייצוא גיבוי מלא</h3>
+      <p>הקובץ כולל את הטבלאות הנגישות למנהל: משתמשים, קטגוריות, דיונים, תגובות,
+      מאמרים, דיווחים, סקרים, הגדרות אתר, פניות, יומן פעילות וצפיות אחרונות.
+      טבלה שעדיין לא קיימת תסומן בקובץ עם הודעת שגיאה במקום לעצור את הייצוא.</p>
+      <button class="btn btn-small" data-action="admin-export">ייצוא גיבוי נתונים כקובץ JSON</button>
+    </section>
+
+    <section class="admin-card">
+      <h3>בדיקת תקינות</h3>
+      <p>הבדיקה סופרת שורות בטבלאות המרכזיות ובודקת גישה לאחסון התמונות, ומציגה תוצאה אמיתית לכל חלק.</p>
+      <button type="button" class="btn btn-small" id="admin-integrity-check">הפעלת בדיקת תקינות</button>
+      <div id="admin-integrity-results" aria-live="polite"></div>
+    </section>
+
+    <section class="admin-card">
+      <h3>יומן פעילות מנהלים</h3>
+      ${activityRowsHtml(d.activity ? d.activity.slice(0, 30) : null, d.users)}
+    </section>
+
+    <section class="admin-card">
+      <h3>אימות דו שלבי לחשבון Supabase</h3>
+      <p>אימות דו שלבי מוסיף קוד מהטלפון בנוסף לסיסמה כשנכנסים ללוח הבקרה של Supabase,
+      והוא חינמי. ההפעלה נעשית בחשבון האישי בלוח הבקרה, לא מתוך האתר.</p>
+      <a class="btn btn-ghost btn-small" href="https://supabase.com/dashboard/account/security"
+        target="_blank" rel="noopener">פתיחת הגדרות האבטחה ב Supabase</a>
+      <p>גיבוי אוטומטי ושחזור בלחיצה אינם מופעלים מהדשבורד הזה.
+      החלופה החינמית היא ייצוא ידני קבוע מהמסך הזה ושמירת הקובץ במקום בטוח.
+      שחזור מקובץ דורש ייבוא ידני וזהיר ב Supabase, לכן כדאי לשמור כמה עותקים מתאריכים שונים.</p>
+    </section>`;
+}
+
+async function loadMediaFiles(force = false) {
+  if (adminMediaCache && !force) return adminMediaCache;
+  const root = await sb.storage.from(IMAGE_BUCKET).list("", {
+    limit: 200, sortBy: { column: "created_at", order: "desc" },
+  });
+  if (root.error) throw root.error;
+  const entries = root.data || [];
+  const files = [];
+  const folders = [];
+  entries.forEach((entry) => {
+    if (entry.id || entry.metadata) files.push({ ...entry, path: entry.name });
+    else folders.push(entry.name);
+  });
+  for (const folder of folders.slice(0, 40)) {
+    try {
+      const res = await sb.storage.from(IMAGE_BUCKET).list(folder, {
+        limit: 200, sortBy: { column: "created_at", order: "desc" },
+      });
+      (res.data || []).forEach((entry) => {
+        if (entry.id || entry.metadata) {
+          files.push({ ...entry, path: `${folder}/${entry.name}` });
+        }
+      });
+    } catch { /* תיקייה אחת שלא נטענה לא עוצרת את השאר */ }
+  }
+  files.sort((a, b) => new Date(b.created_at || b.updated_at || 0) -
+    new Date(a.created_at || a.updated_at || 0));
+  adminMediaCache = files;
+  return files;
+}
+function mediaListHtml(files) {
+  if (!files.length) return `<div class="empty">לא נמצאו קבצים באחסון התמונות.</div>`;
+  return `<div class="admin-media-grid">${files.map((file) => {
+    const { data } = sb.storage.from(IMAGE_BUCKET).getPublicUrl(file.path);
+    const size = file.metadata?.size;
+    const when = file.updated_at || file.created_at;
+    return `<article class="admin-media-card" data-media-row
+      data-search-text="${esc(file.path)}">
+      <a href="${esc(data.publicUrl)}" target="_blank" rel="noopener">
+        <img src="${esc(data.publicUrl)}" alt="תמונה מהמדיה ${esc(file.name)}" loading="lazy"></a>
+      <strong dir="ltr">${esc(file.path)}</strong>
+      <small>${esc(fmtBytes(size))}${when ? ` · ${fmtDate(when)}` : ""}</small>
+      <div class="admin-row-actions">
+        <a class="btn btn-ghost btn-small" href="${esc(data.publicUrl)}"
+          target="_blank" rel="noopener">קישור ציבורי</a>
+        <button type="button" class="btn btn-danger btn-small"
+          data-admin-media-delete="${esc(file.path)}">מחיקה</button>
+      </div>
+    </article>`;
+  }).join("")}</div>`;
+}
+function adminMediaHtml() {
+  return `
+    <section class="admin-card">
+      <h3>העלאת תמונה עם דחיסה</h3>
+      <p>התמונה מוקטנת בדפדפן לרוחב מרבי של 1600 פיקסלים ונדחסת לפני ההעלאה,
+      כך שהאחסון החינמי נשמר. קובץ GIF מועלה כמו שהוא כדי לא לאבד תנועה.</p>
+      <form id="admin-media-form" class="admin-form">
+        <label>בחירת תמונה
+          <input type="file" name="media_file" required
+            accept="image/jpeg,image/png,image/webp,image/gif"></label>
+        <div class="form-actions">
+          <button class="btn btn-small" type="submit">דחיסה והעלאה</button>
+        </div>
+        <p class="hint" id="admin-media-status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <h3>קבצים באחסון התמונות</h3>
+        <button type="button" class="btn btn-ghost btn-small" id="admin-media-refresh">רענון רשימה</button>
+      </div>
+      <label>חיפוש קובץ
+        <input type="search" id="admin-media-search" placeholder="שם קובץ או תיקייה"></label>
+      <div id="admin-media-list"><div class="loading">טוען קבצים…</div></div>
+    </section>`;
+}
+async function compressImageFile(file) {
+  if (file.type === "image/gif") return file;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / bitmap.width);
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, width, height);
+  if (bitmap.close) bitmap.close();
+  const toBlob = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.82));
+  let blob = await toBlob("image/webp");
+  let ext = "webp";
+  if (!blob || blob.type !== "image/webp") {
+    blob = await toBlob("image/jpeg");
+    ext = "jpg";
+  }
+  if (!blob) throw new Error("דחיסת התמונה נכשלה");
+  const base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "").slice(0, 40) || "image";
+  return new File([blob], `${base}.${ext}`, { type: blob.type });
+}
+
+function settingsFormNote() {
+  return state.settingsAvailable === false
+    ? upgradeNoteHtml("שמירת הגדרות האתר")
+    : `<p class="hint">ההגדרות נטענו מהמסד ויישמרו בו. השינוי נראה באתר מיד אחרי השמירה.</p>`;
+}
+function adminMarketingHtml(d) {
+  const waClicks = d.pageViews
+    ? d.pageViews.filter((v) => v.path === "#/event/whatsapp") : null;
+  return `
+    ${freeNoteHtml("השיווק כאן חינמי לגמרי: חלון קופץ, באנר הודעה ומעקב לחיצות פנימי, בלי שירות בתשלום.")}
+    <section class="admin-card">
+      <h3>חלון קופץ ובאנר הודעה</h3>
+      ${settingsFormNote()}
+      <form id="admin-marketing-form" class="admin-form">
+        <label class="check-label">
+          <input type="checkbox" name="promo_enabled" ${settingBool("promo_enabled") ? "checked" : ""}>
+          החלון הקופץ מופעל</label>
+        <div class="admin-form-grid">
+          <label>מחיר בשקלים
+            <input type="number" name="promo_price" min="0" max="100000" step="1"
+              value="${esc(setting("promo_price"))}"></label>
+          <label>השהיה בשניות לפני ההופעה
+            <input type="number" name="promo_delay_seconds" min="0" max="600" step="1"
+              value="${esc(setting("promo_delay_seconds"))}"></label>
+          <label>כותרת החלון
+            <input type="text" name="promo_title" maxlength="120"
+              value="${esc(setting("promo_title"))}"></label>
+          <label>הודעת וואטסאפ מוכנה
+            <input type="text" name="promo_whatsapp_message" maxlength="300"
+              value="${esc(setting("promo_whatsapp_message"))}"></label>
+        </div>
+        <label>טקסט החלון
+          <textarea name="promo_text" rows="3" maxlength="600">${esc(setting("promo_text"))}</textarea></label>
+        <label class="check-label">
+          <input type="checkbox" name="announcement_enabled"
+            ${settingBool("announcement_enabled") ? "checked" : ""}>
+          באנר הודעה בראש האתר מופעל</label>
+        <label>טקסט הבאנר
+          <input type="text" name="announcement_text" maxlength="240"
+            value="${esc(setting("announcement_text"))}"
+            placeholder="למשל: השבוע פתיחה ממוקדת במחיר מיוחד"></label>
+        <div class="form-actions">
+          <button class="btn btn-small" type="submit">שמירת הגדרות שיווק</button>
+          <button class="btn btn-ghost btn-small" type="button" id="admin-promo-preview">תצוגת החלון עכשיו</button>
+        </div>
+      </form>
+    </section>
+    <section class="admin-card">
+      <h3>לחיצות וואטסאפ</h3>
+      ${waClicks ? `
+        <p>נרשמו ${fmtNum(waClicks.length)} לחיצות וואטסאפ בצפיות האחרונות שנטענו.
+        הלחיצה נרשמת בלי מידע אישי, רק העמוד שממנו לחצו.</p>
+        ${waClicks.length ? `<div class="table-scroll"><table>
+          <thead><tr><th>זמן</th><th>מהעמוד</th></tr></thead>
+          <tbody>${waClicks.slice(0, 20).map((v) => `<tr>
+            <td>${fmtDate(v.created_at)}</td><td dir="ltr">${esc(v.referrer || "")}</td></tr>`).join("")}
+          </tbody></table></div>` : `<div class="empty">עדיין לא נרשמו לחיצות.</div>`}`
+        : upgradeNoteHtml("מעקב לחיצות וואטסאפ")}
+    </section>`;
+}
+
+function adminLeadsHtml(d) {
+  if (!d.leads) {
+    return `<section class="admin-card"><h3>פניות מטופס יצירת הקשר</h3>
+      ${upgradeNoteHtml("שמירת פניות מטופס יצירת הקשר וצפייה בהן כאן")}
+      <p>בינתיים טופס יצירת הקשר ממשיך לשלוח את הפניות באימייל כמו היום.</p></section>`;
+  }
+  const open = d.leads.filter((l) => !l.is_handled).length;
+  return `
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <h3>פניות (${fmtNum(d.leads.length)}) · חדשות ${fmtNum(open)}</h3>
+        <button type="button" class="btn btn-ghost btn-small" id="admin-leads-csv">ייצוא CSV</button>
+      </div>
+      <label>חיפוש פנייה
+        <input type="search" id="admin-lead-search" placeholder="שם, טלפון או תוכן"></label>
+      <div class="table-scroll"><table>
+        <thead><tr><th>זמן</th><th>שם</th><th>טלפון</th><th>הודעה</th><th>מצב</th><th>פעולות</th></tr></thead>
+        <tbody>${d.leads.map((lead) => {
+          const phoneDigits = String(lead.phone || "").replace(/\D/g, "");
+          const isMobile = /^05\d{8}$/.test(phoneDigits) || /^9725\d{8}$/.test(phoneDigits);
+          const wa = "https://wa.me/" + normalizeWhatsapp(lead.phone);
+          return `<tr data-lead-row data-search-text="${esc(lead.full_name + " " + lead.phone + " " + lead.message)}">
+          <td>${fmtDate(lead.created_at)}</td>
+          <td>${esc(lead.full_name)}</td>
+          <td dir="ltr">${esc(lead.phone)}</td>
+          <td>${esc(excerpt(lead.message, 220))}</td>
+          <td>${lead.is_handled ? "טופלה" : "חדשה"}</td>
+          <td><div class="admin-row-actions">
+            ${isMobile ? `<a class="btn btn-ghost btn-small" href="${esc(wa)}" target="_blank" rel="noopener">וואטסאפ</a>` : ""}
+            <a class="btn btn-ghost btn-small" href="tel:${esc(String(lead.phone).replace(/[^\d+]/g, ""))}">חיוג</a>
+            <button type="button" class="btn btn-ghost btn-small"
+              data-admin-lead-toggle="${lead.id}" data-val="${lead.is_handled}">
+              ${lead.is_handled ? "סימון כלא טופלה" : "סימון כטופלה"}</button>
+            <button type="button" class="btn btn-danger btn-small"
+              data-admin-lead-delete="${lead.id}">מחיקה</button>
+          </div></td></tr>`;
+        }).join("") || `<tr><td colspan="6">עדיין אין פניות שמורות.</td></tr>`}
+        </tbody></table></div>
+    </section>`;
+}
+
+function adminActivityHtml(d) {
+  const oldArticles = d.articles.filter((a) =>
+    Date.now() - new Date(a.updated_at || a.created_at).getTime() > 90 * 86400000);
+  return `
+    <section class="admin-card">
+      <h3>המלצות מהנתונים</h3>
+      ${recommendationsHtml(d)}
+    </section>
+    <section class="admin-card">
+      <h3>יומן פעילות מנהלים</h3>
+      ${activityRowsHtml(d.activity, d.users)}
+    </section>
+    <div class="admin-two">
+      <section class="admin-card">
+        <h3>תוכן אחרון</h3>
+        <ul class="admin-simple-list">
+          ${d.recentThreads.slice(0, 8).map((t) => `<li data-search-text="${esc(t.title)}">
+            <a href="#/thread/${t.id}">${esc(t.title)}</a>
+            <span>דיון · ${fmtDate(t.created_at)}</span></li>`).join("")}
+          ${d.articles.slice(0, 8).map((a) => `<li data-search-text="${esc(a.title)}">
+            <a href="#/blog/${esc(a.slug)}">${esc(a.title)}</a>
+            <span>מאמר · ${fmtDate(a.created_at)}</span></li>`).join("")}
+          ${d.recentPosts.slice(0, 8).map((p) => `<li data-search-text="${esc(excerpt(p.body, 80))}">
+            <a href="#/thread/${p.thread_id}">${esc(excerpt(p.body, 80))}</a>
+            <span>תגובה · ${fmtDate(p.created_at)}</span></li>`).join("")}
+        </ul>
+      </section>
+      <section class="admin-card">
+        <h3>מאמרים ישנים</h3>
+        ${oldArticles.length ? `<ul class="admin-simple-list">${oldArticles.map((a) => `
+          <li data-search-text="${esc(a.title)}">
+            <a href="#/blog/edit/${esc(a.slug)}">${esc(a.title)}</a>
+            <span>עודכן ${fmtDate(a.updated_at || a.created_at)}</span></li>`).join("")}</ul>`
+          : `<div class="empty">אין מאמרים שלא עודכנו מעל תשעים יום.</div>`}
+      </section>
+    </div>`;
+}
+
+function adminPerformanceHtml() {
+  const pageSpeed = "https://pagespeed.web.dev/analysis?url=" + encodeURIComponent(SITE_URL);
+  return `
+    ${freeNoteHtml("מדידת הביצועים כאן חינמית ומקומית מהדפדפן. לא הופעל שירות ניטור בתשלום.")}
+    <section class="admin-card">
+      <h3>מדידת עמודים מרכזיים</h3>
+      <p>המדידה פונה מהדפדפן הנוכחי לעמודים המרכזיים ומציגה זמן תגובה וגודל אמיתיים.
+      התוצאה תלויה בחיבור שלכם באותו רגע.</p>
+      <button type="button" class="btn btn-small" id="admin-perf-check">הפעלת מדידה</button>
+      <div id="admin-perf-results" aria-live="polite"></div>
+    </section>
+    <section class="admin-card">
+      <h3>תמונות כבדות במדיה</h3>
+      <div id="admin-heavy-media"><div class="loading">טוען רשימת מדיה…</div></div>
+    </section>
+    <section class="admin-card">
+      <h3>בדיקה חינמית של גוגל</h3>
+      <p>PageSpeed Insights הוא כלי חינמי של גוגל לבדיקת מהירות וחוויית משתמש.</p>
+      <a class="btn btn-ghost btn-small" href="${esc(pageSpeed)}" target="_blank" rel="noopener">
+        פתיחת PageSpeed Insights לאתר</a>
+    </section>`;
+}
+
+const ADMIN_STOP_WORDS = new Set(["של", "את", "על", "עם", "הוא", "היא", "זה", "זו", "מה", "איך",
+  "למה", "כדי", "גם", "או", "אם", "לא", "כן", "בין", "אחרי", "לפני", "כל", "יש", "אין",
+  "מאמר", "טארוט", "קלף", "קלפי", "משה", "זוהר"]);
+function significantWords(text) {
+  return new Set(String(text || "").toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/)
+    .map((w) => w.trim()).filter((w) => w.length >= 3 && !ADMIN_STOP_WORDS.has(w)));
+}
+function wordSimilarity(a, b) {
+  const left = significantWords(a);
+  const right = significantWords(b);
+  if (!left.size || !right.size) return 0;
+  const shared = [...left].filter((w) => right.has(w)).length;
+  return shared / Math.max(left.size, right.size);
+}
+function duplicatePairs(d) {
+  const pairs = [];
+  for (let i = 0; i < d.articles.length; i++) {
+    for (let j = i + 1; j < d.articles.length; j++) {
+      const score = wordSimilarity(d.articles[i].title, d.articles[j].title);
+      if (score >= 0.35) pairs.push({ a: d.articles[i], b: d.articles[j], score });
+    }
+  }
+  return pairs.sort((x, y) => y.score - x.score).slice(0, 20);
+}
+function internalLinkSuggestions(d) {
+  const suggestions = [];
+  for (let i = 0; i < d.articles.length; i++) {
+    for (let j = 0; j < d.articles.length; j++) {
+      if (i === j) continue;
+      const from = d.articles[i];
+      const to = d.articles[j];
+      if (!from.is_published || !to.is_published) continue;
+      if (String(from.body || "").includes(to.slug)) continue;
+      const fromWords = significantWords(from.title + " " + (from.excerpt || ""));
+      const toWords = significantWords(to.title + " " + (to.excerpt || ""));
+      const shared = [...fromWords].filter((w) => toWords.has(w));
+      if (shared.length >= 2) suggestions.push({ from, to, shared });
+    }
+  }
+  return suggestions.sort((a, b) => b.shared.length - a.shared.length).slice(0, 20);
+}
+function monthlyReportText(d) {
+  const in30 = (rows) => rows.length;
+  const lines = [
+    `דוח חודשי של ${siteName()}`,
+    `הופק בתאריך ${new Date().toLocaleDateString("he-IL")}`,
+    "",
+    `משתמשים רשומים: ${d.counts.profiles}`,
+    `דיונים: ${d.counts.threads}`,
+    `תגובות: ${d.counts.posts}`,
+    `מאמרים: ${d.counts.articles}`,
+    `דיווחים פתוחים: ${d.counts.openReports}`,
+    `צפיות במאמרים: ${d.viewsSum.articles}`,
+    `צפיות בדיונים: ${d.viewsSum.threads}`,
+    "",
+    "פעילות בשלושים הימים האחרונים לפי תאריך יצירה:",
+    `דיונים חדשים: ${in30(d.dates.threads)}`,
+    `תגובות חדשות: ${in30(d.dates.posts)}`,
+    `משתמשים חדשים: ${in30(d.dates.profiles)}`,
+    `מאמרים חדשים: ${in30(d.dates.articles)}`,
+    "",
+    d.pageViews
+      ? `צפיות בעמודים בצפיות האחרונות שנטענו: ${d.pageViews.length}`
+      : "מעקב צפיות בעמודים עדיין לא פעיל, יש להריץ את upgrade4.sql",
+    d.pageViews
+      ? `לחיצות וואטסאפ בצפיות האחרונות שנטענו: ${d.pageViews.filter((v) => v.path === "#/event/whatsapp").length}`
+      : "מעקב לחיצות וואטסאפ עדיין לא פעיל, יש להריץ את upgrade4.sql",
+    d.leads
+      ? `פניות שמורות: ${d.leads.length}, מהן חדשות: ${d.leads.filter((l) => !l.is_handled).length}`
+      : "פניות שמורות עדיין לא פעילות, יש להריץ את upgrade4.sql",
+    "",
+    "מאמרים מובילים לפי צפיות:",
+    ...[...d.articles].sort((a, b) => Number(b.views_count || 0) - Number(a.views_count || 0))
+      .slice(0, 10).map((a) => `${a.title}: ${a.views_count || 0} צפיות`),
+    "",
+    "דיונים מובילים לפי צפיות:",
+    ...d.popularThreads.slice(0, 10)
+      .map((t) => `${t.title}: ${t.views_count || 0} צפיות, ${t.likes_count || 0} מעניין`),
+  ];
+  return lines.join("\n");
+}
+function adminToolsHtml(d) {
+  const dupes = duplicatePairs(d);
+  const links = internalLinkSuggestions(d);
+  return `
+    ${freeNoteHtml("כלי העזר כאן מקומיים וחינמיים לגמרי. אין בינה חיצונית בלי מפתח, לא הופעל שירות בתשלום ולא נשלח תוכן החוצה.")}
+    <section class="admin-card">
+      <h3>מחולל כותרות וכותרות חיפוש מתבניות</h3>
+      <form id="admin-title-form" class="admin-form">
+        <label>נושא המאמר
+          <input type="text" name="topic" required maxlength="120"
+            placeholder="למשל: קלף הירח באהבה"></label>
+        <div class="form-actions">
+          <button class="btn btn-small" type="submit">יצירת הצעות</button>
+        </div>
+      </form>
+      <div id="admin-title-results" aria-live="polite"></div>
+    </section>
+    <section class="admin-card">
+      <h3>בדיקת כפילות מאמרים</h3>
+      <p class="hint">ההשוואה נעשית לפי מילים משותפות בכותרות המאמרים שנטענו.</p>
+      ${dupes.length ? `<ul class="admin-simple-list">${dupes.map((pair) => `
+        <li data-search-text="${esc(pair.a.title + " " + pair.b.title)}">
+          <span><a href="#/blog/${esc(pair.a.slug)}">${esc(pair.a.title)}</a> וגם
+          <a href="#/blog/${esc(pair.b.slug)}">${esc(pair.b.title)}</a></span>
+          <span>דמיון כותרת ${Math.round(pair.score * 100)} אחוז</span></li>`).join("")}</ul>`
+        : `<div class="empty">לא נמצאו כותרות דומות במידה חריגה.</div>`}
+    </section>
+    <section class="admin-card">
+      <h3>הצעות קישורים פנימיים בין מאמרים</h3>
+      <p class="hint">ההצעות מבוססות על מילים משותפות בכותרת ובתקציר, ורק כשעוד אין קישור בגוף המאמר.</p>
+      ${links.length ? `<ul class="admin-simple-list">${links.map((item) => `
+        <li data-search-text="${esc(item.from.title + " " + item.to.title)}">
+          <span>מתוך <a href="#/blog/edit/${esc(item.from.slug)}">${esc(item.from.title)}</a>
+          לקשר אל <a href="#/blog/${esc(item.to.slug)}">${esc(item.to.title)}</a></span>
+          <span>מילים משותפות: ${esc(item.shared.join(", "))}</span></li>`).join("")}</ul>`
+        : `<div class="empty">לא נמצאו הצעות קישור מהנתונים הנוכחיים.</div>`}
+    </section>
+    <section class="admin-card">
+      <h3>דוח חודשי מהנתונים האמיתיים</h3>
+      <div class="actions">
+        <button type="button" class="btn btn-small" id="admin-report-txt">הורדת דוח טקסט</button>
+        <button type="button" class="btn btn-ghost btn-small" id="admin-report-csv">הורדת דוח CSV</button>
+      </div>
+    </section>`;
+}
+
+function adminSettingsHtml() {
+  return `
+    ${freeNoteHtml("ההגדרות נשמרות במסד החינמי הקיים. לא נדרש תשלום או מנוי.")}
+    <section class="admin-card">
+      <h3>הגדרות אתר</h3>
+      ${settingsFormNote()}
+      <form id="admin-settings-form" class="admin-form">
+        <div class="admin-form-grid">
+          <label>שם האתר
+            <input type="text" name="site_name" maxlength="120" value="${esc(setting("site_name"))}"></label>
+          <label>סלוגן
+            <input type="text" name="site_slogan" maxlength="160" value="${esc(setting("site_slogan"))}"></label>
+          <label>מספר וואטסאפ
+            <input type="tel" name="whatsapp_number" maxlength="24" dir="ltr"
+              value="${esc(setting("whatsapp_number"))}"></label>
+          <label>אימייל ליצירת קשר
+            <input type="email" name="contact_email" maxlength="160" dir="ltr"
+              value="${esc(setting("contact_email"))}"></label>
+        </div>
+        <p class="hint">מספר הוואטסאפ מעדכן את הכפתור הצף ואת הקישורים המרכזיים באתר.
+        אם השדה ריק או לא תקין, האתר חוזר למספר ברירת המחדל.
+        שינוי אימייל הקשר עשוי לדרוש אישור חד פעמי מהשירות החינמי ששולח את הטופס.</p>
+        <div class="form-actions">
+          <button class="btn btn-small" type="submit">שמירת הגדרות</button>
+        </div>
+      </form>
+    </section>
+    <section class="admin-card">
+      <h3>ייצוא נתונים</h3>
+      <p>ייצוא מלא של הטבלאות הנגישות כקובץ JSON לשמירה אישית.</p>
+      <button class="btn btn-ghost btn-small" data-action="admin-export">ייצוא גיבוי נתונים כקובץ JSON</button>
+    </section>`;
+}
+
+function filterRows(input, rowSelector, noteEl) {
+  const q = input.value.trim().toLowerCase();
+  let visible = 0;
+  document.querySelectorAll(rowSelector).forEach((row) => {
+    const show = !q || String(row.dataset.searchText || row.textContent)
+      .toLowerCase().includes(q);
+    row.hidden = !show;
+    if (show) visible++;
+  });
+  if (noteEl) noteEl.textContent = q ? `נמצאו ${fmtNum(visible)} תוצאות` : "";
+  return visible;
+}
+
+function bindAdminContent(d) {
+  const search = document.getElementById("admin-article-search");
+  if (search) search.addEventListener("input", () =>
+    filterRows(search, "[data-article-row]",
+      document.getElementById("admin-article-search-note")));
+  bindArticleDelete(app, () => viewAdmin("content"));
+  app.querySelectorAll("[data-admin-article-duplicate]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const source = d.articles.find((a) => Number(a.id) === Number(btn.dataset.adminArticleDuplicate));
+      if (!source) { toast("המאמר לא נמצא", true); return; }
+      btn.disabled = true;
+      const suffix = Date.now().toString(36);
+      const payload = {
+        title: source.title + " עותק",
+        slug: source.slug.slice(0, 100) + "-copy-" + suffix,
+        excerpt: source.excerpt || null,
+        body: source.body,
+        cover_image: source.cover_image || null,
+        is_published: false,
+        author_id: state.user.id,
+      };
+      let { error } = await sb.from("articles").insert({
+        ...payload,
+        publish_at: null,
+        meta_title: source.meta_title || null,
+        meta_description: source.meta_description || null,
+      });
+      if (error && /publish_at|meta_title|meta_description|column|schema cache/i
+        .test(error.message || "")) {
+        ({ error } = await sb.from("articles").insert(payload));
+      }
+      btn.disabled = false;
+      if (error) { toast(errText(error), true); return; }
+      await logActivity("שכפול מאמר", "article", source.id, { from: source.slug, to: payload.slug });
+      toast("המאמר שוכפל כטיוטה");
+      viewAdmin("content");
+    });
+  });
+  app.querySelectorAll("[data-admin-article-toggle]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const published = btn.dataset.val === "true";
+      btn.disabled = true;
+      const { error } = await sb.from("articles")
+        .update({ is_published: !published }).eq("id", btn.dataset.adminArticleToggle);
+      btn.disabled = false;
+      if (error) { toast(errText(error), true); return; }
+      await logActivity(published ? "העברת מאמר לטיוטה" : "פרסום מאמר",
+        "article", btn.dataset.adminArticleToggle, {});
+      toast(published ? "המאמר עבר לטיוטה" : "המאמר פורסם");
+      viewAdmin("content");
+    });
+  });
+  app.querySelectorAll("[data-admin-article-revisions]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const article = d.articles.find((a) =>
+        Number(a.id) === Number(btn.dataset.adminArticleRevisions));
+      const box = document.getElementById("admin-revisions-box");
+      if (!article || !box) return;
+      box.innerHTML = `<div class="loading">טוען גרסאות קודמות…</div>`;
+      box.innerHTML = await articleRevisionsHtml(article);
+      bindRevisionRestore(box, () => viewAdmin("content"));
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  const form = document.getElementById("category-form");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const id = fd.get("id");
+      const payload = {
+        name: fd.get("name").trim(),
+        slug: fd.get("slug").trim().toLowerCase(),
+        description: fd.get("description").trim() || null,
+        icon: fd.get("icon").trim() || null,
+        sort_order: parseInt(fd.get("sort_order"), 10) || 0,
+        parent_id: fd.get("parent_id") ? Number(fd.get("parent_id")) : null,
+      };
+      if (payload.parent_id && id && Number(id) === payload.parent_id) {
+        toast("קטגוריה לא יכולה להיות האב של עצמה", true);
+        return;
+      }
+      const { error } = id
+        ? await sb.from("categories").update(payload).eq("id", id)
+        : await sb.from("categories").insert(payload);
+      if (error) { toast(errText(error), true); return; }
+      await logActivity(id ? "עריכת קטגוריה" : "יצירת קטגוריה",
+        "category", id || payload.slug, { slug: payload.slug, name: payload.name });
+      toast("הקטגוריה נשמרה");
+      await loadCategories();
+      viewAdmin("content");
+    });
+    document.getElementById("cat-form-reset").addEventListener("click", () => {
+      form.reset();
+      form.elements.namedItem("id").value = "";
+      document.getElementById("cat-form-title").textContent = "הוספת קטגוריה";
+      toast("הטופס נוקה");
+    });
+  }
+}
+
+async function fetchCheck(url) {
+  const started = performance.now();
+  const isPage = url === "./" || url.endsWith("/") || url.endsWith(".html");
+  try {
+    let response;
+    let size = 0;
+    let pageTitle = "";
+    let pageDescription = "";
+    if (isPage) {
+      response = await fetch(url, { method: "GET", cache: "no-store" });
+      const text = await response.text();
+      size = new Blob([text]).size;
+      const doc = new DOMParser().parseFromString(text, "text/html");
+      pageTitle = doc.querySelector("title")?.textContent?.trim() || "";
+      pageDescription = doc.querySelector('meta[name="description"]')
+        ?.getAttribute("content")?.trim() || "";
+    } else {
+      response = await fetch(url, { method: "HEAD", cache: "no-store" });
+      size = Number(response.headers.get("content-length") || 0);
+      if (response.status === 405 || response.status === 501) {
+        response = await fetch(url, { method: "GET", cache: "no-store" });
+        size = (await response.clone().blob()).size;
+      }
+    }
+    return {
+      ok: response.ok, status: response.status,
+      ms: Math.round(performance.now() - started), size, pageTitle, pageDescription,
+    };
+  } catch {
+    return { ok: false, status: 0, ms: Math.round(performance.now() - started),
+      size: 0, pageTitle: "", pageDescription: "" };
+  }
+}
+function bindAdminSeo(d) {
+  const btn = document.getElementById("admin-seo-check");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    const box = document.getElementById("admin-seo-results");
+    btn.disabled = true;
+    box.innerHTML = `<div class="loading">בודק קישורים…</div>`;
+    const targets = [
+      ...ADMIN_STATIC_PAGES.map((page) => ({ label: page.label, url: page.path || "./" })),
+      { label: "מפת האתר", url: "sitemap.xml" },
+      { label: "קובץ הרובוטים", url: "robots.txt" },
+      { label: "קובץ מידע לכלי בינה", url: "llms.txt" },
+      ...d.articles.filter(isArticlePublic).slice(0, 30)
+        .map((a) => ({ label: a.title, url: `blog/${a.slug}.html` })),
+    ];
+    const rows = [];
+    for (const target of targets) {
+      const result = await fetchCheck(target.url);
+      rows.push({ ...target, ...result });
+    }
+    const broken = rows.filter((row) => !row.ok);
+    box.innerHTML = `
+      <p>${broken.length
+        ? `נמצאו ${fmtNum(broken.length)} כתובות שלא החזירו תשובה תקינה מתוך ${fmtNum(rows.length)}.`
+        : `כל ${fmtNum(rows.length)} הכתובות שנבדקו החזירו תשובה תקינה.`}</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th>מצב</th><th>עמוד</th><th>כתובת</th><th>כותרת ותיאור בעמוד</th><th>קוד תשובה</th><th>זמן</th></tr></thead>
+        <tbody>${rows.map((row) => `<tr>
+          <td>${row.ok ? "✓ תקין" : "✗ בעיה"}</td>
+          <td>${esc(row.label)}</td><td dir="ltr">${esc(row.url)}</td>
+          <td>${row.pageTitle || row.pageDescription
+            ? `${esc(excerpt(row.pageTitle, 80))}<br><small>${esc(excerpt(row.pageDescription, 120))}</small>`
+            : "לא נבדק לקובץ זה"}</td>
+          <td>${row.status || "אין תשובה"}</td><td>${fmtNum(row.ms)} מילישניות</td></tr>`).join("")}
+        </tbody></table></div>`;
+    btn.disabled = false;
+    toast(broken.length ? "הבדיקה הסתיימה ויש כתובות לבדוק" : "כל הקישורים שנבדקו תקינים",
+      broken.length > 0);
+  });
+}
+
+function bindAdminSecurity() {
+  const btn = document.getElementById("admin-integrity-check");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    const box = document.getElementById("admin-integrity-results");
+    btn.disabled = true;
+    box.innerHTML = `<div class="loading">בודק תקינות…</div>`;
+    const tables = [
+      ["profiles", "משתמשים"], ["categories", "קטגוריות"], ["threads", "דיונים"],
+      ["posts", "תגובות"], ["articles", "מאמרים"], ["reports", "דיווחים"],
+      ["polls", "סקרים"], ["site_settings", "הגדרות אתר"],
+      ["contact_leads", "פניות"], ["activity_log", "יומן פעילות"],
+      ["page_views", "צפיות בעמודים"], ["article_revisions", "גרסאות מאמרים"],
+    ];
+    const rows = [];
+    for (const [table, label] of tables) {
+      const res = await countQuery(table);
+      rows.push({
+        label, ok: !res.error, count: res.count,
+        note: res.error ? "לא נגיש, ייתכן שיש להריץ את upgrade4.sql" : "נגיש",
+      });
+    }
+    try {
+      const storage = await sb.storage.from(IMAGE_BUCKET).list("", { limit: 1 });
+      rows.push({
+        label: "אחסון תמונות", ok: !storage.error, count: null,
+        note: storage.error ? errText(storage.error) : "נגיש",
+      });
+    } catch {
+      rows.push({ label: "אחסון תמונות", ok: false, count: null, note: "לא נגיש" });
+    }
+    const failed = rows.filter((row) => !row.ok);
+    box.innerHTML = `<div class="table-scroll"><table>
+      <thead><tr><th>מצב</th><th>חלק</th><th>שורות</th><th>הערה</th></tr></thead>
+      <tbody>${rows.map((row) => `<tr>
+        <td>${row.ok ? "✓" : "✗"}</td><td>${esc(row.label)}</td>
+        <td>${row.count === null || row.count === undefined ? "לא נספר" : fmtNum(row.count)}</td>
+        <td>${esc(row.note)}</td></tr>`).join("")}</tbody></table></div>`;
+    btn.disabled = false;
+    toast(failed.length ? "הבדיקה הסתיימה ויש חלקים לא נגישים" : "כל החלקים שנבדקו תקינים",
+      failed.length > 0);
+  });
+}
+
+function bindAdminMedia() {
+  const listBox = document.getElementById("admin-media-list");
+  const search = document.getElementById("admin-media-search");
+  const renderList = async (force = false) => {
+    listBox.innerHTML = `<div class="loading">טוען קבצים…</div>`;
+    try {
+      const files = await loadMediaFiles(force);
+      listBox.innerHTML = `<p class="hint">נמצאו ${fmtNum(files.length)} קבצים.</p>` +
+        mediaListHtml(files);
+      listBox.querySelectorAll("[data-admin-media-delete]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const path = btn.dataset.adminMediaDelete;
+          if (!confirm("למחוק את הקובץ מהאחסון? אם הוא מופיע בעמוד כלשהו, התמונה שם תישבר.")) return;
+          btn.disabled = true;
+          const { error } = await sb.storage.from(IMAGE_BUCKET).remove([path]);
+          btn.disabled = false;
+          if (error) { toast(errText(error), true); return; }
+          adminMediaCache = null;
+          await logActivity("מחיקת קובץ מדיה", "media", path, { path });
+          toast("הקובץ נמחק");
+          renderList(true);
+        });
+      });
+      if (search?.value) filterRows(search, "[data-media-row]");
+    } catch (error) {
+      listBox.innerHTML = `<div class="error-box">${esc(errText(error))}</div>`;
+      toast("טעינת המדיה נכשלה", true);
+    }
+  };
+  renderList();
+  document.getElementById("admin-media-refresh")?.addEventListener("click", async () => {
+    await renderList(true);
+    toast("רשימת המדיה רועננה");
+  });
+  search?.addEventListener("input", () => filterRows(search, "[data-media-row]"));
+  const form = document.getElementById("admin-media-form");
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const file = new FormData(form).get("media_file");
+    const status = document.getElementById("admin-media-status");
+    if (!file || !file.size) { toast("יש לבחור תמונה", true); return; }
+    if (!IMAGE_TYPES.includes(file.type)) {
+      toast("אפשר להעלות תמונות מסוג JPG, PNG, WEBP או GIF בלבד", true);
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      toast("התמונה המקורית גדולה מדי, הגודל המרבי לפני דחיסה הוא 20 מגה", true);
+      return;
+    }
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    try {
+      status.textContent = "דוחס את התמונה בדפדפן…";
+      const compressed = await compressImageFile(file);
+      if (compressed.size > MAX_IMAGE_BYTES) {
+        throw new Error("גם אחרי הדחיסה התמונה גדולה מחמישה מגה");
+      }
+      const ext = compressed.name.split(".").pop() || "jpg";
+      const path = `${state.user.id}/admin-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      status.textContent = `מעלה תמונה בגודל ${fmtBytes(compressed.size)}…`;
+      const { error } = await sb.storage.from(IMAGE_BUCKET)
+        .upload(path, compressed, { contentType: compressed.type, upsert: false });
+      if (error) throw error;
+      adminMediaCache = null;
+      await logActivity("העלאת תמונה למדיה", "media", path,
+        { path, size: compressed.size, original_size: file.size });
+      form.reset();
+      status.textContent = `התמונה הועלתה. גודל מקורי ${fmtBytes(file.size)}, גודל אחרי דחיסה ${fmtBytes(compressed.size)}.`;
+      toast("התמונה הועלתה למדיה");
+      renderList(true);
+    } catch (error) {
+      status.textContent = "";
+      toast(errText(error), true);
+    }
+    btn.disabled = false;
+  });
+}
+
+function bindSettingsForm(formId, buildEntries, successText, actionLabel) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    try {
+      const entries = buildEntries(new FormData(form));
+      await saveSiteSettings(entries);
+      await logActivity(actionLabel, "site_settings", null, { keys: Object.keys(entries) });
+      toast(successText);
+      viewAdmin(state.adminTab);
+    } catch (error) {
+      toast("השמירה נכשלה. ייתכן שיש להריץ את upgrade4.sql. " + errText(error), true);
+    }
+    btn.disabled = false;
+  });
+}
+function bindAdminMarketing() {
+  bindSettingsForm("admin-marketing-form", (fd) => ({
+    promo_enabled: fd.get("promo_enabled") === "on" ? "true" : "false",
+    promo_price: String(fd.get("promo_price") || "").trim(),
+    promo_delay_seconds: String(fd.get("promo_delay_seconds") || "25").trim(),
+    promo_title: String(fd.get("promo_title") || "").trim(),
+    promo_text: String(fd.get("promo_text") || "").trim(),
+    promo_whatsapp_message: String(fd.get("promo_whatsapp_message") || "").trim(),
+    announcement_enabled: fd.get("announcement_enabled") === "on" ? "true" : "false",
+    announcement_text: String(fd.get("announcement_text") || "").trim(),
+  }), "הגדרות השיווק נשמרו", "עדכון הגדרות שיווק");
+  document.getElementById("admin-promo-preview")?.addEventListener("click", () => {
+    const form = document.getElementById("admin-marketing-form");
+    const fd = form ? new FormData(form) : null;
+    const backup = { ...state.settings };
+    if (fd) {
+      state.settings.promo_enabled = fd.get("promo_enabled") === "on" ? "true" : "false";
+      state.settings.promo_price = String(fd.get("promo_price") || "");
+      state.settings.promo_title = String(fd.get("promo_title") || "");
+      state.settings.promo_text = String(fd.get("promo_text") || "");
+      state.settings.promo_whatsapp_message = String(fd.get("promo_whatsapp_message") || "");
+    }
+    if (!settingBool("promo_enabled")) {
+      state.settings = backup;
+      toast("החלון הקופץ כבוי בטופס", true);
+      return;
+    }
+    promoShownThisVisit = false;
+    showPromoPopup();
+    state.settings = backup;
+    toast("מוצגת תצוגה לפי הטופס. כדי להחיל באתר יש לשמור");
+  });
+}
+function bindAdminSettings() {
+  bindSettingsForm("admin-settings-form", (fd) => ({
+    site_name: String(fd.get("site_name") || "").trim() || BRAND_NAME,
+    site_slogan: String(fd.get("site_slogan") || "").trim() || BRAND_SLOGAN,
+    whatsapp_number: normalizeWhatsapp(fd.get("whatsapp_number")),
+    contact_email: String(fd.get("contact_email") || "").trim(),
+  }), "ההגדרות נשמרו", "עדכון הגדרות אתר");
+}
+
+function bindAdminLeads(d) {
+  const search = document.getElementById("admin-lead-search");
+  search?.addEventListener("input", () => filterRows(search, "[data-lead-row]"));
+  app.querySelectorAll("[data-admin-lead-toggle]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const handled = btn.dataset.val === "true";
+      btn.disabled = true;
+      const { error } = await sb.from("contact_leads")
+        .update({ is_handled: !handled }).eq("id", btn.dataset.adminLeadToggle);
+      btn.disabled = false;
+      if (error) { toast(errText(error), true); return; }
+      await logActivity(handled ? "סימון פנייה כלא טופלה" : "סימון פנייה כטופלה",
+        "contact_lead", btn.dataset.adminLeadToggle, {});
+      toast(handled ? "הפנייה סומנה כלא טופלה" : "הפנייה סומנה כטופלה");
+      viewAdmin("leads");
+    });
+  });
+  app.querySelectorAll("[data-admin-lead-delete]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!confirm("למחוק את הפנייה לצמיתות?")) return;
+      btn.disabled = true;
+      const { error } = await sb.from("contact_leads")
+        .delete().eq("id", btn.dataset.adminLeadDelete);
+      btn.disabled = false;
+      if (error) { toast(errText(error), true); return; }
+      await logActivity("מחיקת פנייה", "contact_lead", btn.dataset.adminLeadDelete, {});
+      toast("הפנייה נמחקה");
+      viewAdmin("leads");
+    });
+  });
+  document.getElementById("admin-leads-csv")?.addEventListener("click", async () => {
+    const rows = [["זמן", "שם מלא", "טלפון", "הודעה", "טופלה"],
+      ...(d.leads || []).map((lead) => [lead.created_at, lead.full_name, lead.phone,
+        lead.message, lead.is_handled ? "כן" : "לא"])];
+    const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\n");
+    downloadFile(`contact-leads-${new Date().toISOString().slice(0, 10)}.csv`,
+      csv, "text/csv;charset=utf-8");
+    await logActivity("ייצוא פניות", "contact_leads", null, { count: (d.leads || []).length });
+    toast("קובץ הפניות הורד");
+  });
+}
+
+function bindAdminPerformance() {
+  document.getElementById("admin-perf-check")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const box = document.getElementById("admin-perf-results");
+    btn.disabled = true;
+    box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
+    const targets = [
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=29"],
+      ["קוד האתר", "assets/app.js?v=29"], ["בלוג", "blog/"],
+      ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
+      ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
+      ["הורוסקופ", "horoscope.html"],
+    ];
+    const rows = [];
+    for (const [label, url] of targets) {
+      const started = performance.now();
+      try {
+        const response = await fetch(url, { cache: "no-store" });
+        const blob = await response.blob();
+        rows.push({ label, url, ok: response.ok, status: response.status,
+          ms: Math.round(performance.now() - started), size: blob.size });
+      } catch {
+        rows.push({ label, url, ok: false, status: 0,
+          ms: Math.round(performance.now() - started), size: 0 });
+      }
+    }
+    box.innerHTML = `<div class="table-scroll"><table>
+      <thead><tr><th>מצב</th><th>עמוד</th><th>זמן</th><th>גודל</th><th>קוד תשובה</th></tr></thead>
+      <tbody>${rows.map((row) => `<tr>
+        <td>${row.ok ? "✓" : "✗"}</td><td>${esc(row.label)}</td>
+        <td>${fmtNum(row.ms)} מילישניות</td><td>${esc(fmtBytes(row.size))}</td>
+        <td>${row.status || "אין תשובה"}</td></tr>`).join("")}</tbody></table></div>
+      <p class="hint">הגודל הוא גודל קובץ העמוד עצמו, בלי תמונות וקבצים נוספים שהדפדפן טוען אחר כך.</p>`;
+    btn.disabled = false;
+    toast(rows.some((row) => !row.ok) ? "המדידה הסתיימה ויש עמודים לבדוק" : "המדידה הסתיימה",
+      rows.some((row) => !row.ok));
+  });
+  const heavy = document.getElementById("admin-heavy-media");
+  if (heavy) {
+    loadMediaFiles().then((files) => {
+      const sorted = [...files].sort((a, b) =>
+        Number(b.metadata?.size || 0) - Number(a.metadata?.size || 0)).slice(0, 15);
+      heavy.innerHTML = sorted.length ? `<div class="table-scroll"><table>
+        <thead><tr><th>קובץ</th><th>גודל</th><th>עודכן</th></tr></thead>
+        <tbody>${sorted.map((file) => {
+          const { data } = sb.storage.from(IMAGE_BUCKET).getPublicUrl(file.path);
+          return `<tr data-search-text="${esc(file.path)}">
+            <td><a href="${esc(data.publicUrl)}" target="_blank" rel="noopener" dir="ltr">${esc(file.path)}</a></td>
+            <td>${esc(fmtBytes(file.metadata?.size))}</td>
+            <td>${file.updated_at || file.created_at ? fmtDate(file.updated_at || file.created_at) : "לא ידוע"}</td></tr>`;
+        }).join("")}</tbody></table></div>
+        <p class="hint">תמונות כבדות במיוחד כדאי להעלות מחדש דרך מסך המדיה, שם הן נדחסות לפני ההעלאה.</p>`
+        : `<div class="empty">לא נמצאו קבצים במדיה.</div>`;
+    }, (error) => {
+      heavy.innerHTML = `<div class="error-box">${esc(errText(error))}</div>`;
+    });
+  }
+}
+
+function bindAdminTools(d) {
+  const form = document.getElementById("admin-title-form");
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const topic = String(new FormData(form).get("topic") || "").trim();
+    if (!topic) { toast("יש להזין נושא", true); return; }
+    adminGeneratedItems = [
+      `${topic}: מדריך ברור ומעשי`,
+      `מה חשוב לדעת על ${topic}`,
+      `${topic} צעד אחר צעד`,
+      `שאלות נפוצות על ${topic} ותשובות פשוטות`,
+      `איך לפרש נכון: ${topic}`,
+      `${topic} למתחילים ולמתקדמים`,
+      `הטעויות הנפוצות בנושא ${topic}`,
+      `${topic}: סמלים, משמעות ודוגמאות מהחיים`,
+      `כותרת חיפוש: ${topic} | משה זוהר פורום הטארוט והמיסטיקה`,
+      `תיאור חיפוש: מדריך בעברית על ${topic} עם הסבר ברור, סמלים, דוגמאות וטיפים מעשיים מאת משה זוהר.`,
+    ];
+    const box = document.getElementById("admin-title-results");
+    box.innerHTML = `<ul class="admin-simple-list">${adminGeneratedItems.map((item, i) => `
+      <li><span>${esc(item)}</span>
+      <button type="button" class="btn btn-ghost btn-small" data-admin-copy="${i}">העתקה</button></li>`).join("")}</ul>`;
+    box.querySelectorAll("[data-admin-copy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const text = adminGeneratedItems[Number(btn.dataset.adminCopy)];
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("הטקסט הועתק");
+        } catch {
+          toast("ההעתקה האוטומטית נכשלה, אפשר לסמן ולהעתיק ידנית", true);
+        }
+      });
+    });
+    toast("ההצעות מוכנות");
+  });
+  document.getElementById("admin-report-txt")?.addEventListener("click", async () => {
+    downloadFile(`monthly-report-${new Date().toISOString().slice(0, 10)}.txt`,
+      monthlyReportText(d));
+    await logActivity("הורדת דוח חודשי", "report", null, { format: "txt" });
+    toast("הדוח הורד");
+  });
+  document.getElementById("admin-report-csv")?.addEventListener("click", async () => {
+    const rows = [["מדד", "ערך"],
+      ["משתמשים רשומים", d.counts.profiles], ["דיונים", d.counts.threads],
+      ["תגובות", d.counts.posts], ["מאמרים", d.counts.articles],
+      ["דיווחים פתוחים", d.counts.openReports],
+      ["צפיות במאמרים", d.viewsSum.articles], ["צפיות בדיונים", d.viewsSum.threads],
+      ["דיונים חדשים בשלושים יום", d.dates.threads.length],
+      ["תגובות חדשות בשלושים יום", d.dates.posts.length],
+      ["משתמשים חדשים בשלושים יום", d.dates.profiles.length],
+      ["מאמרים חדשים בשלושים יום", d.dates.articles.length],
+      ["צפיות בעמודים שנטענו", d.pageViews ? d.pageViews.length : "לא פעיל"],
+      ["לחיצות וואטסאפ שנטענו", d.pageViews
+        ? d.pageViews.filter((v) => v.path === "#/event/whatsapp").length : "לא פעיל"],
+      ["פניות שמורות", d.leads ? d.leads.length : "לא פעיל"]];
+    downloadFile(`monthly-report-${new Date().toISOString().slice(0, 10)}.csv`,
+      "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\n"),
+      "text/csv;charset=utf-8");
+    await logActivity("הורדת דוח חודשי", "report", null, { format: "csv" });
+    toast("הדוח הורד");
+  });
+}
+
+function adminPanelHtml(tab, d) {
+  if (tab === "content") return adminContentHtml(d);
+  if (tab === "seo") return adminSeoHtml(d);
+  if (tab === "users") return adminUsersHtml(d);
+  if (tab === "security") return adminSecurityHtml(d);
+  if (tab === "media") return adminMediaHtml(d);
+  if (tab === "marketing") return adminMarketingHtml(d);
+  if (tab === "leads") return adminLeadsHtml(d);
+  if (tab === "activity") return adminActivityHtml(d);
+  if (tab === "performance") return adminPerformanceHtml(d);
+  if (tab === "tools") return adminToolsHtml(d);
+  if (tab === "settings") return adminSettingsHtml(d);
+  return adminOverviewHtml(d);
+}
+function bindAdminPanel(tab, d) {
+  app.querySelectorAll("[data-admin-range]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      adminRangeDays = Number(btn.dataset.adminRange) === 30 ? 30 : 7;
+      app.querySelectorAll("[data-admin-range]").forEach((item) => {
+        item.classList.toggle("btn-ghost",
+          Number(item.dataset.adminRange) !== adminRangeDays);
+      });
+      const chart = document.getElementById("admin-activity-chart");
+      if (chart) chart.innerHTML = activityChartHtml(d, adminRangeDays);
+      toast(adminRangeDays === 30 ? "מוצגת פעילות של שלושים יום" : "מוצגת פעילות של שבעה ימים");
+    });
+  });
+  if (tab === "content") bindAdminContent(d);
+  if (tab === "seo") bindAdminSeo(d);
+  if (tab === "users") {
+    const search = document.getElementById("admin-user-search");
+    search?.addEventListener("input", () => filterRows(search, "[data-user-row]",
+      document.getElementById("admin-user-search-note")));
+  }
+  if (tab === "security") bindAdminSecurity();
+  if (tab === "media") bindAdminMedia();
+  if (tab === "marketing") bindAdminMarketing();
+  if (tab === "leads") bindAdminLeads(d);
+  if (tab === "performance") bindAdminPerformance();
+  if (tab === "tools") bindAdminTools(d);
+  if (tab === "settings") bindAdminSettings();
+}
+
+async function viewAdmin(tabId = "") {
+  if (!requireLogin("#/admin")) return;
+  if (!authGuardConfigured()) return;
+  if (!isAdmin()) {
+    app.innerHTML = `<div class="empty">אזור זה מיועד למנהלי הפורום בלבד.</div>`;
+    return;
+  }
+  const valid = ADMIN_TABS.some((tab) => tab.id === tabId);
+  if (valid) state.adminTab = tabId;
+  if (!ADMIN_TABS.some((tab) => tab.id === state.adminTab)) state.adminTab = "overview";
+  const activeTab = state.adminTab;
+  setMeta({ title: `ניהול הפורום | ${BRAND_NAME}`, hash: "#/admin" });
+  app.innerHTML = `<div class="loading">טוען ניהול…</div>`;
+  let d;
+  try {
+    d = await loadAdminData();
+    state.adminData = d;
+  } catch (error) {
+    app.innerHTML = `<div class="error-box">טעינת הניהול נכשלה: ${esc(errText(error))}<br><br>
+      <button type="button" class="btn btn-small" id="admin-retry">ניסיון נוסף</button></div>`;
+    document.getElementById("admin-retry")?.addEventListener("click", () => viewAdmin(activeTab));
+    toast("טעינת הניהול נכשלה", true);
+    return;
+  }
+  const activeLabel = ADMIN_TABS.find((tab) => tab.id === activeTab)?.label || "סקירה";
+  app.innerHTML = `
+    <section class="admin-shell">
+      <header class="admin-head">
+        <div>
+          <h2 class="section-title">ניהול הפורום</h2>
+          <p class="hint">מסך נוכחי: ${esc(activeLabel)}. כל הכלים חינמיים, בלי מנוי ובלי כרטיס אשראי.</p>
+        </div>
+        <label class="admin-quick-search">חיפוש מהיר בניהול
+          <input type="search" id="admin-quick-search"
+            placeholder="למשל מאמרים, פניות, גיבוי, וואטסאפ">
+        </label>
+      </header>
+      <div id="admin-search-results" aria-live="polite"></div>
+      <div class="admin-layout">
+        <nav class="admin-side" aria-label="מסכי ניהול">
+          ${ADMIN_TABS.map((tab) => `
+            <a href="#/admin/${tab.id}" data-admin-tab-link
+              data-search-text="${esc(tab.label + " " + tab.keywords)}"
+              class="${tab.id === activeTab ? "active" : ""}"
+              ${tab.id === activeTab ? 'aria-current="page"' : ""}>${esc(tab.label)}</a>`).join("")}
+        </nav>
+        <div class="admin-panel" id="admin-panel">
+          ${adminPanelHtml(activeTab, d)}
+        </div>
+      </div>
+    </section>`;
+  bindAdminPanel(activeTab, d);
+  const quick = document.getElementById("admin-quick-search");
+  quick?.addEventListener("input", () => {
+    const q = quick.value.trim().toLowerCase();
+    const results = document.getElementById("admin-search-results");
+    let visibleTabs = 0;
+    app.querySelectorAll("[data-admin-tab-link]").forEach((link) => {
+      const show = !q || link.dataset.searchText.toLowerCase().includes(q);
+      link.hidden = !show;
+      if (show) visibleTabs++;
+    });
+    let visibleItems = 0;
+    app.querySelectorAll("#admin-panel [data-search-text]").forEach((item) => {
+      const show = !q || item.dataset.searchText.toLowerCase().includes(q);
+      item.hidden = !show;
+      if (show) visibleItems++;
+    });
+    if (!q) {
+      results.innerHTML = "";
+      return;
+    }
+    const matchingTabs = ADMIN_TABS.filter((tab) =>
+      (tab.label + " " + tab.keywords).toLowerCase().includes(q));
+    results.innerHTML = `<div class="admin-search-box">
+      <strong>${matchingTabs.length
+        ? "מסכים מתאימים: " + matchingTabs.map((tab) =>
+          `<a href="#/admin/${tab.id}">${esc(tab.label)}</a>`).join(" · ")
+        : "לא נמצא מסך מתאים לחיפוש הזה"}</strong>
+      <span>במסך הנוכחי נמצאו ${fmtNum(visibleItems)} פריטים מתאימים,
+      ובתפריט הצד מוצגים ${fmtNum(visibleTabs)} מסכים.</span>
+    </div>`;
+  });
+}
+
 
 /* ---------- פעולות (האצלת אירועים) ---------- */
 
@@ -2792,6 +4858,10 @@ function closeMenu() {
 }
 
 document.addEventListener("click", async (e) => {
+  const waAnchor = e.target.closest('a[href*="wa.me/"]');
+  if (waAnchor && /wa\.me\/\d/.test(waAnchor.href)) {
+    recordPageView("#/event/whatsapp", location.hash || "#/");
+  }
   if (e.target.closest("#menu-toggle")) {
     const open = nav.classList.toggle("open");
     const toggle = document.getElementById("menu-toggle");
@@ -2911,14 +4981,22 @@ document.addEventListener("click", async (e) => {
     if (!isAdmin()) return;
     btn.disabled = true;
     try {
-      const tables = ["profiles", "categories", "threads", "posts",
+      await logActivity("ייצוא גיבוי נתונים", "backup", null, {});
+      const tables = ["profiles", "categories", "threads", "posts", "articles",
         "thread_likes", "post_likes", "thread_bookmarks", "reports",
-        "user_follows", "polls", "poll_options", "poll_votes"];
-      const backup = { exported_at: new Date().toISOString(), forum: BRAND_NAME, tables: {} };
+        "user_follows", "polls", "poll_options", "poll_votes",
+        "site_settings", "contact_leads", "activity_log", "article_revisions"];
+      const backup = { exported_at: new Date().toISOString(), forum: siteName(), tables: {} };
       for (const table of tables) {
         const { data, error } = await sb.from(table).select("*").limit(5000);
-        backup.tables[table] = error ? { error: error.message } : data;
+        backup.tables[table] = error
+          ? { error: error.message, note: "ייתכן שיש להריץ את upgrade4.sql" } : data;
       }
+      const pageViews = await sb.from("page_views").select("*")
+        .order("created_at", { ascending: false }).limit(1000);
+      backup.tables.page_views = pageViews.error
+        ? { error: pageViews.error.message, note: "ייתכן שיש להריץ את upgrade4.sql" }
+        : pageViews.data;
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -2944,6 +5022,8 @@ document.addEventListener("click", async (e) => {
       resolved_at: new Date().toISOString(),
     }).eq("id", id);
     if (error) { toast(errText(error), true); return; }
+    await logActivity(action === "report-resolve" ? "סימון דיווח כטופל" : "דחיית דיווח",
+      "report", id, {});
     toast("הדיווח עודכן"); viewAdmin();
     return;
   }
@@ -3005,6 +5085,7 @@ document.addEventListener("click", async (e) => {
     if (!confirm("למחוק את התגובה?")) return;
     const { error } = await sb.from("posts").delete().eq("id", id);
     if (error) { toast(errText(error), true); return; }
+    if (isAdmin()) await logActivity("מחיקת תגובה", "post", id, {});
     toast("התגובה נמחקה");
     if (location.hash.startsWith("#/admin")) viewAdmin(); else refreshThreadView();
     return;
@@ -3014,6 +5095,7 @@ document.addEventListener("click", async (e) => {
     if (!confirm("למחוק את הדיון וכל התגובות שלו? פעולה זו אינה הפיכה.")) return;
     const { error } = await sb.from("threads").delete().eq("id", id);
     if (error) { toast(errText(error), true); return; }
+    if (isAdmin()) await logActivity("מחיקת דיון", "thread", id, {});
     toast("הדיון נמחק");
     if (location.hash.startsWith("#/admin")) viewAdmin(); else go("#/");
     return;
@@ -3021,9 +5103,16 @@ document.addEventListener("click", async (e) => {
 
   if (action === "toggle-lock" || action === "toggle-pin") {
     const field = action === "toggle-lock" ? "is_locked" : "is_pinned";
+    const nextVal = btn.dataset.val !== "true";
     const { error } = await sb.from("threads")
-      .update({ [field]: btn.dataset.val !== "true" }).eq("id", id);
+      .update({ [field]: nextVal }).eq("id", id);
     if (error) { toast(errText(error), true); return; }
+    await logActivity(action === "toggle-lock"
+      ? (nextVal ? "נעילת דיון" : "פתיחת נעילת דיון")
+      : (nextVal ? "נעיצת דיון" : "ביטול נעיצת דיון"), "thread", id, {});
+    toast(action === "toggle-lock"
+      ? (nextVal ? "הדיון ננעל" : "נעילת הדיון בוטלה")
+      : (nextVal ? "הדיון ננעץ" : "נעיצת הדיון בוטלה"));
     refreshThreadView();
     return;
   }
@@ -3034,6 +5123,7 @@ document.addEventListener("click", async (e) => {
     const { error } = await sb.from("profiles")
       .update({ is_banned: !blocked }).eq("id", id);
     if (error) { toast(errText(error), true); return; }
+    await logActivity(blocked ? "ביטול חסימת משתמש" : "חסימת משתמש", "profile", id, {});
     toast(blocked ? "החסימה בוטלה" : "המשתמש נחסם"); viewAdmin();
     return;
   }
@@ -3044,6 +5134,7 @@ document.addEventListener("click", async (e) => {
     const { error } = await sb.from("profiles")
       .update({ role: isAdm ? "member" : "admin" }).eq("id", id);
     if (error) { toast(errText(error), true); return; }
+    await logActivity(isAdm ? "הסרת הרשאות מנהל" : "הענקת הרשאות מנהל", "profile", id, {});
     toast("התפקיד עודכן"); viewAdmin();
     return;
   }
@@ -3062,6 +5153,7 @@ document.addEventListener("click", async (e) => {
     els.namedItem("parent_id").value = c.parent_id || "";
     document.getElementById("cat-form-title").textContent = `עריכת קטגוריה: ${c.name}`;
     form.scrollIntoView({ behavior: "smooth" });
+    toast("הקטגוריה נטענה לעריכה");
     return;
   }
 
@@ -3069,6 +5161,7 @@ document.addEventListener("click", async (e) => {
     if (!confirm("למחוק את הקטגוריה? אי אפשר למחוק קטגוריה שיש בה דיונים.")) return;
     const { error } = await sb.from("categories").delete().eq("id", id);
     if (error) { toast("לא ניתן למחוק: כנראה שיש דיונים בקטגוריה זו", true); return; }
+    await logActivity("מחיקת קטגוריה", "category", id, {});
     toast("הקטגוריה נמחקה");
     await loadCategories(); viewAdmin();
   }
@@ -3131,6 +5224,7 @@ function route() {
   clearInterval(conversationTimer);
   window.scrollTo(0, 0);
   setMeta({ hash });
+  recordPageView(hash);
 
   if (parts.length === 0) return viewHome(params);
   if (parts[0] === "category" && parts[1]) {
@@ -3146,6 +5240,7 @@ function route() {
   if (parts[0] === "contact") return viewContact();
   if (parts[0] === "numerology") return viewNumerology();
   if (parts[0] === "horoscope") return viewHoroscope();
+  if (parts[0] === "love-return") return viewLoveReturn();
   if (parts[0] === "blog" && parts[1] === "new") return viewArticleForm(null);
   if (parts[0] === "blog" && parts[1] === "edit" && parts[2]) return viewArticleForm(decodeURIComponent(parts[2]));
   if (parts[0] === "blog" && parts[1]) return viewArticle(decodeURIComponent(parts[1]));
@@ -3161,7 +5256,7 @@ function route() {
   if (parts[0] === "notifications") return viewNotifications();
   if (parts[0] === "messages" && parts[1]) return viewConversation(parts[1]);
   if (parts[0] === "messages") return viewMessages();
-  if (parts[0] === "admin") return viewAdmin();
+  if (parts[0] === "admin") return viewAdmin(parts[1] || "");
   if (parts[0] === "user" && parts[1]) return viewUser(decodeURIComponent(parts[1]));
   app.innerHTML = `<div class="empty">העמוד לא נמצא. <a href="#/">חזרה לדף הבית</a></div>`;
 }
@@ -3171,29 +5266,33 @@ function route() {
 let promoShownThisVisit = false;
 
 function schedulePromoPopup() {
-  const KEY = null;
-  const today = null;
+  if (!settingBool("promo_enabled")) return;
+  const delaySeconds = Math.min(600, Math.max(0, settingNum("promo_delay_seconds", 25)));
   setTimeout(() => {
     if (promoShownThisVisit) return;
     if (document.visibilityState !== "visible") {
       const onVisible = () => {
         if (document.visibilityState === "visible") {
           document.removeEventListener("visibilitychange", onVisible);
-          showPromoPopup(KEY, today);
+          showPromoPopup();
         }
       };
       document.addEventListener("visibilitychange", onVisible);
       return;
     }
-    showPromoPopup(KEY, today);
-  }, 25000);
+    showPromoPopup();
+  }, delaySeconds * 1000);
 }
 
-function showPromoPopup(key, today) {
+function showPromoPopup() {
+  if (!settingBool("promo_enabled")) return;
   if (promoShownThisVisit || document.getElementById("promo-popup")) return;
   promoShownThisVisit = true;
-  
-  const waText = encodeURIComponent("משה אני רוצה שאלה אחת ממוקדת בטארוט");
+  const title = String(setting("promo_title") || DEFAULT_SETTINGS.promo_title).trim();
+  const text = String(setting("promo_text") || DEFAULT_SETTINGS.promo_text).trim();
+  const price = String(setting("promo_price") || "").trim();
+  const message = String(setting("promo_whatsapp_message") ||
+    DEFAULT_SETTINGS.promo_whatsapp_message).trim();
   const overlay = document.createElement("div");
   overlay.className = "promo-overlay";
   overlay.id = "promo-popup";
@@ -3206,9 +5305,9 @@ function showPromoPopup(key, today) {
         <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/RWS_Tarot_18_Moon.jpg/500px-RWS_Tarot_18_Moon.jpg" alt="" loading="lazy">
       </div>
       <div class="promo-badge">מבצע מיוחד</div>
-      <h2 id="promo-title"><span class="promo-c-gold">שאלה אחת ממוקדת</span> <span class="promo-c-white">במחיר</span> <span class="promo-c-purple">70 ₪ בלבד</span></h2>
-      <p>יש שאלה שמעסיקה אתכם? שלחו למשה <span class="promo-c-gold">שאלה אחת ממוקדת</span> בוואטסאפ וקבלו <span class="promo-c-purple">תשובה אישית ומכוונת</span> מקלפי הטארוט.</p>
-      <a class="promo-wa-btn" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">לשליחת השאלה בוואטסאפ</a>
+      <h2 id="promo-title"><span class="promo-c-gold">${esc(title)}</span>${price ? ` <span class="promo-c-white">במחיר</span> <span class="promo-c-purple">${esc(price)} ₪ בלבד</span>` : ""}</h2>
+      <p>${esc(text)}</p>
+      <a class="promo-wa-btn" href="${waLink(message)}" target="_blank" rel="noopener">לשליחת השאלה בוואטסאפ</a>
       <button type="button" class="promo-later">אולי אחר כך</button>
     </div>`;
   const prevFocus = document.activeElement;
@@ -3335,7 +5434,7 @@ function initCookieBanner() {
 async function init() {
   initAccessibility();
   initCookieBanner();
-  schedulePromoPopup();
+  loadSiteSettings().then(() => schedulePromoPopup(), () => schedulePromoPopup());
   const isRecovery = location.hash.includes("type=recovery");
   if (sb) {
     sb.auth.onAuthStateChange((event, session) => {
@@ -3375,7 +5474,9 @@ async function init() {
     renderNav();
     loadUnreadCounts();
     if (!isRecovery && (location.hash === "#/" || location.hash === "" ||
-        location.hash.startsWith("#/category/"))) route();
+        location.hash.startsWith("#/category/") ||
+        location.hash.startsWith("#/admin") ||
+        location.hash.startsWith("#/blog"))) route();
   })();
 }
 
