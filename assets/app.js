@@ -2677,11 +2677,8 @@ function route() {
 let promoShownThisVisit = false;
 
 function schedulePromoPopup() {
-  const KEY = "promo70LastShownDay";
-  const today = new Date().toLocaleDateString("en-CA");
-  try {
-    if (localStorage.getItem(KEY) === today) return;
-  } catch (e) { /* ממשיכים גם בלי אחסון */ }
+  const KEY = null;
+  const today = null;
   setTimeout(() => {
     if (promoShownThisVisit) return;
     if (document.visibilityState !== "visible") {
@@ -2701,7 +2698,7 @@ function schedulePromoPopup() {
 function showPromoPopup(key, today) {
   if (promoShownThisVisit || document.getElementById("promo-popup")) return;
   promoShownThisVisit = true;
-  try { localStorage.setItem(key, today); } catch (e) { /* לא חוסם */ }
+  
   const waText = encodeURIComponent("משה אני רוצה שאלה אחת ממוקדת בטארוט");
   const overlay = document.createElement("div");
   overlay.className = "promo-overlay";
