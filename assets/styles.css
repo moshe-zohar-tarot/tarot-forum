@@ -549,3 +549,20 @@ img,video,iframe{max-width:100%}
 .article-cta p{margin:0 0 1rem;font-size:1.2rem;font-weight:700;color:var(--gold)}
 .article-cta-btn{display:block;max-width:480px;margin:0 auto;padding:1rem 1.4rem;background:#25d366;color:#06281a;font-size:1.15rem;font-weight:800;text-decoration:none;border-radius:999px;box-shadow:0 8px 24px rgba(37,211,102,.35)}
 .article-cta-btn:active{transform:scale(.98)}
+
+/* חלון קופץ מבצע */
+.promo-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(4,2,12,.72);backdrop-filter:blur(4px)}
+.promo-card{position:relative;width:100%;max-width:420px;max-height:calc(100dvh - 2rem);overflow-y:auto;text-align:center;padding:2rem 1.5rem 1.5rem;background:linear-gradient(180deg,#221254,#0d0a24);border:1px solid var(--gold2);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.65);animation:promoPop .35s ease}
+@keyframes promoPop{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.promo-close{position:absolute;top:.6rem;inset-inline-end:.6rem;width:44px;height:44px;border:1px solid var(--border);border-radius:50%;background:rgba(0,0,0,.35);color:var(--ink);font-size:1.5rem;line-height:1;cursor:pointer}
+.promo-close:hover{border-color:var(--gold2);color:var(--gold)}
+.promo-moon{font-size:2.4rem;color:var(--gold);line-height:1;filter:drop-shadow(0 0 12px rgba(233,201,121,.6))}
+.promo-badge{display:inline-block;margin:.7rem 0 .4rem;padding:.25rem 1rem;border:1px solid var(--gold2);border-radius:999px;color:var(--gold);font-weight:800;font-size:.95rem;background:rgba(233,201,121,.1)}
+.promo-card h2{margin:.4rem 0 .6rem;font-size:1.55rem;line-height:1.35;color:var(--gold)}
+.promo-card p{margin:0 0 1.3rem;color:var(--ink);font-size:1.05rem}
+.promo-wa-btn{display:block;width:100%;padding:1rem 1.4rem;background:#25d366;color:#06281a;font-size:1.15rem;font-weight:800;text-decoration:none;border-radius:999px;box-shadow:0 8px 24px rgba(37,211,102,.35)}
+.promo-wa-btn:hover{text-decoration:none;filter:brightness(1.05)}
+.promo-wa-btn:active{transform:scale(.98)}
+.promo-later{display:block;width:100%;margin-top:.7rem;padding:.8rem;background:transparent;border:none;color:var(--muted);font:inherit;font-size:1rem;cursor:pointer}
+.promo-later:hover{color:var(--ink);text-decoration:underline}
+@media (max-width:480px){.promo-card{padding:1.7rem 1.1rem 1.2rem}.promo-card h2{font-size:1.35rem}}

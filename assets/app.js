@@ -2672,9 +2672,70 @@ function route() {
   app.innerHTML = `<div class="empty">העמוד לא נמצא. <a href="#/">חזרה לבית</a></div>`;
 }
 
+/* ---------- חלון קופץ מבצע ---------- */
+
+let promoShownThisVisit = false;
+
+function schedulePromoPopup() {
+  const KEY = "promo70LastShownDay";
+  const today = new Date().toLocaleDateString("en-CA");
+  try {
+    if (localStorage.getItem(KEY) === today) return;
+  } catch (e) { /* ממשיכים גם בלי אחסון */ }
+  setTimeout(() => {
+    if (promoShownThisVisit) return;
+    if (document.visibilityState !== "visible") {
+      const onVisible = () => {
+        if (document.visibilityState === "visible") {
+          document.removeEventListener("visibilitychange", onVisible);
+          showPromoPopup(KEY, today);
+        }
+      };
+      document.addEventListener("visibilitychange", onVisible);
+      return;
+    }
+    showPromoPopup(KEY, today);
+  }, 25000);
+}
+
+function showPromoPopup(key, today) {
+  if (promoShownThisVisit || document.getElementById("promo-popup")) return;
+  promoShownThisVisit = true;
+  try { localStorage.setItem(key, today); } catch (e) { /* לא חוסם */ }
+  const waText = encodeURIComponent("היי משה, אני מעוניין במבצע שאלה אחת ממוקדת ב־70 ₪");
+  const overlay = document.createElement("div");
+  overlay.className = "promo-overlay";
+  overlay.id = "promo-popup";
+  overlay.innerHTML = `
+    <div class="promo-card" role="dialog" aria-modal="true" aria-labelledby="promo-title">
+      <button type="button" class="promo-close" aria-label="סגירת החלון">×</button>
+      <div class="promo-moon" aria-hidden="true">☾</div>
+      <div class="promo-badge">מבצע מיוחד</div>
+      <h2 id="promo-title">שאלה אחת ממוקדת במחיר 70 ₪ בלבד</h2>
+      <p>יש שאלה שמעסיקה אתכם? שלחו למשה שאלה אחת ממוקדת בוואטסאפ וקבלו תשובה אישית ומכוונת מקלפי הטארוט.</p>
+      <a class="promo-wa-btn" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">לשליחת השאלה בוואטסאפ</a>
+      <button type="button" class="promo-later">אולי אחר כך</button>
+    </div>`;
+  const prevFocus = document.activeElement;
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener("keydown", onKey);
+    if (prevFocus && prevFocus.focus) prevFocus.focus();
+  };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  overlay.querySelector(".promo-close").addEventListener("click", close);
+  overlay.querySelector(".promo-later").addEventListener("click", close);
+  overlay.querySelector(".promo-wa-btn").addEventListener("click", close);
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+  document.addEventListener("keydown", onKey);
+  document.body.appendChild(overlay);
+  overlay.querySelector(".promo-close").focus();
+}
+
 /* ---------- אתחול ---------- */
 
 async function init() {
+  schedulePromoPopup();
   const isRecovery = location.hash.includes("type=recovery");
   if (sb) {
     sb.auth.onAuthStateChange((event, session) => {
