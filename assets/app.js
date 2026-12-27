@@ -201,7 +201,7 @@ function renderNav() {
   renderBell();
   const p = state.profile;
   nav.innerHTML = `
-    <a href="#/">בית</a>
+    <a href="#/">דף הבית</a>
     <a href="#/cards">אנציקלופדיית הקלפים</a>
     <a href="#/spreads">פריסות</a>
     <a href="#/learn">לימוד למתחילים</a>
@@ -528,6 +528,38 @@ function specialLinksHtml() {
   </section>`;
 }
 
+
+function aboutMosheHtml() {
+  return `
+    <section class="about-moshe" aria-label="הכירו את משה זוהר">
+      <img class="about-photo" src="assets/moshe-zohar.jpg" alt="משה זוהר" width="320" height="320" loading="lazy">
+      <div class="about-text">
+        <h2>הכירו את משה זוהר</h2>
+        <p>אני משה זוהר, נומרולוג וקורא טארוט מחדרה ומלווה רגשי. אני עוסק בפתיחה בקלפי טארוט, בנומרולוגיה, באסטרולוגיה ובקבלה מעשית, ומלווה אנשים בצמתי חיים כמו אהבה וזוגיות, עבודה וכסף והתפתחות אישית. פתחתי את הפורום הזה כדי שיהיה מקום בעברית ללמוד, לשאול ולהתייעץ, בכבוד ובפתיחות.</p>
+      </div>
+    </section>
+    <section class="fit-grid" aria-label="למי הפורום מתאים ולמי לא">
+      <div class="fit-card fit-yes">
+        <h2>למי הפורום מתאים</h2>
+        <ul>
+          <li>למתחילים שרוצים ללמוד טארוט מהבסיס, צעד אחר צעד</li>
+          <li>לקוראי טארוט שרוצים להתייעץ על פריסות ופירושים</li>
+          <li>למי שמחפש הכוונה בנושאי אהבה וזוגיות, עבודה וקריירה</li>
+          <li>לאוהבי מיסטיקה, נומרולוגיה, אסטרולוגיה וקבלה מעשית</li>
+        </ul>
+      </div>
+      <div class="fit-card fit-no">
+        <h2>למי זה לא מתאים</h2>
+        <ul>
+          <li>למי שמחפש הבטחת תוצאה או תחזית מוחלטת על העתיד</li>
+          <li>למי שמחפש תחליף לטיפול רפואי, נפשי או משפטי</li>
+          <li>למי שרוצה לשלוט באדם אחר או לפגוע במישהו</li>
+          <li>לספאם ולפרסום עצמי בלי קשר לדיון</li>
+        </ul>
+      </div>
+    </section>`;
+}
+
 /* ---------- דף הבית / רשימת דיונים ---------- */
 
 async function viewHome(params) {
@@ -574,7 +606,7 @@ async function viewHome(params) {
       </div>
       <img class="hero-card hero-card-end" src="assets/cards/star-moon.jpg" alt="" aria-hidden="true">
     </section>
-    ${isHome ? dailyCardHtml() + specialLinksHtml() + `<section id="home-articles"></section>` : ""}
+    ${isHome ? aboutMosheHtml() + dailyCardHtml() + specialLinksHtml() + `<section id="home-articles"></section>` : ""}
     ${categoryGrid()}
     ${categoryChips(catSlug)}
     ${cat ? `<h2 class="section-title">${esc(cat.name)}</h2>
@@ -814,7 +846,7 @@ async function viewThread(id) {
 
   const threadId = Number(id);
   if (!Number.isFinite(threadId) || threadId <= 0) {
-    app.innerHTML = `<div class="empty">הקישור לדיון אינו תקין. <a href="#/">חזרה לבית</a></div>`;
+    app.innerHTML = `<div class="empty">הקישור לדיון אינו תקין. <a href="#/">חזרה לדף הבית</a></div>`;
     return;
   }
   let t = null, posts = [], postsError = null;
@@ -830,15 +862,15 @@ async function viewThread(id) {
   } catch (err) {
     app.innerHTML = `<div class="empty">לא הצלחנו לטעון את הדיון כרגע. בדקו את החיבור ונסו שוב.<br><br>
       <button class="btn" type="button" data-action="retry-thread" data-id="${threadId}">ניסיון נוסף</button>
-      <a class="btn btn-ghost" href="#/">חזרה לבית</a></div>`;
+      <a class="btn btn-ghost" href="#/">חזרה לדף הבית</a></div>`;
     return;
   }
   if (!t) {
-    app.innerHTML = `<div class="empty">הדיון לא נמצא או הוסר. <a href="#/">חזרה לבית</a></div>`;
+    app.innerHTML = `<div class="empty">הדיון לא נמצא או הוסר. <a href="#/">חזרה לדף הבית</a></div>`;
     return;
   }
   if (t.is_deleted && !isAdmin()) {
-    app.innerHTML = `<div class="empty">הדיון הוסר. <a href="#/">חזרה לבית</a></div>`;
+    app.innerHTML = `<div class="empty">הדיון הוסר. <a href="#/">חזרה לדף הבית</a></div>`;
     return;
   }
   sb.rpc("increment_thread_views", { tid: threadId }).then(() => {}, () => {});
@@ -2669,7 +2701,7 @@ function route() {
   if (parts[0] === "messages") return viewMessages();
   if (parts[0] === "admin") return viewAdmin();
   if (parts[0] === "user" && parts[1]) return viewUser(decodeURIComponent(parts[1]));
-  app.innerHTML = `<div class="empty">העמוד לא נמצא. <a href="#/">חזרה לבית</a></div>`;
+  app.innerHTML = `<div class="empty">העמוד לא נמצא. <a href="#/">חזרה לדף הבית</a></div>`;
 }
 
 /* ---------- חלון קופץ מבצע ---------- */
