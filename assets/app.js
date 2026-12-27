@@ -2702,7 +2702,7 @@ function showPromoPopup(key, today) {
   if (promoShownThisVisit || document.getElementById("promo-popup")) return;
   promoShownThisVisit = true;
   try { localStorage.setItem(key, today); } catch (e) { /* לא חוסם */ }
-  const waText = encodeURIComponent("היי משה, אני מעוניין במבצע שאלה אחת ממוקדת ב־70 ₪");
+  const waText = encodeURIComponent("משה אני רוצה שאלה אחת ממוקדת בטארוט");
   const overlay = document.createElement("div");
   overlay.className = "promo-overlay";
   overlay.id = "promo-popup";
