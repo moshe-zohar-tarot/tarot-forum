@@ -208,6 +208,7 @@ function renderNav() {
     <a href="#/challenge">אתגר שבועי</a>
     <a href="#/blog">בלוג מאמרים</a>
     <a href="#/numerology">מחשבון נומרולוגיה</a>
+    <a href="#/horoscope">הורוסקופ</a>
     <a href="#/contact">יצירת קשר</a>
     <a href="#/new">דיון חדש</a>
     ${state.user ? `
@@ -526,6 +527,8 @@ function specialLinksHtml() {
       <small>שלושה קלפים, צלב קלטי, אהבה ועוד</small></a>
     <a class="special-card" href="#/numerology"><strong>🔢 מחשבון נומרולוגיה</strong>
       <small>מפה נומרולוגית אישית משם ותאריך לידה</small></a>
+    <a class="special-card" href="#/horoscope"><strong>♈ הורוסקופ אונליין</strong>
+      <small>יומי, שבועי, חודשי ושנתי לכל המזלות</small></a>
     <a class="special-card" href="#/learn"><strong>🌱 אזור לימוד למתחילים</strong>
       <small>מסלול למידה צעד אחר צעד</small></a>
   </section>`;
@@ -1717,6 +1720,277 @@ function viewNumerology() {
   });
 }
 
+/* ---------- הורוסקופ אונליין ---------- */
+
+const ZODIAC_SIGNS = [
+  { id: "aries", name: "טלה", symbol: "♈", dates: "21 במרץ עד 19 באפריל", from: [3, 21], to: [4, 19], element: "אש", trait: "יוזמה ואומץ" },
+  { id: "taurus", name: "שור", symbol: "♉", dates: "20 באפריל עד 20 במאי", from: [4, 20], to: [5, 20], element: "אדמה", trait: "יציבות וסבלנות" },
+  { id: "gemini", name: "תאומים", symbol: "♊", dates: "21 במאי עד 20 ביוני", from: [5, 21], to: [6, 20], element: "אוויר", trait: "סקרנות ותקשורת" },
+  { id: "cancer", name: "סרטן", symbol: "♋", dates: "21 ביוני עד 22 ביולי", from: [6, 21], to: [7, 22], element: "מים", trait: "רגישות ובית" },
+  { id: "leo", name: "אריה", symbol: "♌", dates: "23 ביולי עד 22 באוגוסט", from: [7, 23], to: [8, 22], element: "אש", trait: "ביטחון ויצירתיות" },
+  { id: "virgo", name: "בתולה", symbol: "♍", dates: "23 באוגוסט עד 22 בספטמבר", from: [8, 23], to: [9, 22], element: "אדמה", trait: "דיוק וסדר" },
+  { id: "libra", name: "מאזניים", symbol: "♎", dates: "23 בספטמבר עד 22 באוקטובר", from: [9, 23], to: [10, 22], element: "אוויר", trait: "איזון והרמוניה" },
+  { id: "scorpio", name: "עקרב", symbol: "♏", dates: "23 באוקטובר עד 21 בנובמבר", from: [10, 23], to: [11, 21], element: "מים", trait: "עומק ונחישות" },
+  { id: "sagittarius", name: "קשת", symbol: "♐", dates: "22 בנובמבר עד 21 בדצמבר", from: [11, 22], to: [12, 21], element: "אש", trait: "חופש ואופטימיות" },
+  { id: "capricorn", name: "גדי", symbol: "♑", dates: "22 בדצמבר עד 19 בינואר", from: [12, 22], to: [1, 19], element: "אדמה", trait: "שאפתנות ואחריות" },
+  { id: "aquarius", name: "דלי", symbol: "♒", dates: "20 בינואר עד 18 בפברואר", from: [1, 20], to: [2, 18], element: "אוויר", trait: "מקוריות וחברות" },
+  { id: "pisces", name: "דגים", symbol: "♓", dates: "19 בפברואר עד 20 במרץ", from: [2, 19], to: [3, 20], element: "מים", trait: "דמיון וחמלה" },
+];
+
+const HORO_BANK = {
+  general: [
+    "האנרגיה סביבכם מתבהרת וקל יותר לראות מה באמת חשוב כעת.",
+    "זה זמן טוב להאט מעט, לנשום עמוק ולבחור צעד אחד ברור קדימה.",
+    "שיחה קטנה עשויה לפתוח דלת שחיכיתם לה זמן רב.",
+    "האינטואיציה שלכם חדה במיוחד, שווה להקשיב לה לפני שמחליטים.",
+    "משהו שהיה תקוע מתחיל לזוז, גם אם בקצב שקט ועדין.",
+    "הכוחות שלכם חוזרים אליכם כשאתם מפסיקים לרצות את כולם.",
+    "הפתעה נעימה יכולה להגיע מכיוון שלא ציפיתם לו.",
+    "זה זמן לסדר עדיפויות ולשחרר מה שכבר לא משרת אתכם.",
+    "הקסם האישי שלכם מורגש, ואנשים נמשכים לחום ולנוכחות שלכם.",
+    "צעד קטן היום עשוי להפוך למפנה גדול בהמשך הדרך.",
+    "הלב מבקש פשטות: פחות רעש, יותר אמת וקרבה.",
+    "אתם מתקרבים לתשובה שחיפשתם, גם אם היא מגיעה בהדרגה.",
+    "היקום מזכיר לכם שהקצב שלכם הוא הקצב הנכון עבורכם.",
+    "מפגש עם אדם מהעבר או זיכרון ישן מביא איתו הבנה חדשה.",
+    "הביטחון שלכם מתחזק כשאתם עומדים מאחורי הבחירות שלכם.",
+    "זה זמן טוב להתחיל משהו חדש, אפילו בקטן ובזהירות.",
+  ],
+  general2: [
+    "התכונה שלכם, {trait}, תעזור לכם לעבור את התקופה הזאת בחן.",
+    "כמזל {element}, אתם יודעים להפוך אתגר להזדמנות לצמיחה.",
+    "שמרו על לב פתוח, אבל גם על גבולות ברורים ומכבדים.",
+    "מה שתזרעו בתקופה הזאת עשוי להבשיל מהר מהצפוי.",
+    "אל תמהרו לשפוט את עצמכם, אתם בדרך הנכונה לכם.",
+    "רגע של שקט עם עצמכם יחזיר לכם צלילות וכוח.",
+    "הסביבה מגיבה טוב לכנות שלכם, במיוחד כשמדברים מהלב.",
+    "הזדמנות ללמוד משהו חדש על עצמכם עומדת בפתח.",
+    "האמונה בעצמכם היא המפתח, גם כשהדרך עדיין לא לגמרי ברורה.",
+    "חיוך קטן ומילה טובה יכולים לשנות את כל האווירה סביבכם.",
+    "התקופה הזאת מזמינה אתכם לסמוך על התהליך ועל עצמכם.",
+    "בחרו במה שממלא אתכם, והשאר יסתדר סביב הבחירה הזאת.",
+  ],
+  love: [
+    "באהבה, כנות עדינה תקרב אליכם את מי שחשוב לכם.",
+    "זה זמן טוב לומר מה אתם מרגישים, בלי לחכות לרגע המושלם.",
+    "מחווה קטנה של תשומת לב תעשה הבדל גדול בלב של מישהו.",
+    "אם אתם בזוגיות, רגע משותף ושקט יחזק את הקרבה ביניכם.",
+    "אם אתם מחפשים אהבה, הישארו פתוחים למפגש לא צפוי.",
+    "הלב שלכם מבקש ביטחון, ותקשורת ברורה תביא אותו.",
+    "הימנעו מהנחות, שאלו והקשיבו באמת לתשובה.",
+    "רומנטיקה מתחילה בפרטים הקטנים, שימו לב אליהם.",
+    "זה זמן לרפא פצע ישן ולפנות מקום לאהבה חדשה.",
+    "המשיכה סביבכם מתחזקת כשאתם נינוחים ובטוחים בעצמכם.",
+    "מילה חמה בזמן הנכון יכולה להמיס מרחק שנוצר ביניכם.",
+    "תנו לאהבה לגדול בקצב טבעי, בלי לחץ ובלי מבחנים.",
+    "הקשרים שלכם מתעמקים כשאתם מראים גם את הצד הרך שלכם.",
+    "פגישה עם אדם חדש עשויה להרגיש מוכרת ונעימה מהרגע הראשון.",
+  ],
+  work: [
+    "בעבודה, מיקוד במשימה אחת בכל פעם יביא תוצאות יפות.",
+    "רעיון שעלה לכם שווה בדיקה, הוא עשוי להתפתח למשהו גדול.",
+    "זה זמן טוב לסדר כספים ותוכניות, בשקט ובלי לחץ.",
+    "שיתוף פעולה עם אדם מהימן יקדם אתכם יותר מעבודה לבד.",
+    "אל תפחדו לבקש את מה שמגיע לכם, בנימוס ובביטחון.",
+    "הזדמנות מקצועית עשויה להגיע דרך המלצה או שיחה אקראית.",
+    "סבלנות משתלמת, במיוחד כשהתוצאות מתעכבות מעט.",
+    "זה זמן ללמוד מיומנות חדשה שתפתח בפניכם דלתות.",
+    "הימנעו מהוצאה פזיזה, בדקו פעמיים לפני שאתם מתחייבים.",
+    "העבודה הקשה שלכם מתחילה להיראות, וההכרה בדרך אליכם.",
+    "סדר וארגון קטנים יחסכו לכם זמן ואנרגיה בהמשך.",
+    "זה זמן טוב להציג את עצמכם ואת מה שאתם יודעים לעשות.",
+    "החלטה כלכלית שקולה כעת תשרת אתכם לאורך זמן.",
+    "היצירתיות שלכם היא נכס, תנו לה מקום גם בענייני כסף.",
+  ],
+  health: [
+    "הגוף מבקש מנוחה אמיתית, הקשיבו לו בלי רגשות אשם.",
+    "תנועה קלה באוויר הפתוח תחזיר לכם אנרגיה ושמחה.",
+    "שינה טובה תעשה פלאים למצב הרוח ולצלילות שלכם.",
+    "שתו מים, אכלו לאט, ותנו לגוף את מה שהוא צריך.",
+    "זה זמן לשחרר מתח מהכתפיים ומהנשימה, צעד אחר צעד.",
+    "האנרגיה שלכם עולה כשאתם מקיפים את עצמכם באנשים טובים.",
+    "הקשיבו לגוף לפני שהוא צריך לצעוק, הוא מדבר בשקט.",
+    "רגע של מדיטציה או תפילה ירגיע את הלב והמחשבות.",
+    "הימנעו מעומס יתר, גם מנוחה היא חלק מההתקדמות.",
+    "טבע, שמש וים הם תרופה טובה לנפש שלכם כעת.",
+    "הגבולות שלכם חשובים לבריאות שלכם, שמרו עליהם באהבה.",
+    "צחוק טוב עם חברים הוא ריפוי אמיתי בתקופה הזאת.",
+    "זה זמן לחזור להרגל בריא אחד קטן ולהתמיד בו.",
+    "הנפש נרגעת כשמפסיקים להשוות את עצמכם לאחרים.",
+  ],
+  tip: [
+    "כתבו שלושה דברים שאתם מודים עליהם, וקראו אותם לפני השינה.",
+    "התקשרו לאדם שאתם אוהבים, בלי סיבה מיוחדת.",
+    "סדרו פינה אחת בבית, הסדר בחוץ עושה סדר גם בפנים.",
+    "צאו להליכה קצרה ותנו למחשבות להסתדר מעצמן.",
+    "אמרו כן להזדמנות אחת שמרגשת אתכם, גם אם היא קטנה.",
+    "הניחו את הטלפון בצד לשעה ותיהנו מהשקט.",
+    "כתבו את החלום שלכם על דף, כאילו הוא כבר בדרך אליכם.",
+    "עשו מעשה טוב קטן למישהו, בלי לצפות לתמורה.",
+    "בחרו שיר שאתם אוהבים ורקדו איתו במטבח.",
+    "התחילו את היום עם כוס מים וחיוך למראה.",
+    "סלחו לעצמכם על משהו ישן, מגיע לכם להמשיך הלאה.",
+    "שאלו את עצמכם מה הלב באמת רוצה, והקשיבו לתשובה.",
+    "קבעו זמן לעצמכם ביומן, כמו פגישה חשובה לכל דבר.",
+    "הביטו בשמיים כמה דקות, זה מרחיב את הלב.",
+  ],
+  colors: ["זהב", "סגול עמוק", "ורוד עדין", "תכלת", "ירוק אזמרגד", "אדום חם", "לבן", "כתום", "כחול מלכותי", "צהוב שמש", "טורקיז", "בורדו"],
+};
+
+function horoSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function horoRng(seedStr) {
+  let a = horoSeed(seedStr);
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function horoPick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+
+function signForDate(month, day) {
+  const v = month * 100 + day;
+  for (const s of ZODIAC_SIGNS) {
+    const from = s.from[0] * 100 + s.from[1];
+    const to = s.to[0] * 100 + s.to[1];
+    if (from <= to ? (v >= from && v <= to) : (v >= from || v <= to)) return s;
+  }
+  return ZODIAC_SIGNS[0];
+}
+
+function horoPeriod(kind, now) {
+  const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+  const fmt = (dt) => dt.toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" });
+  if (kind === "daily") {
+    return { key: `daily-${y}-${m}-${d}`, label: `ההורוסקופ היומי ל${now.toLocaleDateString("he-IL", { weekday: "long" })}, ${fmt(now)}`, short: "יומי" };
+  }
+  if (kind === "weekly") {
+    const sunday = new Date(y, now.getMonth(), d - now.getDay());
+    const saturday = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + 6);
+    return { key: `weekly-${sunday.getFullYear()}-${sunday.getMonth() + 1}-${sunday.getDate()}`,
+      label: `ההורוסקופ השבועי לשבוע של ${fmt(sunday)} עד ${fmt(saturday)}`, short: "שבועי" };
+  }
+  if (kind === "monthly") {
+    return { key: `monthly-${y}-${m}`, label: `ההורוסקופ החודשי לחודש ${now.toLocaleDateString("he-IL", { month: "long" })} ${y}`, short: "חודשי" };
+  }
+  return { key: `yearly-${y}`, label: `ההורוסקופ השנתי לשנת ${y}`, short: "שנתי" };
+}
+
+function horoscopeText(sign, periodKey) {
+  const rng = horoRng(`${sign.id}|${periodKey}`);
+  const fill = (t) => t.replace("{trait}", sign.trait).replace("{element}", sign.element);
+  return {
+    general: `${horoPick(rng, HORO_BANK.general)} ${fill(horoPick(rng, HORO_BANK.general2))}`,
+    love: horoPick(rng, HORO_BANK.love),
+    work: horoPick(rng, HORO_BANK.work),
+    health: horoPick(rng, HORO_BANK.health),
+    tip: horoPick(rng, HORO_BANK.tip),
+    luckyNumber: 1 + Math.floor(rng() * 49),
+    luckyColor: horoPick(rng, HORO_BANK.colors),
+  };
+}
+
+function viewHoroscope() {
+  setMeta({
+    title: `הורוסקופ אונליין יומי שבועי חודשי ושנתי | ${BRAND_NAME}`,
+    description: "הורוסקופ אונליין בעברית לכל 12 המזלות: תחזית יומית, שבועית, חודשית ושנתית שמתעדכנת אוטומטית, עם אהבה, עבודה וכסף, בריאות, מספר מזל וצבע מזל.",
+    hash: "#/horoscope",
+  });
+  const now = new Date();
+  let selected = signForDate(now.getMonth() + 1, now.getDate());
+  let kind = "daily";
+
+  app.innerHTML = `
+    <section class="form-card horo-wrap">
+      <h1>הורוסקופ אונליין</h1>
+      <p class="contact-intro">בחרו את המזל שלכם וקבלו תחזית יומית, שבועית, חודשית ושנתית שמתעדכנת אוטומטית. אפשר גם לרשום תאריך לידה והמזל יזוהה לבד.</p>
+      <div class="horo-birth">
+        <label>תאריך הלידה שלכם
+          <input type="date" id="horo-birth-date"></label>
+        <button class="btn btn-ghost" type="button" id="horo-birth-btn">זהה את המזל שלי</button>
+        <p class="form-error" id="horo-error" role="alert" hidden></p>
+      </div>
+      <div class="horo-signs" role="group" aria-label="בחירת מזל">
+        ${ZODIAC_SIGNS.map((s) => `
+          <button type="button" class="horo-sign" data-sign="${s.id}" aria-pressed="false">
+            <span class="horo-symbol" aria-hidden="true">${s.symbol}</span>
+            <strong>מזל ${s.name}</strong>
+            <small>${s.dates}</small>
+          </button>`).join("")}
+      </div>
+      <div class="horo-tabs" role="group" aria-label="בחירת תקופה">
+        ${[["daily", "יומי"], ["weekly", "שבועי"], ["monthly", "חודשי"], ["yearly", "שנתי"]]
+          .map(([k, label]) => `<button type="button" class="horo-tab" data-kind="${k}" aria-pressed="false">${label}</button>`).join("")}
+      </div>
+      <div id="horo-result" aria-live="polite"></div>
+      <p class="hint">ההורוסקופ הוא תוכן להשראה ולהתבוננות בלבד, ואינו תחליף לייעוץ אישי מקצועי.</p>
+    </section>`;
+
+  const resultEl = document.getElementById("horo-result");
+  const errEl = document.getElementById("horo-error");
+
+  function render() {
+    document.querySelectorAll(".horo-sign").forEach((b) => {
+      const on = b.dataset.sign === selected.id;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    document.querySelectorAll(".horo-tab").forEach((b) => {
+      const on = b.dataset.kind === kind;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    const period = horoPeriod(kind, new Date());
+    const t = horoscopeText(selected, period.key);
+    const waText = encodeURIComponent(`שלום משה, קראתי את ההורוסקופ ה${period.short} למזל ${selected.name} בפורום ואשמח למפה אישית מעמיקה`);
+    resultEl.innerHTML = `
+      <section class="horo-card" aria-label="ההורוסקופ של מזל ${esc(selected.name)}">
+        <div class="horo-head">
+          <span class="horo-big-symbol" aria-hidden="true">${selected.symbol}</span>
+          <div>
+            <h2>מזל ${esc(selected.name)}</h2>
+            <p>${esc(selected.dates)} · מזל ${esc(selected.element)} · ${esc(selected.trait)}</p>
+            <p class="horo-period">${esc(period.label)}</p>
+          </div>
+        </div>
+        <p class="horo-general">${esc(t.general)}</p>
+        <div class="horo-grid">
+          <article class="horo-tile"><h3>אהבה וזוגיות</h3><p>${esc(t.love)}</p></article>
+          <article class="horo-tile"><h3>עבודה וכסף</h3><p>${esc(t.work)}</p></article>
+          <article class="horo-tile"><h3>בריאות ואנרגיה</h3><p>${esc(t.health)}</p></article>
+          <article class="horo-tile"><h3>טיפ מעשי</h3><p>${esc(t.tip)}</p></article>
+        </div>
+        <p class="horo-lucky">מספר מזל: <strong>${t.luckyNumber}</strong> · צבע מזל: <strong>${esc(t.luckyColor)}</strong></p>
+        <a class="btn num-wa" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">למפה אישית מעמיקה עם משה בוואטסאפ</a>
+      </section>`;
+  }
+
+  document.querySelectorAll(".horo-sign").forEach((b) =>
+    b.addEventListener("click", () => {
+      selected = ZODIAC_SIGNS.find((s) => s.id === b.dataset.sign) || selected;
+      errEl.hidden = true;
+      render();
+    }));
+  document.querySelectorAll(".horo-tab").forEach((b) =>
+    b.addEventListener("click", () => { kind = b.dataset.kind; render(); }));
+  document.getElementById("horo-birth-btn").addEventListener("click", () => {
+    const val = document.getElementById("horo-birth-date").value;
+    const m = String(val || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) { errEl.textContent = "נא לבחור תאריך לידה מלא כדי לזהות את המזל."; errEl.hidden = false; return; }
+    errEl.hidden = true;
+    selected = signForDate(Number(m[2]), Number(m[3]));
+    render();
+    resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  render();
+}
+
 function viewContact() {
   setMeta({
     title: `יצירת קשר | ${BRAND_NAME}`,
@@ -2871,6 +3145,7 @@ function route() {
   if (parts[0] === "challenge") return viewChallenge();
   if (parts[0] === "contact") return viewContact();
   if (parts[0] === "numerology") return viewNumerology();
+  if (parts[0] === "horoscope") return viewHoroscope();
   if (parts[0] === "blog" && parts[1] === "new") return viewArticleForm(null);
   if (parts[0] === "blog" && parts[1] === "edit" && parts[2]) return viewArticleForm(decodeURIComponent(parts[2]));
   if (parts[0] === "blog" && parts[1]) return viewArticle(decodeURIComponent(parts[1]));
