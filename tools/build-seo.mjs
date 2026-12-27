@@ -309,6 +309,8 @@ const urls = [
   { loc: BASE + "/", freq: "daily", pri: "1.0" },
   { loc: BASE + "/cards/", freq: "weekly", pri: "0.9" },
   { loc: BASE + "/categories/", freq: "weekly", pri: "0.9" },
+  { loc: BASE + "/numerology.html", freq: "weekly", pri: "0.9" },
+  { loc: BASE + "/about.html", freq: "monthly", pri: "0.8" },
   ...TAROT_CARDS.map((c) => ({ loc: `${BASE}/cards/${c.id}.html`, freq: "monthly", pri: "0.8" })),
   ...CATEGORIES.map((c) => ({ loc: `${BASE}/categories/${c.slug}.html`, freq: "weekly", pri: "0.8" })),
   ...(ARTICLES.length ? [
@@ -347,6 +349,8 @@ const llms = `# ${BRAND}
 * [פורום הטארוט והמיסטיקה](${BASE}/): עמוד הבית של הפורום, עם קלף יומי, אתגר שבועי ודיונים אחרונים.
 * [אנציקלופדיית 78 הקלפים](${BASE}/cards/): משמעות ישרה והפוכה, סמלים ומילות מפתח לכל קלף, עם התמונה המקורית מחפיסת ריידר וייט.
 * [קטגוריות הפורום](${BASE}/categories/): כל אזורי הדיון של הקהילה.
+* [מחשבון נומרולוגיה](${BASE}/numerology.html): מחשבון חינם למפה נומרולוגית לפי שם מלא, שם האמא ותאריך לידה, עם נתיב חיים, מספר גורל, נשמה, אישיות ושנה אישית.
+* [אודות משה זוהר](${BASE}/about.html): נומרולוג וקורא טארוט מחדרה ומלווה רגשי, מייסד הפורום. למי הפורום מתאים ולמי זה לא מתאים.
 * [יצירת קשר](${BASE}/#/contact): טופס פנייה למשה זוהר.
 
 ## קטגוריות הפורום
