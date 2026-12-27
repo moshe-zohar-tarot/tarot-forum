@@ -649,3 +649,22 @@ html.a11y-no-motion *,html.a11y-no-motion *::before,html.a11y-no-motion *::after
 @keyframes shuffle5{0%,100%{transform:translateX(84px) rotate(14deg)}30%{transform:translateX(-15px) translateY(-10px) rotate(-6deg)}55%{transform:translateX(-135px) rotate(-15deg)}80%{transform:translateX(45px) translateY(4px) rotate(8deg)}}
 @media (max-width:480px){.hero-shuffle{height:104px;width:min(300px,92vw)}.shuffle-card{width:54px;height:93px}}
 @media (prefers-reduced-motion:reduce){.shuffle-card{animation:none!important}.shuffle-card-1{transform:translateX(-150px) rotate(-14deg)}.shuffle-card-2{transform:translateX(-92px) rotate(-7deg)}.shuffle-card-3{transform:translateX(-33px) translateY(-6px)}.shuffle-card-4{transform:translateX(26px) rotate(7deg)}.shuffle-card-5{transform:translateX(84px) rotate(14deg)}}
+
+/* מחשבון נומרולוגיה */
+.num-wrap{max-width:920px}
+.num-submit{width:100%;min-height:52px;font-size:1.1rem;margin-top:.6rem}
+.form-error{color:#ff9d9d;font-weight:700}
+.num-map{margin-top:1.6rem}
+.num-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem;margin:1rem 0}
+.num-card{padding:1.2rem;border-radius:18px;border:1px solid var(--border);background:linear-gradient(180deg,var(--card2),var(--card));text-align:center}
+.num-big{font-size:3.2rem;font-weight:800;color:var(--gold);line-height:1.1;text-shadow:0 4px 18px rgba(0,0,0,.5)}
+.num-card h3{color:var(--gold);margin:.4rem 0}
+.num-aspect{color:var(--muted);font-weight:700;margin:.2rem 0 .6rem}
+.num-card p{line-height:1.7}
+.num-detail{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere;border-top:1px solid var(--border);padding-top:.6rem}
+.num-summary{padding:1.3rem;border-radius:18px;border:1px solid var(--gold2);background:linear-gradient(135deg,rgba(233,201,121,.12),rgba(88,48,160,.25));text-align:center}
+.num-summary h3{color:var(--gold);margin-top:0}
+.num-summary p{line-height:1.8}
+.num-wa{display:block;background:#25d366;color:#07351a;font-weight:800;max-width:480px;margin:1rem auto .7rem;min-height:52px;line-height:52px;padding:0 1rem;border-radius:14px}
+.num-wa:hover{text-decoration:none;filter:brightness(1.05)}
+@media (max-width:640px){.num-grid{grid-template-columns:1fr}.num-big{font-size:2.8rem}}

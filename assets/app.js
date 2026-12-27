@@ -207,6 +207,7 @@ function renderNav() {
     <a href="#/learn">לימוד למתחילים</a>
     <a href="#/challenge">אתגר שבועי</a>
     <a href="#/blog">בלוג מאמרים</a>
+    <a href="#/numerology">מחשבון נומרולוגיה</a>
     <a href="#/contact">יצירת קשר</a>
     <a href="#/new">דיון חדש</a>
     ${state.user ? `
@@ -523,6 +524,8 @@ function specialLinksHtml() {
       <small>${esc(ch.title)}</small></a>
     <a class="special-card" href="#/spreads"><strong>🃏 מדור פריסות מיוחדות</strong>
       <small>שלושה קלפים, צלב קלטי, אהבה ועוד</small></a>
+    <a class="special-card" href="#/numerology"><strong>🔢 מחשבון נומרולוגיה</strong>
+      <small>מפה נומרולוגית אישית משם ותאריך לידה</small></a>
     <a class="special-card" href="#/learn"><strong>🌱 אזור לימוד למתחילים</strong>
       <small>מסלול למידה צעד אחר צעד</small></a>
   </section>`;
@@ -1534,6 +1537,183 @@ async function viewArticleForm(editSlug) {
     }
     toast(existing ? "המאמר עודכן" : "המאמר פורסם בבלוג");
     go(`#/blog/${payload.slug}`);
+  });
+}
+
+/* ---------- מחשבון נומרולוגיה ---------- */
+
+const GEMATRIA = { "א":1,"ב":2,"ג":3,"ד":4,"ה":5,"ו":6,"ז":7,"ח":8,"ט":9,"י":10,"כ":20,"ך":20,"ל":30,"מ":40,"ם":40,"נ":50,"ן":50,"ס":60,"ע":70,"פ":80,"ף":80,"צ":90,"ץ":90,"ק":100,"ר":200,"ש":300,"ת":400 };
+const VOWEL_LETTERS = new Set(["א","ה","ו","י"]);
+
+const NUM_MEANINGS = {
+  1: { name: "המנהיג", text: "אנרגיה של התחלה, עצמאות ויוזמה. יש כאן רצון ללכת בדרך שלכם ולהוביל, ולצד זה חשוב ללמוד גם להקשיב ולא להישאר לבד עם הכול." },
+  2: { name: "המגשר", text: "אנרגיה של רגישות, שיתוף פעולה ואיזון. אתם קולטים אווירה ואנשים בעדינות, והכוח שלכם גדל כשיש הרמוניה וביטחון רגשי סביבכם." },
+  3: { name: "היוצר", text: "אנרגיה של ביטוי, שמחה ויצירתיות. מילים, רעיונות וחיבור לאנשים באים לכם בטבעיות, וכדאי לתת מקום קבוע למה שמדליק אתכם מבפנים." },
+  4: { name: "הבונה", text: "אנרגיה של יציבות, סדר והתמדה. אתם בונים צעד אחר צעד ומחפשים קרקע בטוחה, והשיעור הוא להשאיר גם מקום לגמישות ולשינוי." },
+  5: { name: "החופשי", text: "אנרגיה של תנועה, סקרנות וחופש. שינוי וחוויות חדשות מזינים אתכם, וכדאי למצוא עוגן אחד יציב כדי שהחופש לא יהפוך לפיזור." },
+  6: { name: "המטפל", text: "אנרגיה של אהבה, אחריות ובית. חשוב לכם לדאוג לקרובים וליצור הרמוניה, ולצד זה לזכור שגם לכם מגיע לקבל ולא רק לתת." },
+  7: { name: "המחפש", text: "אנרגיה של עומק, חכמה וחיפוש פנימי. אתם זקוקים לזמן שקט כדי להבין דברים באמת, והאינטואיציה שלכם חזקה כשאתם מקשיבים לה." },
+  8: { name: "המגשים", text: "אנרגיה של כוח, הישגים וניהול. יש כאן יכולת לבנות הצלחה בעולם החומר, והאיזון מגיע כשזוכרים שגם הלב והמשמעות חשובים לא פחות מהתוצאה." },
+  9: { name: "הנותן", text: "אנרגיה של חמלה, רוחב לב וסיום מעגלים. אתם רואים את התמונה הגדולה ורוצים להיטיב, וכדאי לשים גבולות כדי לא להתרוקן למען כולם." },
+  11: { name: "המאיר", text: "מספר מאסטר של השראה ואינטואיציה חזקה. יש כאן רגישות גבוהה ורצון להאיר לאחרים את הדרך, ולצד זה צורך בקרקוע ובמנוחה כדי לא להישחק." },
+  22: { name: "הבונה הגדול", text: "מספר מאסטר של חזון שמתגשם במציאות. יש כאן יכולת להפוך רעיון גדול למבנה ממשי, צעד אחר צעד, בסבלנות ובאחריות." },
+  33: { name: "המרפא", text: "מספר מאסטר של אהבה, ריפוי ונתינה מהלב. יש כאן קריאה ללוות ולחזק אחרים, ולצד זה חשוב לשמור גם על עצמכם ועל הגבולות שלכם." },
+};
+
+function reduceNum(n) {
+  let x = Math.abs(Math.trunc(n));
+  while (x > 9 && x !== 11 && x !== 22 && x !== 33) {
+    x = String(x).split("").reduce((a, d) => a + Number(d), 0);
+  }
+  return x;
+}
+
+function hebrewLetters(str) {
+  return [...String(str || "")].filter((ch) => GEMATRIA[ch]);
+}
+
+function nameSum(str, filterFn) {
+  const letters = hebrewLetters(str).filter((ch) => !filterFn || filterFn(ch));
+  const parts = letters.map((ch) => ({ ch, val: GEMATRIA[ch] }));
+  const total = parts.reduce((a, p) => a + p.val, 0);
+  return { letters, parts, total, reduced: total ? reduceNum(total) : null };
+}
+
+function calcDetail(parts, total, reduced) {
+  const seq = parts.map((p) => `${p.ch} ${p.val}`).join(" + ");
+  return `${seq} = ${total} ובצמצום ${reduced}`;
+}
+
+function numCard(title, aspect, result, detail) {
+  if (!result) {
+    return `<article class="num-card"><div class="num-big">אין</div>
+      <h3>${esc(title)}</h3><p class="num-aspect">${esc(aspect)}</p>
+      <p>בשם שהוזן לא נמצאו אותיות מתאימות לחישוב הזה.</p></article>`;
+  }
+  const m = NUM_MEANINGS[result];
+  return `<article class="num-card">
+    <div class="num-big" aria-label="מספר ${result}">${result}</div>
+    <h3>${esc(title)}: ${esc(m.name)}</h3>
+    <p class="num-aspect">${esc(aspect)}</p>
+    <p>${esc(m.text)}</p>
+    <p class="num-detail">דרך החישוב: ${esc(detail)}</p>
+  </article>`;
+}
+
+function viewNumerology() {
+  setMeta({
+    title: `מחשבון נומרולוגיה ומפה נומרולוגית | ${BRAND_NAME}`,
+    description: "מחשבון נומרולוגיה בעברית: שם מלא, שם האמא ותאריך לידה ומקבלים מפה נומרולוגית עם נתיב חיים, מספר גורל, נשמה, אישיות ושנה אישית.",
+    hash: "#/numerology",
+  });
+  const todayIso = new Date().toISOString().slice(0, 10);
+  app.innerHTML = `
+    <section class="form-card num-wrap">
+      <h1>מחשבון נומרולוגיה</h1>
+      <p class="contact-intro">רשמו שם מלא, שם האמא ותאריך לידה, וקבלו מפה נומרולוגית אישית עם נתיב חיים, מספר גורל, מספר נשמה, אישיות, השפעת שם האמא והשנה האישית שלכם.</p>
+      <p class="hint">החישוב נעשה כאן בדפדפן שלכם בלבד. הפרטים לא נשלחים לשרת ולא נשמרים אצלנו.</p>
+      <form id="num-form" novalidate>
+        <label>שם מלא
+          <input type="text" name="full_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="למשל דנה לוי"></label>
+        <label>שם האמא
+          <input type="text" name="mother_name" required minlength="2" maxlength="60" placeholder="למשל רחל"></label>
+        <label>תאריך לידה
+          <input type="date" name="birth_date" required min="1900-01-01" max="${todayIso}"></label>
+        <p class="form-error" id="num-error" role="alert" hidden></p>
+        <button class="btn num-submit" type="submit">חישוב המפה שלי</button>
+      </form>
+      <div id="num-result" aria-live="polite"></div>
+    </section>`;
+
+  const form = document.getElementById("num-form");
+  const errEl = document.getElementById("num-error");
+  const resultEl = document.getElementById("num-result");
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const fullName = String(fd.get("full_name") || "").trim();
+    const motherName = String(fd.get("mother_name") || "").trim();
+    const birth = String(fd.get("birth_date") || "").trim();
+    const showError = (msg) => { errEl.textContent = msg; errEl.hidden = false; resultEl.innerHTML = ""; };
+    errEl.hidden = true;
+
+    if (hebrewLetters(fullName).length < 2) return showError("נא לרשום שם מלא בעברית, לפחות שתי אותיות.");
+    if (hebrewLetters(motherName).length < 2) return showError("נא לרשום את שם האמא בעברית, לפחות שתי אותיות.");
+    const m = birth.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return showError("נא לבחור תאריך לידה מלא.");
+    const year = Number(m[1]), month = Number(m[2]), day = Number(m[3]);
+    const birthDate = new Date(year, month - 1, day);
+    if (birthDate.getFullYear() !== year || birthDate.getMonth() !== month - 1 || birthDate.getDate() !== day)
+      return showError("תאריך הלידה אינו תקין, בדקו אותו ונסו שוב.");
+    if (birthDate > new Date()) return showError("תאריך הלידה לא יכול להיות בעתיד.");
+    if (year < 1900) return showError("נא לרשום תאריך לידה משנת 1900 והלאה.");
+
+    const digits = `${String(day).padStart(2, "0")}${String(month).padStart(2, "0")}${year}`.split("").map(Number);
+    const lifeTotal = digits.reduce((a, d) => a + d, 0);
+    const lifePath = reduceNum(lifeTotal);
+    const destiny = nameSum(fullName);
+    const soul = nameSum(fullName, (ch) => VOWEL_LETTERS.has(ch));
+    const personality = nameSum(fullName, (ch) => !VOWEL_LETTERS.has(ch));
+    const mother = nameSum(motherName);
+    const combinedTotal = destiny.total + mother.total;
+    const combined = reduceNum(combinedTotal);
+    const birthDayNum = reduceNum(day);
+    const attitude = reduceNum(day + month);
+
+    const now = new Date();
+    const curYear = now.getFullYear(), curMonth = now.getMonth() + 1, curDay = now.getDate();
+    const pyParts = [reduceNum(day), reduceNum(month), reduceNum(curYear)];
+    const personalYear = reduceNum(pyParts.reduce((a, b) => a + b, 0));
+    const personalMonth = reduceNum(personalYear + curMonth);
+    const personalDay = reduceNum(personalMonth + curDay);
+
+    const dateText = `${day}.${month}.${year}`;
+    const waText = encodeURIComponent(`שלום משה, חישבתי מפה נומרולוגית בפורום ואשמח למפה אישית מעמיקה. השם שלי ${fullName} ותאריך הלידה שלי ${dateText}`);
+
+    resultEl.innerHTML = `
+      <section class="num-map" aria-label="המפה הנומרולוגית שלכם">
+        <h2 class="section-title">המפה הנומרולוגית של ${esc(fullName)}</h2>
+        <p class="hint">תאריך לידה ${esc(dateText)} ושם האמא ${esc(motherName)}. המספרים חושבו בגימטריה עברית ובצמצום ספרות, עם שמירת מספרי מאסטר 11 ו 22 ו 33.</p>
+        <div class="num-grid">
+          ${numCard("נתיב חיים", "הדרך המרכזית והשיעורים שהחיים מזמנים לכם", lifePath,
+            `${digits.join(" + ")} = ${lifeTotal} ובצמצום ${lifePath}`)}
+          ${numCard("מספר גורל וביטוי", "הכישרונות והדרך שבה אתם מבטאים את עצמכם בעולם", destiny.reduced,
+            calcDetail(destiny.parts, destiny.total, destiny.reduced))}
+          ${numCard("מספר נשמה", "הרצון הפנימי ומה שהלב באמת מבקש", soul.reduced,
+            soul.reduced ? calcDetail(soul.parts, soul.total, soul.reduced) : "")}
+          ${numCard("מספר אישיות", "הרושם הראשוני והדרך שבה אחרים רואים אתכם", personality.reduced,
+            personality.reduced ? calcDetail(personality.parts, personality.total, personality.reduced) : "")}
+          ${numCard("מספר יום לידה", "מתנה וכישרון שנולדתם איתם", birthDayNum,
+            `יום הלידה ${day} ובצמצום ${birthDayNum}`)}
+          ${numCard("מספר גישה", "הגישה שלכם לחיים ולאנשים סביבכם", attitude,
+            `יום ${day} + חודש ${month} = ${day + month} ובצמצום ${attitude}`)}
+          ${numCard("השפעת שם האמא", "השורש והבסיס הרגשי שממנו צמחתם", mother.reduced,
+            calcDetail(mother.parts, mother.total, mother.reduced))}
+          ${numCard("שם מלא עם שם האמא", "החיבור בין הזהות שלכם לשורש המשפחתי", combined,
+            `שם מלא ${destiny.total} + שם האמא ${mother.total} = ${combinedTotal} ובצמצום ${combined}`)}
+          ${numCard("שנה אישית", `האנרגיה שמלווה אתכם בשנת ${curYear}`, personalYear,
+            `יום ${pyParts[0]} + חודש ${pyParts[1]} + שנה ${pyParts[2]} ובצמצום ${personalYear}`)}
+          ${numCard("חודש אישי", "האנרגיה שמלווה אתכם בחודש הנוכחי", personalMonth,
+            `שנה אישית ${personalYear} + חודש ${curMonth} ובצמצום ${personalMonth}`)}
+          ${numCard("יום אישי", "האנרגיה שמלווה אתכם היום", personalDay,
+            `חודש אישי ${personalMonth} + יום ${curDay} ובצמצום ${personalDay}`)}
+        </div>
+        <section class="num-summary">
+          <h3>סיכום המפה</h3>
+          <p>נתיב החיים ${lifePath} (${esc(NUM_MEANINGS[lifePath].name)}) מספר על הדרך והשיעורים שלכם. מספר הגורל ${destiny.reduced} (${esc(NUM_MEANINGS[destiny.reduced].name)}) מספר על הכישרונות והביטוי שלכם בעולם${soul.reduced ? `, ומספר הנשמה ${soul.reduced} (${esc(NUM_MEANINGS[soul.reduced].name)}) מספר על מה שהלב מבקש מבפנים` : ""}. כששלושתם עובדים יחד, הדרך החיצונית והרצון הפנימי נפגשים, ומשם מגיעה תחושת המשמעות. זו מפה כללית להכוונה ולהתבוננות, לא תחזית מוחלטת.</p>
+          <a class="btn num-wa" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">למפה אישית מעמיקה עם משה בוואטסאפ</a>
+          <button class="btn btn-ghost" type="button" id="num-reset">חישוב מחדש</button>
+        </section>
+      </section>`;
+
+    document.getElementById("num-reset").addEventListener("click", () => {
+      form.reset();
+      resultEl.innerHTML = "";
+      errEl.hidden = true;
+      form.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 }
 
@@ -2690,6 +2870,7 @@ function route() {
   if (parts[0] === "learn") return viewLearn();
   if (parts[0] === "challenge") return viewChallenge();
   if (parts[0] === "contact") return viewContact();
+  if (parts[0] === "numerology") return viewNumerology();
   if (parts[0] === "blog" && parts[1] === "new") return viewArticleForm(null);
   if (parts[0] === "blog" && parts[1] === "edit" && parts[2]) return viewArticleForm(decodeURIComponent(parts[2]));
   if (parts[0] === "blog" && parts[1]) return viewArticle(decodeURIComponent(parts[1]));
