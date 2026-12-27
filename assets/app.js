@@ -2733,9 +2733,114 @@ function showPromoPopup(key, today) {
   overlay.querySelector(".promo-close").focus();
 }
 
+/* ---------- נגישות ואישור עוגיות ---------- */
+
+const A11Y_KEY = "tarotA11ySettings";
+const COOKIE_KEY = "tarotCookieChoice";
+const A11Y_DEFAULTS = { fontScale: 1, contrast: false, links: false, motion: false };
+
+function loadA11ySettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(A11Y_KEY) || "{}");
+    return {
+      fontScale: Math.min(1.5, Math.max(0.8, Number(saved.fontScale) || 1)),
+      contrast: Boolean(saved.contrast),
+      links: Boolean(saved.links),
+      motion: Boolean(saved.motion),
+    };
+  } catch {
+    return { ...A11Y_DEFAULTS };
+  }
+}
+
+function initAccessibility() {
+  const toggle = document.getElementById("a11y-toggle");
+  const panel = document.getElementById("a11y-panel");
+  if (!toggle || !panel) return;
+  let settings = loadA11ySettings();
+
+  const apply = () => {
+    document.documentElement.style.fontSize = `${Math.round(16 * settings.fontScale)}px`;
+    document.documentElement.classList.toggle("a11y-contrast", settings.contrast);
+    document.documentElement.classList.toggle("a11y-links", settings.links);
+    document.documentElement.classList.toggle("a11y-no-motion", settings.motion);
+    document.getElementById("a11y-font-size").textContent =
+      `${Math.round(settings.fontScale * 100)}%`;
+    document.getElementById("a11y-contrast").setAttribute("aria-pressed", String(settings.contrast));
+    document.getElementById("a11y-links").setAttribute("aria-pressed", String(settings.links));
+    document.getElementById("a11y-motion").setAttribute("aria-pressed", String(settings.motion));
+    try { localStorage.setItem(A11Y_KEY, JSON.stringify(settings)); } catch {}
+  };
+
+  const setOpen = (open) => {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "סגירת תפריט נגישות" : "פתיחת תפריט נגישות");
+    if (open) document.getElementById("a11y-close").focus();
+  };
+
+  toggle.addEventListener("click", () => setOpen(panel.hidden));
+  document.getElementById("a11y-close").addEventListener("click", () => {
+    setOpen(false);
+    toggle.focus();
+  });
+  document.addEventListener("click", (e) => {
+    if (!panel.hidden && !panel.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !panel.hidden) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+  document.getElementById("a11y-font-up").addEventListener("click", () => {
+    settings.fontScale = Math.min(1.5, Math.round((settings.fontScale + 0.1) * 10) / 10);
+    apply();
+  });
+  document.getElementById("a11y-font-down").addEventListener("click", () => {
+    settings.fontScale = Math.max(0.8, Math.round((settings.fontScale - 0.1) * 10) / 10);
+    apply();
+  });
+  document.getElementById("a11y-contrast").addEventListener("click", () => {
+    settings.contrast = !settings.contrast;
+    apply();
+  });
+  document.getElementById("a11y-links").addEventListener("click", () => {
+    settings.links = !settings.links;
+    apply();
+  });
+  document.getElementById("a11y-motion").addEventListener("click", () => {
+    settings.motion = !settings.motion;
+    apply();
+  });
+  document.getElementById("a11y-reset").addEventListener("click", () => {
+    settings = { ...A11Y_DEFAULTS };
+    apply();
+  });
+
+  apply();
+}
+
+function initCookieBanner() {
+  const banner = document.getElementById("cookie-banner");
+  if (!banner) return;
+  let choice = null;
+  try { choice = localStorage.getItem(COOKIE_KEY); } catch {}
+  if (choice === "accepted" || choice === "essential") return;
+  banner.hidden = false;
+  const save = (value) => {
+    try { localStorage.setItem(COOKIE_KEY, value); } catch {}
+    banner.hidden = true;
+  };
+  document.getElementById("cookie-accept").addEventListener("click", () => save("accepted"));
+  document.getElementById("cookie-essential").addEventListener("click", () => save("essential"));
+}
+
 /* ---------- אתחול ---------- */
 
 async function init() {
+  initAccessibility();
+  initCookieBanner();
   schedulePromoPopup();
   const isRecovery = location.hash.includes("type=recovery");
   if (sb) {
