@@ -34,7 +34,7 @@
   }
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="assets/styles.css?v=21">
+  <link rel="stylesheet" href="assets/styles.css?v=22">
   <!-- Supabase JS (חינמי, נטען מ-CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script type="application/ld+json">
@@ -120,8 +120,36 @@
     <svg viewBox="0 0 32 32" width="30" height="30" fill="#fff" aria-hidden="true"><path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.4.7 4.7 2 6.7L4 29l7.6-2c1.3.7 2.8 1.1 4.4 1.1 6.6 0 12-5.3 12-11.9C28 8.3 22.6 3 16 3zm0 21.8c-1.5 0-2.9-.4-4.2-1.2l-.3-.2-3.1.8.8-3-.2-.3c-.9-1.4-1.4-3-1.4-4.7C7.6 10.6 11.4 6.9 16 6.9s8.4 3.7 8.4 8.3-3.8 9.6-8.4 9.6zm4.6-6.9c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.7.8-.8 1-.2.2-.3.2-.6.1-.3-.1-1.1-.4-2-1.3-.8-.7-1.3-1.5-1.4-1.8-.2-.2 0-.4.1-.5l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.9 2.9 4.6 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3z"/></svg>
   </a>
 
+  <button type="button" class="a11y-float" id="a11y-toggle" aria-expanded="false" aria-controls="a11y-panel" aria-label="פתיחת תפריט נגישות">
+    <svg viewBox="0 0 24 24" width="32" height="32" fill="#fff" aria-hidden="true"><circle cx="12" cy="4.2" r="2.1"/><path d="M20.2 8.6c.5.1.8.6.7 1.1-.1.5-.6.8-1.1.7-1.9-.4-3.9-.6-5.8-.6v4l2.4 6.1c.2.5 0 1-.5 1.2-.5.2-1 0-1.2-.5L12.8 15h-1.6l-1.9 4.6c-.2.5-.7.7-1.2.5-.5-.2-.7-.7-.5-1.2L10 12.8v-4c-1.9 0-3.9.2-5.8.6-.5.1-1-.2-1.1-.7-.1-.5.2-1 .7-1.1 2.7-.6 5.4-.9 8.2-.9s5.5.3 8.2.9z"/></svg>
+  </button>
+
+  <section class="a11y-panel" id="a11y-panel" role="dialog" aria-label="הגדרות נגישות" hidden>
+    <div class="a11y-panel-head">
+      <h2>נגישות</h2>
+      <button type="button" class="a11y-close" id="a11y-close" aria-label="סגירת פאנל הנגישות">×</button>
+    </div>
+    <div class="a11y-row">
+      <button type="button" class="a11y-btn" id="a11y-font-up">הגדלת טקסט</button>
+      <span class="a11y-font-size" id="a11y-font-size" aria-live="polite">100%</span>
+      <button type="button" class="a11y-btn" id="a11y-font-down">הקטנת טקסט</button>
+    </div>
+    <button type="button" class="a11y-btn a11y-toggle-btn" id="a11y-contrast" aria-pressed="false">ניגודיות גבוהה</button>
+    <button type="button" class="a11y-btn a11y-toggle-btn" id="a11y-links" aria-pressed="false">הדגשת קישורים</button>
+    <button type="button" class="a11y-btn a11y-toggle-btn" id="a11y-motion" aria-pressed="false">עצירת אנימציות</button>
+    <button type="button" class="a11y-btn a11y-reset" id="a11y-reset">איפוס הגדרות</button>
+  </section>
+
+  <section class="cookie-banner" id="cookie-banner" role="region" aria-label="אישור עוגיות" hidden>
+    <p><strong>אישור עוגיות</strong><br>אנחנו משתמשים בעוגיות ובאחסון מקומי כדי שהאתר יעבוד, כדי לשמור התחברות והעדפות וכדי לשפר את החוויה. אפשר לאשר הכול או לבחור רק חיוניות.</p>
+    <div class="cookie-actions">
+      <button type="button" class="cookie-accept" id="cookie-accept">אישור הכול</button>
+      <button type="button" class="cookie-essential" id="cookie-essential">רק חיוניות</button>
+    </div>
+  </section>
+
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="assets/app.js?v=21"></script>
+  <script type="module" src="assets/app.js?v=22"></script>
 </body>
 </html>
