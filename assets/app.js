@@ -2,7 +2,7 @@
 // Backend: Supabase (Auth + Postgres + Storage + RLS) במסלול החינמי.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, FORUM_NAME, FORUM_TAGLINE } from "../config.js";
 import { TAROT_CARDS } from "./cards-data.js";
-import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=43";
+import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=44";
 
 const BRAND_NAME = "משה זוהר | פורום הטארוט והמיסטיקה";
 const BRAND_SLOGAN = "המקום שבו הסמלים מקבלים משמעות";
@@ -449,6 +449,7 @@ function renderNav() {
     <a href="#/numerology">מחשבון נומרולוגיה</a>
     <a href="#/horoscope">הורוסקופ אונליין</a>
     <a href="#/birth-chart">מפה אסטרולוגית אישית</a>
+    <a href="#/tarot-sos">טארוט SOS</a>
     <a href="#/love-return">החזרת אהבה</a>
     <a class="nav-tiktok" href="https://www.tiktok.com/@themysteriouskai_" target="_blank" rel="noopener">${tiktokIcon(22)} טיקטוק של משה</a>
     <a href="#/contact">יצירת קשר</a>
@@ -795,6 +796,8 @@ function specialLinksHtml() {
       <small>יומי, שבועי, חודשי ושנתי לכל המזלות</small></a>
     <a class="special-card" href="#/birth-chart"><strong>✦ מפה אסטרולוגית אישית</strong>
       <small>הפקת מפת לידה מלאה עם גלגל מזלות ופירוש בעברית</small></a>
+    <a class="special-card" href="#/tarot-sos"><strong>✦ טארוט SOS</strong>
+      <small>פריסות טארוט אונליין, 3 קלפים, כן ולא, מסר שבועי וקלף יומי</small></a>
     <a class="special-card" href="#/learn"><strong>🌱 אזור לימוד למתחילים</strong>
       <small>מסלול למידה צעד אחר צעד</small></a>
   </section>`;
@@ -942,7 +945,7 @@ async function viewHome(params) {
     <section class="hero">
       <img class="hero-card hero-card-start" src="assets/cards/magician.jpg" alt="" aria-hidden="true">
       <div class="hero-content">
-        ${isHome ? `<a class="hero-logo" href="#/" aria-label="לוגו משה זוהר, דף הבית"><img src="assets/logo-horizontal.png?v=43" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" fetchpriority="high"></a><div class="hero-shuffle" aria-hidden="true">
+        ${isHome ? `<a class="hero-logo" href="#/" aria-label="לוגו משה זוהר, דף הבית"><img src="assets/logo-horizontal.png?v=44" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" fetchpriority="high"></a><div class="hero-shuffle" aria-hidden="true">
             <img class="shuffle-card shuffle-card-1" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/RWS_Tarot_01_Magician.jpg/500px-RWS_Tarot_01_Magician.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-2" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_17_Star.jpg/500px-RWS_Tarot_17_Star.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-3" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/RWS_Tarot_18_Moon.jpg/500px-RWS_Tarot_18_Moon.jpg" alt="" aria-hidden="true" loading="lazy">
@@ -4074,6 +4077,7 @@ const ADMIN_STATIC_PAGES = [
   { label: "אודות משה זוהר", path: "about.html", hash: "#/contact" },
   { label: "הורוסקופ אונליין", path: "horoscope.html", hash: "#/horoscope" },
   { label: "מפה אסטרולוגית אישית", path: "birth-chart.html", hash: "#/birth-chart" },
+  { label: "טארוט SOS", path: "tarot-sos.html", hash: "#/tarot-sos" },
 ];
 function seoRecommendations(d) {
   const items = [];
@@ -5206,8 +5210,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=43"],
-      ["קוד האתר", "assets/app.js?v=43"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=44"],
+      ["קוד האתר", "assets/app.js?v=44"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"], ["מפה אסטרולוגית", "birth-chart.html"],
@@ -5836,10 +5840,20 @@ document.addEventListener("keydown", (e) => {
 async function viewBirthChartLazy() {
   app.innerHTML = `<div class="loading">טוען את מחשבון מפת הלידה…</div>`;
   try {
-    const mod = await import("./birth-chart.js?v=43");
+    const mod = await import("./birth-chart.js?v=44");
     mod.viewBirthChart({ app, esc, setMeta, waLink, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מחשבון מפת הלידה לא נטען כרגע. <a href="#/birth-chart">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
+  }
+}
+
+async function viewTarotSosLazy() {
+  app.innerHTML = `<div class="loading">טוען את מרכז הפריסות…</div>`;
+  try {
+    const mod = await import("./tarot-sos.js?v=44");
+    mod.viewTarotSos({ app, esc, setMeta, SITE_URL, BRAND_NAME });
+  } catch (err) {
+    app.innerHTML = `<div class="empty">מרכז הפריסות לא נטען כרגע. <a href="#/tarot-sos">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
   }
 }
 
@@ -5878,6 +5892,7 @@ function route() {
   if (parts[0] === "numerology") return viewNumerology();
   if (parts[0] === "horoscope") return viewHoroscope();
   if (parts[0] === "birth-chart") return viewBirthChartLazy();
+  if (parts[0] === "tarot-sos") return viewTarotSosLazy();
   if (parts[0] === "love-return") return viewLoveReturn();
   if (parts[0] === "blog" && parts[1] === "new") return viewArticleForm(null);
   if (parts[0] === "blog" && parts[1] === "edit" && parts[2]) return viewArticleForm(decodeURIComponent(parts[2]));
