@@ -4,6 +4,7 @@ import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TAROT_CARDS } from "../assets/cards-data.js";
+import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "../assets/legal-content.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = "https://moshe-zohar-tarot.github.io/tarot-forum";
@@ -120,6 +121,7 @@ ${body}
 </main>
 <footer class="site"><div class="wrap">
 <p><strong>${esc(BRAND)}</strong><br>${esc(SLOGAN)}. התוכן בפורום הוא דעות המשתמשים ואינו תחליף לייעוץ מקצועי.</p>
+<p><a href="../privacy.html">מדיניות פרטיות</a> · <a href="../terms.html">תקנון</a> · <a href="../accessibility.html">הצהרת נגישות</a> · <a href="../cookies.html">מדיניות עוגיות</a> · <a href="../business.html">פרטי העסק</a> · <a href="../copyright.html">זכויות יוצרים</a></p>
 <p><a href="../">לפורום</a> · <a href="../cards/">אנציקלופדיית 78 הקלפים</a> · <a href="../categories/">כל הקטגוריות</a> · <a href="https://wa.me/972522395321">וואטסאפ עם משה זוהר</a></p>
 ${TIKTOK_FOOTER}
 </div></footer>
@@ -323,6 +325,32 @@ for (const cat of CATEGORIES) {
 }
 await writeFile(join(ROOT, "categories", "index.html"), categoriesIndex());
 
+
+function legalPage(pageData) {
+  const canonical = `${BASE}/${pageData.file}`;
+  const body = `
+<p class="crumb"><a href="./">בית</a> · ${esc(pageData.title)}</p>
+<p>עודכן לאחרונה: ${esc(LEGAL_UPDATED)}</p>
+<h1>${esc(pageData.title)}</h1>
+<p>${esc(pageData.intro)}</p>
+<aside style="border:2px solid #ffd60a;background:#3a2d00;color:#fff;padding:1rem;border-radius:14px"><strong>להשלמה:</strong> ${esc(BUSINESS_DETAILS.missing)}</aside>
+${pageData.sections.map((sec) => `<section><h2>${esc(sec.h)}</h2>${(sec.ps || []).map((t) => `<p>${esc(t)}</p>`).join("")}${sec.lis ? `<ul>${sec.lis.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</section>`).join("\n")}
+<nav aria-label="מסמכים משפטיים ונגישות"><p>${LEGAL_LINKS.map(([slug,label]) => `<a href="${LEGAL_PAGES[slug].file}">${esc(label)}</a>`).join(" · ")} · <a href="./#/contact">יצירת קשר</a></p></nav>
+<p>משה זוהר, נומרולוגיה וטארוט, חדרה. טלפון ווואטסאפ <a href="tel:+972522395321">0522395321</a>. דואר אלקטרוני <a href="mailto:${BUSINESS_DETAILS.email}">${BUSINESS_DETAILS.email}</a>.</p>`;
+  const html = page({
+    title: `${pageData.title} | ${BRAND}`,
+    description: pageData.description,
+    canonical,
+    image: `${BASE}/assets/og-image.jpg`,
+    jsonLd: [{ "@context":"https://schema.org", "@type":"WebPage", name:pageData.title, description:pageData.description, url:canonical, inLanguage:"he", publisher:org }],
+    body,
+  });
+  return html.replaceAll('href="../', 'href="./').replace('href="./#/contact"', 'href="./#/contact"');
+}
+for (const pageData of Object.values(LEGAL_PAGES)) {
+  await writeFile(join(ROOT, pageData.file), legalPage(pageData));
+}
+
 const urls = [
   { loc: BASE + "/", freq: "daily", pri: "1.0" },
   { loc: BASE + "/cards/", freq: "weekly", pri: "0.9" },
@@ -332,6 +360,7 @@ const urls = [
   { loc: BASE + "/horoscope.html", freq: "daily", pri: "0.9" },
   { loc: BASE + "/birth-chart.html", freq: "weekly", pri: "0.9" },
   { loc: BASE + "/love-return.html", freq: "weekly", pri: "0.9" },
+  ...Object.values(LEGAL_PAGES).map((pageData) => ({ loc: `${BASE}/${pageData.file}`, freq: "monthly", pri: "0.6" })),
   ...TAROT_CARDS.map((c) => ({ loc: `${BASE}/cards/${c.id}.html`, freq: "monthly", pri: "0.8" })),
   ...CATEGORIES.map((c) => ({ loc: `${BASE}/categories/${c.slug}.html`, freq: "weekly", pri: "0.8" })),
   ...(ARTICLES.length ? [
@@ -377,6 +406,12 @@ const llms = `# ${BRAND}
 * [החזרת אהבה](${BASE}/love-return.html): מה זה החזרת אהבה ואיך זה עובד, מהי מאגיה שחורה ומהי מאגיה לבנה, וסגולות מהקבלה המעשית לקירוב לבבות, בלי כפייה ובלי הבטחות ועם כבוד לרצון חופשי.
 * [טיקטוק של משה זוהר](https://www.tiktok.com/@themysteriouskai_): קלף יומי, מסרים ופתיחות חיות בטיקטוק.
 * [יצירת קשר](${BASE}/#/contact): טופס פנייה למשה זוהר.
+* [מדיניות פרטיות](${BASE}/privacy.html): מידע אישי, ספקים, שמירה וזכויות משתמשים.
+* [תקנון ותנאי שימוש](${BASE}/terms.html): כללי קהילה, שירות אישי, ביטולים ואחריות.
+* [הצהרת נגישות](${BASE}/accessibility.html): התאמות נגישות, מגבלות ופנייה.
+* [מדיניות עוגיות](${BASE}/cookies.html): עוגיות ואחסון מקומי בלי פיקסלי פרסום.
+* [פרטי העסק וגילוי לצרכן](${BASE}/business.html): פרטי משה זוהר, מחיר, התקשרות וביטולים.
+* [זכויות יוצרים](${BASE}/copyright.html): הגנת תוכן ודיווח על הפרה.
 
 ## קטגוריות הפורום
 
@@ -436,7 +471,7 @@ await writeFile(join(ROOT, "index.html"), index);
 
 
 // כפתור טיקטוק בתחתית דפי השורש הסטטיים, בלי כפילויות בהרצה חוזרת.
-for (const name of ["horoscope.html", "numerology.html", "about.html", "love-return.html", "birth-chart.html"]) {
+for (const name of ["horoscope.html", "numerology.html", "about.html", "love-return.html", "birth-chart.html", ...Object.values(LEGAL_PAGES).map((pageData) => pageData.file)]) {
   const file = join(ROOT, name);
   let html = await readFile(file, "utf8");
   const before = html;
