@@ -330,6 +330,7 @@ const urls = [
   { loc: BASE + "/numerology.html", freq: "weekly", pri: "0.9" },
   { loc: BASE + "/about.html", freq: "monthly", pri: "0.8" },
   { loc: BASE + "/horoscope.html", freq: "daily", pri: "0.9" },
+  { loc: BASE + "/birth-chart.html", freq: "weekly", pri: "0.9" },
   { loc: BASE + "/love-return.html", freq: "weekly", pri: "0.9" },
   ...TAROT_CARDS.map((c) => ({ loc: `${BASE}/cards/${c.id}.html`, freq: "monthly", pri: "0.8" })),
   ...CATEGORIES.map((c) => ({ loc: `${BASE}/categories/${c.slug}.html`, freq: "weekly", pri: "0.8" })),
@@ -372,6 +373,7 @@ const llms = `# ${BRAND}
 * [מחשבון נומרולוגיה](${BASE}/numerology.html): מחשבון חינם למפה נומרולוגית לפי שם מלא, שם האמא ותאריך לידה, עם נתיב חיים, מספר גורל, נשמה, אישיות ושנה אישית.
 * [אודות משה זוהר](${BASE}/about.html): נומרולוג וקורא טארוט מחדרה ומלווה רגשי, מייסד הפורום. למי הפורום מתאים ולמי זה לא מתאים.
 * [הורוסקופ אונליין](${BASE}/horoscope.html): הורוסקופ יומי, שבועי, חודשי ושנתי לכל 12 המזלות, מתעדכן אוטומטית, עם אהבה, עבודה וכסף, בריאות, מספר מזל וצבע מזל.
+* [מפה אסטרולוגית אישית](${BASE}/birth-chart.html): הפקת מפת לידה אונליין בחינם לפי תאריך, שעה ומקום לידה, עם גלגל מזלות, 12 בתים בשיטת פלסידוס, אופק, מיקום כל הכוכבים, היבטים ופירוש אישי בעברית.
 * [החזרת אהבה](${BASE}/love-return.html): מה זה החזרת אהבה ואיך זה עובד, מהי מאגיה שחורה ומהי מאגיה לבנה, וסגולות מהקבלה המעשית לקירוב לבבות, בלי כפייה ובלי הבטחות ועם כבוד לרצון חופשי.
 * [טיקטוק של משה זוהר](https://www.tiktok.com/@themysteriouskai_): קלף יומי, מסרים ופתיחות חיות בטיקטוק.
 * [יצירת קשר](${BASE}/#/contact): טופס פנייה למשה זוהר.
@@ -434,7 +436,7 @@ await writeFile(join(ROOT, "index.html"), index);
 
 
 // כפתור טיקטוק בתחתית דפי השורש הסטטיים, בלי כפילויות בהרצה חוזרת.
-for (const name of ["horoscope.html", "numerology.html", "about.html", "love-return.html"]) {
+for (const name of ["horoscope.html", "numerology.html", "about.html", "love-return.html", "birth-chart.html"]) {
   const file = join(ROOT, name);
   let html = await readFile(file, "utf8");
   const before = html;
