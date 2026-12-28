@@ -38,6 +38,19 @@ const esc = (s) => String(s ?? "")
   .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
+const TIKTOK_URL = "https://www.tiktok.com/@themysteriouskai_";
+const TIKTOK_CSS = `
+.tiktok-icon{flex:none;display:inline-block;vertical-align:middle}
+.footer-tiktok{text-align:center;margin:1.1rem 0}
+.footer-tiktok a{display:inline-flex;align-items:center;gap:.8rem;padding:.7rem 1.4rem;background:#000;color:#fff;border:2px solid #25F4EE;border-radius:999px;box-shadow:3px 3px 0 #FE2C55,-3px -3px 0 rgba(37,244,238,.55),0 12px 30px rgba(0,0,0,.5);text-decoration:none;transition:filter .15s ease}
+.footer-tiktok a:hover{text-decoration:none;filter:brightness(1.15)}
+.tiktok-cta-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;text-align:start}
+.tiktok-cta-text strong{font-size:1.18rem;font-weight:800;color:#fff}
+.tiktok-cta-text small{color:#d8d8e6;font-size:.88rem}
+@media (max-width:480px){.footer-tiktok a{width:100%;justify-content:center}.tiktok-cta-text strong{font-size:1.1rem}}
+`;
+const TIKTOK_FOOTER = `<p class="footer-tiktok"><a href="${TIKTOK_URL}" target="_blank" rel="noopener" aria-label="עקבו אחרי משה זוהר בטיקטוק"><svg class="tiktok-icon" viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#000"/><g fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4v9.6a3.6 3.6 0 1 1-3.6-3.6c.4 0 .8.1 1.1.2M14.5 4c.4 2.6 2 4.2 4.7 4.7" stroke="#25F4EE" transform="translate(-.8 .5)"/><path d="M14.5 4v9.6a3.6 3.6 0 1 1-3.6-3.6c.4 0 .8.1 1.1.2M14.5 4c.4 2.6 2 4.2 4.7 4.7" stroke="#FE2C55" transform="translate(.8 -.5)"/><path d="M14.5 4v9.6a3.6 3.6 0 1 1-3.6-3.6c.4 0 .8.1 1.1.2M14.5 4c.4 2.6 2 4.2 4.7 4.7" stroke="#fff"/></g></svg><span class="tiktok-cta-text"><strong>עקבו אחריי בטיקטוק</strong><small>קלף יומי, מסרים ופתיחות חיות</small></span></a></p>`;
+
 const CSS = `
 *{box-sizing:border-box}
 body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#0a1030;color:#f3efff;line-height:1.7}
@@ -61,7 +74,7 @@ h2{color:#e9c979;margin-top:2rem}
 .credit{color:#b9aede;font-size:.9rem;text-align:center}
 footer.site{border-top:1px solid #3a2f6b;color:#b9aede;font-size:.95rem}
 .crumb{color:#b9aede;font-size:.95rem}
-`;
+${TIKTOK_CSS}`;
 
 function page({ title, description, canonical, image, jsonLd, body }) {
   return `<!DOCTYPE html>
@@ -104,6 +117,7 @@ ${body}
 <footer class="site"><div class="wrap">
 <p><strong>${esc(BRAND)}</strong><br>${esc(SLOGAN)}. התוכן בפורום הוא דעות המשתמשים ואינו תחליף לייעוץ מקצועי.</p>
 <p><a href="../">לפורום</a> · <a href="../cards/">אנציקלופדיית 78 הקלפים</a> · <a href="../categories/">כל הקטגוריות</a> · <a href="https://wa.me/972522395321">וואטסאפ עם משה זוהר</a></p>
+${TIKTOK_FOOTER}
 </div></footer>
 </body>
 </html>
@@ -413,5 +427,22 @@ if (!index.includes('id="faq"')) {
   index = index.replace("</footer>", faq + "  </footer>");
 }
 await writeFile(join(ROOT, "index.html"), index);
+
+
+// כפתור טיקטוק בתחתית דפי השורש הסטטיים, בלי כפילויות בהרצה חוזרת.
+for (const name of ["horoscope.html", "numerology.html", "about.html", "love-return.html"]) {
+  const file = join(ROOT, name);
+  let html = await readFile(file, "utf8");
+  const before = html;
+  if (!html.includes(".footer-tiktok{")) {
+    html = html.replace("</style>", TIKTOK_CSS + "</style>");
+  }
+  if (!html.includes('class="footer-tiktok"')) {
+    html = html.includes("</div></footer>")
+      ? html.replace("</div></footer>", TIKTOK_FOOTER + "</div></footer>")
+      : html.replace("</footer>", TIKTOK_FOOTER + "</footer>");
+  }
+  if (html !== before) await writeFile(file, html);
+}
 
 console.log(`cards: ${TAROT_CARDS.length} + index, categories: ${CATEGORIES.length} + index, sitemap urls: ${urls.length}`);
