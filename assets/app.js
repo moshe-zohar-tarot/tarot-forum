@@ -2,7 +2,7 @@
 // Backend: Supabase (Auth + Postgres + Storage + RLS) במסלול החינמי.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, FORUM_NAME, FORUM_TAGLINE } from "../config.js";
 import { TAROT_CARDS } from "./cards-data.js";
-import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=47";
+import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=48";
 
 const BRAND_NAME = "משה זוהר | פורום הטארוט והמיסטיקה";
 const BRAND_SLOGAN = "המקום שבו הסמלים מקבלים משמעות";
@@ -948,7 +948,7 @@ async function viewHome(params) {
     <section class="hero">
       <img class="hero-card hero-card-start" src="assets/cards/magician.jpg" alt="" aria-hidden="true">
       <div class="hero-content">
-        ${isHome ? `<a class="hero-logo" href="#/" aria-label="לוגו משה זוהר, דף הבית"><img src="assets/logo-horizontal.png?v=47" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" fetchpriority="high"></a><div class="hero-shuffle" aria-hidden="true">
+        ${isHome ? `<a class="hero-logo" href="#/" aria-label="לוגו משה זוהר, דף הבית"><img src="assets/logo-horizontal.png?v=48" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" fetchpriority="high"></a><div class="hero-shuffle" aria-hidden="true">
             <img class="shuffle-card shuffle-card-1" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/RWS_Tarot_01_Magician.jpg/500px-RWS_Tarot_01_Magician.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-2" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_17_Star.jpg/500px-RWS_Tarot_17_Star.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-3" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/RWS_Tarot_18_Moon.jpg/500px-RWS_Tarot_18_Moon.jpg" alt="" aria-hidden="true" loading="lazy">
@@ -2730,7 +2730,7 @@ function viewEnergyMassage() {
       <p>הטיפול נפתח בשיחה קצרה ורגועה, שבה נבין מה מעסיק אותך, היכן מורגש המתח ומה הגבולות וההעדפות שלך. לאחר מכן, באווירה של אור רך, ריח נעים ושקט, מתחיל העיסוי בשמנים בתנועות ארוכות ומרגיעות. במהלך הטיפול משולבים רגעים של מגע אנרגטי שקט, נשימה מודעת והנחת ידיים במקומות שמבקשים תשומת לב, מתוך כבוד מלא לפרטיות ולנוחות.</p>
       <p>לקראת הסיום הקצב מאט עוד יותר, כדי לתת לגוף ולנפש זמן להטמיע את תחושת הרוגע. מומלץ לך לשתות מים, לנוח מעט ולא למהר חזרה לרעש היום, כדי שהשלווה תישאר איתך גם אחרי שתצאי מהחדר.</p>
     </div>
-    <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Massage-hand-2.jpg/800px-Massage-hand-2.jpg" alt="מגע עדין ביד במהלך עיסוי מרגיע" loading="lazy"><figcaption>מגע קשוב ומרגיע. תמונה מוויקישיתוף, Lubyanka, רישיון CC BY-SA 3.0</figcaption></figure>
+    <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/c/ce/Massage-hand-2.jpg" alt="מגע עדין ביד במהלך עיסוי מרגיע" loading="lazy"><figcaption>מגע קשוב ומרגיע. תמונה מוויקישיתוף, Lubyanka, רישיון CC BY-SA 3.0</figcaption></figure>
     <section class="energy-benefits" aria-label="יתרונות אפשריים">
       <h2>במה הטיפול עשוי לסייע</h2>
       <div class="energy-grid">
@@ -2745,7 +2745,13 @@ function viewEnergyMassage() {
       <h2>שאלות ותשובות</h2>
       ${faqs.map(([q,a])=>`<details class="home-faq-item"><summary>${q}</summary><p>${a}</p></details>`).join("")}
     </div>
-    <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Essential_oil_kit.jpg/800px-Essential_oil_kit.jpg" alt="ערכת שמנים אתריים לטיפול והרפיה" loading="lazy"><figcaption>שמנים אתריים. תמונה מוויקישיתוף, Vanilla and lace, רישיון CC BY 2.0</figcaption></figure>
+    <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/6/62/Essential_oil_kit.jpg" alt="ערכת שמנים אתריים לטיפול והרפיה" loading="lazy"><figcaption>שמנים אתריים. תמונה מוויקישיתוף, Vanilla and lace, רישיון CC BY 2.0</figcaption></figure>
+    <section class="energy-gallery" aria-label="אווירת הטיפול">
+      <h2>אווירת הטיפול</h2>
+      <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Massage_at_Emotions_Spa.jpg/960px-Massage_at_Emotions_Spa.jpg" alt="אישה במהלך עיסוי מרגיע באווירת ספא" loading="lazy"><figcaption>רגע של הרפיה עמוקה. תמונה מוויקישיתוף, Alvinategyeka</figcaption></figure>
+      <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/RELAXATION.jpg/960px-RELAXATION.jpg" alt="חדר טיפול רגוע ומזמין להרפיה" loading="lazy"><figcaption>מרחב שקט ומכבד. תמונה מוויקישיתוף, Alvinategyeka</figcaption></figure>
+      <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Bathtub_Bath_Feet_Relax.jpg/500px-Bathtub_Bath_Feet_Relax.jpg" alt="אמבט מרגיע עם נר ופרח באווירה שלווה" loading="lazy"><figcaption>נר, מים ושלווה. תמונה מוויקישיתוף, Galus24, רישיון CC BY</figcaption></figure>
+    </section>
     <div class="love-cta">
       <p>מוכנה לרגע של שקט אמיתי?</p>
       <a class="love-wa-btn" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">תיאום טיפול לנשים בלבד בוואטסאפ</a>
@@ -5304,8 +5310,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=47"],
-      ["קוד האתר", "assets/app.js?v=47"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=48"],
+      ["קוד האתר", "assets/app.js?v=48"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"], ["מפה אסטרולוגית", "birth-chart.html"],
@@ -5956,7 +5962,7 @@ document.addEventListener("keydown", (e) => {
 async function viewBirthChartLazy() {
   app.innerHTML = `<div class="loading">טוען את מחשבון מפת הלידה…</div>`;
   try {
-    const mod = await import("./birth-chart.js?v=47");
+    const mod = await import("./birth-chart.js?v=48");
     mod.viewBirthChart({ app, esc, setMeta, waLink, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מחשבון מפת הלידה לא נטען כרגע. <a href="#/birth-chart">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
@@ -5966,7 +5972,7 @@ async function viewBirthChartLazy() {
 async function viewTarotSosLazy() {
   app.innerHTML = `<div class="loading">טוען את מרכז הפריסות…</div>`;
   try {
-    const mod = await import("./tarot-sos.js?v=47");
+    const mod = await import("./tarot-sos.js?v=48");
     mod.viewTarotSos({ app, esc, setMeta, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מרכז הפריסות לא נטען כרגע. <a href="#/tarot-sos">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
