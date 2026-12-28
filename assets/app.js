@@ -445,7 +445,7 @@ function renderNav() {
     <a href="#/challenge">אתגר שבועי</a>
     <a href="#/blog">בלוג מאמרים</a>
     <a href="#/numerology">מחשבון נומרולוגיה</a>
-    <a href="#/horoscope">הורוסקופ</a>
+    <a href="#/horoscope">הורוסקופ אונליין</a>
     <a href="#/love-return">החזרת אהבה</a>
     <a class="nav-tiktok" href="https://www.tiktok.com/@themysteriouskai_" target="_blank" rel="noopener">${tiktokIcon(22)} טיקטוק של משה</a>
     <a href="#/contact">יצירת קשר</a>
@@ -2461,6 +2461,27 @@ function viewHoroscope() {
     const period = horoPeriod(kind, new Date());
     const t = horoscopeText(selected, period.key);
     const waText = encodeURIComponent(`שלום משה, קראתי את ההורוסקופ ה${period.short} למזל ${selected.name} בפורום ואשמח למפה אישית מעמיקה`);
+    const horoShareUrl = `${SITE_URL}horoscope.html`;
+    const horoShareTitle = `הורוסקופ ${period.short} למזל ${selected.name} | הורוסקופ אונליין של משה זוהר`;
+    const horoSharePlain = [
+      `${period.label} למזל ${selected.name}`,
+      "",
+      t.general,
+      "",
+      `אהבה וזוגיות: ${t.love}`,
+      "",
+      `עבודה וכסף: ${t.work}`,
+      "",
+      `בריאות ואנרגיה: ${t.health}`,
+      "",
+      `טיפ מעשי: ${t.tip}`,
+      "",
+      `מספר מזל: ${t.luckyNumber} · צבע מזל: ${t.luckyColor}`,
+    ].join("\n");
+    const horoShareFull = `${horoSharePlain}\n\nלקריאת ההורוסקופ בפורום הטארוט והמיסטיקה של משה זוהר:\n${horoShareUrl}`;
+    const horoShareText = encodeURIComponent(horoShareFull);
+    const horoShareFb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(horoShareUrl)}&quote=${encodeURIComponent(horoSharePlain)}`;
+    const horoShareTg = `https://t.me/share/url?url=${encodeURIComponent(horoShareUrl)}&text=${encodeURIComponent(horoSharePlain)}`;
     resultEl.innerHTML = `
       <section class="horo-card" aria-label="ההורוסקופ של מזל ${esc(selected.name)}">
         <div class="horo-head">
@@ -2480,7 +2501,47 @@ function viewHoroscope() {
         </div>
         <p class="horo-lucky">מספר מזל: <strong>${t.luckyNumber}</strong> · צבע מזל: <strong>${esc(t.luckyColor)}</strong></p>
         <a class="btn num-wa" href="${waLink()}?text=${waText}" target="_blank" rel="noopener">למפה אישית מעמיקה עם משה בוואטסאפ</a>
+      </section>
+      <section class="article-share horo-share" aria-label="שיתוף התחזית">
+        <h2>אהבתם את התחזית? שתפו אותה</h2>
+        <p>שלחו לחברים את התחזית המלאה שיצאה לכם, ההורוסקופ ה${esc(period.short)} למזל ${esc(selected.name)}.</p>
+        <div class="share-buttons">
+          <a class="share-btn share-wa" href="https://wa.me/?text=${horoShareText}" target="_blank" rel="noopener" aria-label="שיתוף התחזית בוואטסאפ">וואטסאפ</a>
+          <a class="share-btn share-fb" href="${horoShareFb}" target="_blank" rel="noopener" aria-label="שיתוף התחזית בפייסבוק">פייסבוק</a>
+          <a class="share-btn share-tg" href="${horoShareTg}" target="_blank" rel="noopener" aria-label="שיתוף התחזית בטלגרם">טלגרם</a>
+          <button type="button" class="share-btn share-copy" data-copy-horo-link>העתקת התחזית</button>
+          ${navigator.share ? `<button type="button" class="share-btn share-native" data-native-horo-share>שיתוף מהטלפון</button>` : ""}
+        </div>
+        <p class="share-status" data-horo-share-status role="status" aria-live="polite"></p>
       </section>`;
+    const horoShareStatus = resultEl.querySelector("[data-horo-share-status]");
+    const copyHoroBtn = resultEl.querySelector("[data-copy-horo-link]");
+    if (copyHoroBtn) copyHoroBtn.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(horoShareFull);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = horoShareFull;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          ta.remove();
+          if (!ok) throw new Error("copy failed");
+        }
+        if (horoShareStatus) horoShareStatus.textContent = "התחזית הועתקה, אפשר להדביק ולשתף";
+        toast("התחזית הועתקה");
+      } catch {
+        if (horoShareStatus) horoShareStatus.textContent = "לא הצלחנו להעתיק את התחזית, נסו שוב";
+      }
+    });
+    const nativeHoroBtn = resultEl.querySelector("[data-native-horo-share]");
+    if (nativeHoroBtn && navigator.share) nativeHoroBtn.addEventListener("click", async () => {
+      try { await navigator.share({ title: horoShareTitle, text: horoSharePlain, url: horoShareUrl }); } catch { /* ביטול של המשתמש */ }
+    });
   }
 
   document.querySelectorAll(".horo-sign").forEach((b) =>
@@ -4911,8 +4972,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=36"],
-      ["קוד האתר", "assets/app.js?v=36"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=39"],
+      ["קוד האתר", "assets/app.js?v=39"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"],
