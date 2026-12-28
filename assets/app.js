@@ -274,6 +274,19 @@ const esc = (s) => String(s ?? "")
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
   .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 
+// הגנה מפני הטמעת הפורום בתוך אתר מתחזה
+if (window.top !== window.self) {
+  try { window.top.location = window.self.location.href; } catch { document.body.innerHTML = ""; }
+}
+
+// כתובת תמונה בטוחה בלבד: תמונות שהועלו לפורום או קלפי ויקימדיה
+function safeImageUrl(url) {
+  const text = String(url || "").trim();
+  if (/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/forum-images\//.test(text)) return text;
+  if (/^https:\/\/upload\.wikimedia\.org\//.test(text)) return text;
+  return "";
+}
+
 const fmtDate = (iso) => new Date(iso).toLocaleString("he-IL", {
   day: "2-digit", month: "2-digit", year: "numeric",
   hour: "2-digit", minute: "2-digit",
@@ -304,14 +317,29 @@ const isAdmin = () => state.profile?.role === "admin" && !state.profile?.is_bann
 const displayName = (p) => p?.display_name || p?.username || "משתמש";
 
 function avatarHtml(p, size = "") {
-  if (p?.avatar_url) {
-    return `<img class="avatar ${size}" src="${esc(p.avatar_url)}" alt="" loading="lazy">`;
+  const avatarUrl = safeImageUrl(p?.avatar_url);
+  if (avatarUrl) {
+    return `<img class="avatar ${size}" src="${esc(avatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
   }
   const initial = esc((displayName(p) || "?").trim().charAt(0) || "?");
   return `<span class="avatar avatar-fallback ${size}" aria-hidden="true">${initial}</span>`;
 }
 
-function go(hash) { location.hash = hash; }
+function scrollToTopInstant() {
+  // גלילה מיידית לראש העמוד בכל מעבר דף. בלי זה, גלילת ה smooth
+  // של האתר משאירה את המשתמש באמצע או בתחתית העמוד החדש.
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  requestAnimationFrame(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  });
+}
+
+function go(hash) {
+  if (location.hash === hash) { route(); return; }
+  location.hash = hash;
+}
 
 function requireLogin(nextHash) {
   if (state.user) return true;
@@ -341,7 +369,7 @@ function errText(error) {
   const m = error?.message || "אירעה שגיאה";
   if (/invalid login credentials/i.test(m)) return "אימייל או סיסמה שגויים";
   if (/already registered/i.test(m)) return "האימייל כבר רשום, נסו להתחבר";
-  if (/password should be/i.test(m)) return "הסיסמה קצרה מדי (לפחות 6 תווים)";
+  if (/password should be|weak password/i.test(m)) return "הסיסמה חלשה מדי, בחרו סיסמה ארוכה וחזקה יותר";
   if (/email not confirmed/i.test(m)) return "יש לאשר את האימייל דרך הקישור שנשלח אליכם";
   if (/rate limit|too many/i.test(m)) return "יותר מדי ניסיונות, נסו שוב בעוד כמה דקות";
   if (/duplicate key|unique/i.test(m)) return "הערך כבר קיים במערכת (למשל כינוי תפוס או דיווח כפול)";
@@ -558,9 +586,29 @@ function validateImageFile(file) {
   return true;
 }
 
+async function hasRealImageSignature(file) {
+  try {
+    const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const starts = (...sig) => sig.every((b, i) => bytes[i] === b);
+    if (file.type === "image/jpeg") return starts(0xff, 0xd8, 0xff);
+    if (file.type === "image/png") return starts(0x89, 0x50, 0x4e, 0x47);
+    if (file.type === "image/gif") return starts(0x47, 0x49, 0x46, 0x38);
+    if (file.type === "image/webp") {
+      return starts(0x52, 0x49, 0x46, 0x46) &&
+        bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+    }
+  } catch { return false; }
+  return false;
+}
+
 async function uploadImage(file) {
   if (!validateImageFile(file)) return null;
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  if (!(await hasRealImageSignature(file))) {
+    toast("הקובץ לא נראה כמו תמונה אמיתית מהסוג שנבחר", true);
+    return null;
+  }
+  const ext = { "image/jpeg": "jpg", "image/png": "png",
+    "image/webp": "webp", "image/gif": "gif" }[file.type] || "jpg";
   const path = `${state.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
   const { error } = await sb.storage.from(IMAGE_BUCKET)
     .upload(path, file, { contentType: file.type, upsert: false });
@@ -575,7 +623,7 @@ function imageFieldHtml(label, existingUrl) {
     <input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif"></label>
   ${existingUrl ? `
     <div class="image-preview">
-      <img src="${esc(existingUrl)}" alt="תמונה מצורפת">
+      <img src="${esc(safeImageUrl(existingUrl))}" alt="תמונה מצורפת" referrerpolicy="no-referrer">
       <label class="check-label"><input type="checkbox" name="remove_image"> הסרת התמונה הקיימת</label>
     </div>` : ""}`;
 }
@@ -589,8 +637,9 @@ async function resolveImageUrl(form, existingUrl) {
 }
 
 function attachedImageHtml(url) {
-  return url
-    ? `<figure class="attached-image"><img src="${esc(url)}" alt="תמונת קלפי טארוט שצורפה" loading="lazy"></figure>`
+  const safe = safeImageUrl(url);
+  return safe
+    ? `<figure class="attached-image"><img src="${esc(safe)}" alt="תמונת קלפי טארוט שצורפה" loading="lazy" referrerpolicy="no-referrer"></figure>`
     : "";
 }
 
@@ -1538,7 +1587,7 @@ function articleCard(a) {
   return `
   <article class="article-card">
     <a class="article-card-media" href="#/blog/${esc(a.slug)}">
-      ${a.cover_image ? `<img src="${esc(a.cover_image)}" alt="תמונת כיסוי למאמר ${esc(a.title)}" loading="lazy">` : `<span class="article-card-moon" aria-hidden="true">☾</span>`}
+      ${safeImageUrl(a.cover_image) ? `<img src="${esc(safeImageUrl(a.cover_image))}" alt="תמונת כיסוי למאמר ${esc(a.title)}" loading="lazy">` : `<span class="article-card-moon" aria-hidden="true">☾</span>`}
     </a>
     <div class="article-card-body">
       <h3><a href="#/blog/${esc(a.slug)}">${esc(a.title)}</a></h3>
@@ -1664,7 +1713,7 @@ async function viewArticle(slug) {
   app.innerHTML = `
     <p><a href="#/blog">→ לכל המאמרים</a></p>
     <article class="thread-head article-full">
-      ${a.cover_image ? `<img class="article-cover" src="${esc(a.cover_image)}" alt="תמונת כיסוי למאמר ${esc(a.title)}" loading="lazy">
+      ${safeImageUrl(a.cover_image) ? `<img class="article-cover" src="${esc(safeImageUrl(a.cover_image))}" alt="תמונת כיסוי למאמר ${esc(a.title)}" loading="lazy">
       <p class="hint card-credit">איור מקורי של פמלה קולמן סמית מחפיסת ריידר וייט, מקור ויקישיתוף</p>` : ""}
       <h1>${esc(a.title)}</h1>
       <div class="meta"><span>מאת משה זוהר</span><span>${fmtDate(a.created_at)}</span>
@@ -1775,7 +1824,7 @@ async function viewArticleForm(editSlug) {
     preview.innerHTML = `
       <h2 class="section-title">תצוגה מקדימה לפני שמירה</h2>
       <article class="thread-head article-full">
-        ${p.cover_image ? `<img class="article-cover" src="${esc(p.cover_image)}" alt="תמונת כיסוי למאמר ${esc(p.title)}">` : ""}
+        ${safeImageUrl(p.cover_image) ? `<img class="article-cover" src="${esc(safeImageUrl(p.cover_image))}" alt="תמונת כיסוי למאמר ${esc(p.title)}">` : ""}
         <h1>${esc(p.title || "ללא כותרת")}</h1>
         <div class="meta"><span>מאת משה זוהר</span>
           <span>${p.is_published ? (p.publish_at && new Date(p.publish_at) > new Date() ? "מתוזמן לפרסום" : "מפורסם") : "טיוטה"}</span></div>
@@ -2422,6 +2471,7 @@ function viewContact() {
     const validPhone = /^0(?:[23489]\d{7}|[57]\d{8})$/.test(phone);
 
     if (String(fd.get("website") || "").trim()) return;
+    if (!clientRateLimit("contact", 60)) return;
     if (fullName.length < 2) {
       status.innerHTML = `<div class="error-box">יש למלא שם מלא.</div>`;
       form.elements.full_name.focus();
@@ -2512,17 +2562,30 @@ function viewRegister() {
           <input type="text" name="display_name" maxlength="60" autocomplete="name"></label>
         <label>אימייל
           <input type="email" name="email" required autocomplete="email" dir="ltr"></label>
-        <label>סיסמה <span class="hint">(לפחות 6 תווים)</span>
-          <input type="password" name="password" required minlength="6" autocomplete="new-password" dir="ltr"></label>
+        <label>סיסמה <span class="hint">(לפחות 10 תווים, רצוי שילוב של אותיות ומספרים)</span>
+          <input type="password" name="password" required minlength="10" autocomplete="new-password" dir="ltr"></label>
+        <div class="hp" aria-hidden="true"><label>אין למלא שדה זה
+          <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
         <div class="form-actions"><button class="btn" type="submit">הרשמה</button></div>
         <p class="hint">כבר רשומים? <a href="#/login">התחברות</a></p>
         <div id="auth-msg"></div>
       </form>
     </section>`;
 
+  const registerOpenedAt = Date.now();
   document.getElementById("register-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
+    if (String(fd.get("website") || "").trim()) return;
+    if (Date.now() - registerOpenedAt < 3000) {
+      toast("רגע אחד, מלאו את הטופס ונסו שוב", true); return;
+    }
+    if (!/^[\p{L}0-9_]{2,30}$/u.test(String(fd.get("username") || "").trim())) {
+      toast("הכינוי יכול להכיל אותיות, מספרים וקו תחתון בלבד, בלי רווחים", true); return;
+    }
+    if (String(fd.get("password") || "").length < 10) {
+      toast("הסיסמה חייבת להיות באורך עשרה תווים לפחות", true); return;
+    }
     const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
     const { data, error } = await sb.auth.signUp({
       email: fd.get("email").trim(),
@@ -2554,6 +2617,8 @@ function viewLogin(params) {
           <input type="email" name="email" required autocomplete="email" dir="ltr"></label>
         <label>סיסמה
           <input type="password" name="password" required autocomplete="current-password" dir="ltr"></label>
+        <div class="hp" aria-hidden="true"><label>אין למלא שדה זה
+          <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
         <div class="form-actions"><button class="btn" type="submit">התחברות</button></div>
         <p class="hint">אין חשבון? <a href="#/register">הרשמה</a> ·
            <a href="#/forgot">שכחתי סיסמה</a></p>
@@ -2561,17 +2626,21 @@ function viewLogin(params) {
       </form>
     </section>`;
 
+  let loginFailures = 0;
   document.getElementById("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
+    if (String(fd.get("website") || "").trim()) return;
     const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
     const { error } = await sb.auth.signInWithPassword({
       email: fd.get("email").trim(), password: fd.get("password"),
     });
     btn.disabled = false;
     if (error) {
+      loginFailures += 1;
       document.getElementById("auth-msg").innerHTML =
-        `<div class="error-box">${esc(errText(error))}</div>`;
+        `<div class="error-box">${esc(errText(error))}${loginFailures >= 5
+          ? " אחרי כמה ניסיונות כושלים כדאי להמתין מעט או לאפס סיסמה." : ""}</div>`;
       return;
     }
     toast("התחברתם בהצלחה");
@@ -2613,8 +2682,8 @@ function viewResetPassword() {
     <section class="form-card">
       <h1>קביעת סיסמה חדשה</h1>
       <form id="reset-form">
-        <label>סיסמה חדשה <span class="hint">(לפחות 6 תווים)</span>
-          <input type="password" name="password" required minlength="6" autocomplete="new-password" dir="ltr"></label>
+        <label>סיסמה חדשה <span class="hint">(לפחות 10 תווים, רצוי שילוב של אותיות ומספרים)</span>
+          <input type="password" name="password" required minlength="10" autocomplete="new-password" dir="ltr"></label>
         <div class="form-actions"><button class="btn" type="submit">שמירת סיסמה</button></div>
         <div id="auth-msg"></div>
       </form>
@@ -2734,7 +2803,9 @@ function postHistoryHtml(posts) {
 async function viewUser(username) {
   if (!sb) { app.innerHTML = `<div class="empty">הפורום ממתין לחיבור ל-Supabase.</div>`; return; }
   app.innerHTML = `<div class="loading">טוען פרופיל…</div>`;
-  const { data: p } = await sb.from("profiles").select("*").eq("username", username).single();
+  const { data: p } = await sb.from("profiles")
+    .select("id,username,display_name,bio,avatar_url,role,created_at,location")
+    .eq("username", username).single();
   if (!p) { app.innerHTML = `<div class="empty">המשתמש לא נמצא.</div>`; return; }
   setMeta({
     title: `${displayName(p)} | ${BRAND_NAME}`,
@@ -3721,6 +3792,38 @@ function adminSecurityHtml(d) {
   return `
     ${freeNoteHtml("הגיבוי והבדיקות כאן חינמיים וידניים. לא הופעל שירות גיבוי בתשלום.")}
     <section class="admin-card">
+      <h3>מצב ההגנות</h3>
+      <p>הרשאות מנהל נאכפות בצד השרת במסד הנתונים, לא רק במסך הזה.
+      משתמש רגיל לא יכול להפוך את עצמו למנהל, למחוק תוכן של אחרים,
+      לנעוץ דיונים או לזייף מוני צפיות ותגובות. חסומים לא כותבים,
+      הודעות פרטיות נראות רק למשתתפים, ופניות ויומן נראים רק למנהל.
+      אין אבטחה מוחלטת באף אתר, ולכן הצעדים האישיים למטה חשובים לא פחות מהקוד.</p>
+      <button type="button" class="btn btn-small" id="admin-security-check">הפעלת בדיקת אבטחה</button>
+      <div id="admin-security-results" aria-live="polite"></div>
+      <p class="hint">הבדיקה סופרת מנהלים, חסומים, משתמשים חדשים ופעילות חריגה בשעה האחרונה,
+      ובודקת שהאתר נטען בחיבור מאובטח ועם מדיניות תוכן מגבילה.</p>
+    </section>
+
+    <section class="admin-card">
+      <h3>צעדים שרק בעל האתר יכול לעשות</h3>
+      <p>אלה הצעדים הקריטיים נגד השתלטות, והם חינמיים. בלי אימות דו שלבי,
+      סיסמה אחת שדלפה יכולה לפתוח את כל הפורום.</p>
+      <ol>
+        <li>אימות דו שלבי בחשבון GitHub, עם אפליקציית אימות בטלפון ושמירת קודי הגיבוי במקום בטוח.</li>
+        <li>אימות דו שלבי בחשבון Supabase, באותה דרך.</li>
+        <li>סיסמה ארוכה וייחודית לכל חשבון, לא אותה סיסמה בכמה מקומות.</li>
+        <li>בהגדרות ההתחברות של Supabase: הפעלת אישור אימייל בהרשמה, הגבלת קצב ניסיונות,
+        וכתובות הפניה אחרי התחברות רק לכתובת הפורום.</li>
+        <li>בדיקה מדי פעם בלשונית המשתמשים שאין מנהל נוסף שלא מוכר לכם.</li>
+      </ol>
+      <div class="actions">
+        <a class="btn btn-ghost btn-small" href="https://github.com/settings/security"
+          target="_blank" rel="noopener">הגדרות אבטחה ב GitHub</a>
+        <a class="btn btn-ghost btn-small" href="https://supabase.com/dashboard/account/security"
+          target="_blank" rel="noopener">הגדרות אבטחה ב Supabase</a>
+      </div>
+    </section>
+    <section class="admin-card">
       <h3>ייצוא גיבוי מלא</h3>
       <p>הקובץ כולל את הטבלאות הנגישות למנהל: משתמשים, קטגוריות, דיונים, תגובות,
       מאמרים, דיווחים, סקרים, הגדרות אתר, פניות, יומן פעילות וצפיות אחרונות.
@@ -4408,6 +4511,53 @@ function bindAdminSecurity() {
     toast(failed.length ? "הבדיקה הסתיימה ויש חלקים לא נגישים" : "כל החלקים שנבדקו תקינים",
       failed.length > 0);
   });
+
+  const secBtn = document.getElementById("admin-security-check");
+  if (!secBtn) return;
+  secBtn.addEventListener("click", async () => {
+    const box = document.getElementById("admin-security-results");
+    secBtn.disabled = true;
+    box.innerHTML = `<div class="loading">בודק אבטחה…</div>`;
+    const hourAgo = new Date(Date.now() - 3600000).toISOString();
+    const dayAgo = new Date(Date.now() - 86400000).toISOString();
+    const [admins, banned, newUsers, recentThreads, recentPosts, recentLeads] =
+      await Promise.all([
+        countQuery("profiles", (q) => q.eq("role", "admin")),
+        countQuery("profiles", (q) => q.eq("is_banned", true)),
+        countQuery("profiles", (q) => q.gte("created_at", dayAgo)),
+        countQuery("threads", (q) => q.gte("created_at", hourAgo)),
+        countQuery("posts", (q) => q.gte("created_at", hourAgo)),
+        countQuery("contact_leads", (q) => q.gte("created_at", hourAgo)),
+      ]);
+    const csp = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+    const rows = [
+      ["חיבור מאובטח", location.protocol === "https:",
+        location.protocol === "https:" ? "האתר נטען ב HTTPS" : "האתר לא נטען ב HTTPS"],
+      ["מדיניות תוכן מגבילה", !!csp,
+        csp ? "פעילה בעמוד זה" : "לא נמצאה בעמוד זה"],
+      ["מנהלי פורום", !admins.error && (admins.count ?? 0) >= 1,
+        admins.error ? "לא ניתן לספור" : `${fmtNum(admins.count)} מנהלים, ודאו שכולם מוכרים לכם`],
+      ["משתמשים חסומים", !banned.error,
+        banned.error ? "לא ניתן לספור" : `${fmtNum(banned.count)} חסומים`],
+      ["משתמשים חדשים ביממה", !newUsers.error,
+        newUsers.error ? "לא ניתן לספור" : `${fmtNum(newUsers.count)} נרשמו ביממה האחרונה`],
+      ["דיונים בשעה האחרונה", !recentThreads.error,
+        recentThreads.error ? "לא ניתן לספור" : `${fmtNum(recentThreads.count)} דיונים`],
+      ["תגובות בשעה האחרונה", !recentPosts.error,
+        recentPosts.error ? "לא ניתן לספור" : `${fmtNum(recentPosts.count)} תגובות`],
+      ["פניות בשעה האחרונה", !recentLeads.error,
+        recentLeads.error ? "לא ניתן לספור" : `${fmtNum(recentLeads.count)} פניות`],
+    ];
+    box.innerHTML = `<div class="table-scroll"><table>
+      <thead><tr><th>מצב</th><th>בדיקה</th><th>תוצאה</th></tr></thead>
+      <tbody>${rows.map(([label, ok, note]) => `<tr>
+        <td>${ok ? "✓" : "✗"}</td><td>${esc(label)}</td><td>${esc(note)}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="hint">מספרים חריגים בשעה האחרונה יכולים להעיד על הצפת ספאם.
+      במקרה כזה חסמו את המשתמשים בלשונית המשתמשים ומחקו את התוכן.</p>`;
+    secBtn.disabled = false;
+    toast("בדיקת האבטחה הסתיימה");
+  });
 }
 
 function bindAdminMedia() {
@@ -4598,8 +4748,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=30"],
-      ["קוד האתר", "assets/app.js?v=30"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=32"],
+      ["קוד האתר", "assets/app.js?v=32"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"],
@@ -4882,6 +5032,12 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (e.target.closest("#main-nav a, #main-nav button")) closeMenu();
+  // לחיצה על קישור לדף הנוכחי לא יוצרת hashchange, אז עולים לראש ידנית
+  const samePageLink = e.target.closest('a[href^="#/"]');
+  if (samePageLink && samePageLink.getAttribute("href") === (location.hash || "#/")) {
+    e.preventDefault();
+    scrollToTopInstant();
+  }
   const card = e.target.closest("[data-thread-link]");
   if (card && !e.target.closest("a, button")) {
     go(`#/thread/${card.dataset.threadLink}`);
@@ -5227,14 +5383,14 @@ function route() {
   const hash = location.hash || "#/";
   // קישור איפוס סיסמה של Supabase מגיע כ-hash עם type=recovery וטוקן.
   // מציגים מיד את טופס קביעת הסיסמה החדשה.
-  if (hash.includes("type=recovery")) return viewResetPassword();
+  if (hash.includes("type=recovery")) { scrollToTopInstant(); return viewResetPassword(); }
   if (!hash.startsWith("#/")) return;
   const [path, queryString] = hash.slice(2).split("?");
   const params = new URLSearchParams(queryString || "");
   const parts = path.split("/").filter(Boolean);
   app.dataset.threadId = "";
   clearInterval(conversationTimer);
-  window.scrollTo(0, 0);
+  scrollToTopInstant();
   setMeta({ hash });
   recordPageView(hash);
 
@@ -5444,6 +5600,7 @@ function initCookieBanner() {
 /* ---------- אתחול ---------- */
 
 async function init() {
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   initAccessibility();
   initCookieBanner();
   loadSiteSettings().then(() => schedulePromoPopup(), () => schedulePromoPopup());
