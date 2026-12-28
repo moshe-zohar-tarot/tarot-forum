@@ -361,6 +361,39 @@ for (const pageData of Object.values(LEGAL_PAGES)) {
   await writeFile(join(ROOT, pageData.file), legalPage(pageData));
 }
 
+// דף טארוט SOS סטטי למנועי חיפוש.
+{
+  const canonical = BASE + "/tarot-sos.html";
+  const modes = [
+    ["פריסת טארוט 3 קלפים", "חושבים על שאלה או נושא שמעסיק אתכם ושולפים שלושה קלפים מחפיסת ריידר וייט, בעבר הווה ועתיד או במצב אתגר והכוונה. לכל קלף פירוש מפורט, ובסיום פירוש משולב של שלושת הקלפים כמסר אחד."],
+    ["מסר מקלף אחד", "לחיצה אחת על החפיסה ושליפת קלף אחד עם מסר אישי, פירוש סמלי והכוונה להמשך הדרך. מתאים לרגע שבו צריך כיוון אחד ברור."],
+    ["שאלות ותשובות כן או לא", "מנסחים שאלה ממוקדת, שולפים קלף אחד ומקבלים תשובה של כן, לא או תשובה לא חד משמעית, עם הסבר מלא לפי משמעות הקלף והסמלים שעליו."],
+    ["מסר שבועי", "קלף מרכזי אחד שמלווה את השבוע הקרוב, עם פירוש והכוונה מעשית. המסר מתעדכן אוטומטית אחת לשבוע וזהה לכל הגולשים."],
+    ["קלף יומי", "קלף טארוט יומי מתחלף עם תמונת הקלף המקורית, משמעותו, המסר שלו והכוונה ליום. כל הגולשים מקבלים את אותו קלף באותו יום."],
+  ];
+  const body = `
+<p class="crumb"><a href="./">בית</a> · טארוט SOS</p>
+<h1>טארוט SOS, מרכז פריסות טארוט אונליין</h1>
+<p>ברוכים הבאים למרכז הפריסות של משה זוהר. כאן אפשר לבצע פריסות טארוט ממוחשבות ולקבל מסרים ופירושים באופן אוטומטי, בחינם וללא צורך בפנייה לייעוץ אישי. כל שליפה מערבבת את כל 78 קלפי חפיסת ריידר וייט, כולל קלפים זקופים והפוכים, וכל פירוש משלב את משמעות הקלף, הסמלים שמצוירים עליו והמיקום שלו בפריסה.</p>
+<p><a class="cta" href="./#/tarot-sos">כניסה למרכז הפריסות</a> <a class="cta ghost" href="https://wa.me/972522395321" target="_blank" rel="noopener">ייעוץ אישי עם משה בוואטסאפ</a></p>
+${modes.map(([t, d]) => `<section><h2>${t}</h2><p>${d}</p></section>`).join("\n")}
+<h2>איך מקבלים פירוש מעמיק יותר</h2>
+<p>הפריסות האוטומטיות נותנות כיוון ומסר, אבל שאלה אישית עמוקה ראויה לקריאה אישית. משה זוהר, נומרולוג וקורא טארוט מחדרה, מלווה אנשים בצמתי אהבה וזוגיות, עבודה וכסף והתפתחות אישית. אפשר לפנות אליו בוואטסאפ במספר 0522395321 או דרך <a href="./#/contact">טופס יצירת הקשר</a>, וללמוד את משמעות כל הקלפים ב<a href="cards/">אנציקלופדיית 78 הקלפים</a>.</p>
+<p>הפריסות הן כלי להכוונה ולהתבוננות ואינן תחליף לייעוץ אישי, רפואי, נפשי או משפטי.</p>`;
+  const html = page({
+    title: `טארוט SOS, מרכז פריסות טארוט אונליין | ${BRAND}`,
+    description: "פריסות טארוט אונליין בחינם עם חפיסת ריידר וייט מלאה: פריסת 3 קלפים, מסר מקלף אחד, שאלות כן ולא, מסר שבועי וקלף יומי, עם פירושים מפורטים בעברית.",
+    canonical,
+    image: `${BASE}/assets/og-image.jpg`,
+    jsonLd: [
+      { "@context":"https://schema.org", "@type":"WebApplication", name:"טארוט SOS, מרכז פריסות טארוט אונליין", url:canonical, applicationCategory:"EntertainmentApplication", inLanguage:"he", offers:{ "@type":"Offer", price:"0", priceCurrency:"ILS" }, publisher:org },
+      { "@context":"https://schema.org", "@type":"BreadcrumbList", itemListElement:[{ "@type":"ListItem", position:1, name:"בית", item:BASE + "/" }, { "@type":"ListItem", position:2, name:"טארוט SOS", item:canonical }] },
+    ],
+    body,
+  });
+  await writeFile(join(ROOT, "tarot-sos.html"), html.replaceAll('href="../', 'href="./').replaceAll('src="../', 'src="./'));
+}
+
 const urls = [
   { loc: BASE + "/", freq: "daily", pri: "1.0" },
   { loc: BASE + "/cards/", freq: "weekly", pri: "0.9" },
@@ -369,6 +402,7 @@ const urls = [
   { loc: BASE + "/about.html", freq: "monthly", pri: "0.8" },
   { loc: BASE + "/horoscope.html", freq: "daily", pri: "0.9" },
   { loc: BASE + "/birth-chart.html", freq: "weekly", pri: "0.9" },
+  { loc: BASE + "/tarot-sos.html", freq: "daily", pri: "0.9" },
   { loc: BASE + "/love-return.html", freq: "weekly", pri: "0.9" },
   ...Object.values(LEGAL_PAGES).map((pageData) => ({ loc: `${BASE}/${pageData.file}`, freq: "monthly", pri: "0.6" })),
   ...TAROT_CARDS.map((c) => ({ loc: `${BASE}/cards/${c.id}.html`, freq: "monthly", pri: "0.8" })),
@@ -413,6 +447,7 @@ const llms = `# ${BRAND}
 * [אודות משה זוהר](${BASE}/about.html): נומרולוג וקורא טארוט מחדרה ומלווה רגשי, מייסד הפורום. למי הפורום מתאים ולמי זה לא מתאים.
 * [הורוסקופ אונליין](${BASE}/horoscope.html): הורוסקופ יומי, שבועי, חודשי ושנתי לכל 12 המזלות, מתעדכן אוטומטית, עם אהבה, עבודה וכסף, בריאות, מספר מזל וצבע מזל.
 * [מפה אסטרולוגית אישית](${BASE}/birth-chart.html): הפקת מפת לידה אונליין בחינם לפי תאריך, שעה ומקום לידה, עם גלגל מזלות, 12 בתים בשיטת פלסידוס, אופק, מיקום כל הכוכבים, היבטים ופירוש אישי בעברית.
+* [טארוט SOS, מרכז פריסות טארוט אונליין](${BASE}/tarot-sos.html): פריסות טארוט אונליין בחינם מחפיסת ריידר וייט מלאה, פריסת 3 קלפים, מסר מקלף אחד, שאלות כן ולא, מסר שבועי וקלף יומי, עם פירושים מפורטים בעברית.
 * [החזרת אהבה](${BASE}/love-return.html): מה זה החזרת אהבה ואיך זה עובד, מהי מאגיה שחורה ומהי מאגיה לבנה, וסגולות מהקבלה המעשית לקירוב לבבות, בלי כפייה ובלי הבטחות ועם כבוד לרצון חופשי.
 * [טיקטוק של משה זוהר](https://www.tiktok.com/@themysteriouskai_): קלף יומי, מסרים ופתיחות חיות בטיקטוק.
 * [יצירת קשר](${BASE}/#/contact): טופס פנייה למשה זוהר.
@@ -481,7 +516,7 @@ await writeFile(join(ROOT, "index.html"), index);
 
 
 // כפתור טיקטוק בתחתית דפי השורש הסטטיים, בלי כפילויות בהרצה חוזרת.
-for (const name of ["horoscope.html", "numerology.html", "about.html", "love-return.html", "birth-chart.html", ...Object.values(LEGAL_PAGES).map((pageData) => pageData.file)]) {
+for (const name of ["horoscope.html", "numerology.html", "about.html", "love-return.html", "birth-chart.html", "tarot-sos.html", ...Object.values(LEGAL_PAGES).map((pageData) => pageData.file)]) {
   const file = join(ROOT, name);
   let html = await readFile(file, "utf8");
   const before = html;
