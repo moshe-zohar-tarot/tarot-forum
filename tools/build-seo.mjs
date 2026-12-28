@@ -409,7 +409,7 @@ ${modes.map(([t, d]) => `<section><h2>${t}</h2><p>${d}</p></section>`).join("\n"
 <h1>עיסוי אנרגטי וטיפול באמצעות מגע ואנרגיה</h1>
 <p>מרחב שקט שבו הגוף מרפה, הנשימה נרגעת והלב מקבל רגע של שלווה. אצל משה זוהר תמצאו עיסוי אנרגטי המשלב טיפול במגע, שמנים, הרפיה ועבודה אנרגטית עדינה, כעיסוי להפגת מתחים וכעיסוי להרפיה, לשחרור מתחים בגוף ולאיזון אנרגטי.</p>
 <p><a class="cta" href="https://wa.me/972522395321?text=${encodeURIComponent("שלום משה, אני רוצה להזמין טיפול עיסוי אנרגטי. אשמח לפרטים על מועד פנוי.")}" target="_blank" rel="noopener">הזמנת טיפול בוואטסאפ</a> <a class="cta ghost" href="./#/energy-massage">לעמוד הטיפול בפורום</a></p>
-<img class="card-img" style="width:min(760px,100%)" src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Spa_oils.jpg/800px-Spa_oils.jpg" alt="שמני עיסוי וספא באווירה רגועה" loading="lazy">
+<img class="card-img" style="width:min(760px,100%)" src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Spa_oils.jpg/640px-Spa_oils.jpg" alt="שמני עיסוי וספא באווירה רגועה" loading="lazy">
 <p class="credit">שמנים ואווירת ספא, תמונה מוויקישיתוף</p>
 <h2>מהו טיפול אנרגטי במגע</h2>
 <p>הגוף זוכר הכול. לחץ, דאגות, חוסר שינה ורגשות שלא קיבלו מקום נאספים בכתפיים, בגב ובנשימה. טיפול אנרגטי במגע הוא הזמנה לעצור: עיסוי להרפיה עם שמנים וקצב איטי, לצד עבודה אנרגטית עדינה שמכוונת לאיזון אנרגטי ולתחושת זרימה וחיוניות. המגע קשוב ומתאים את עצמו לגוף, לעוצמה שנוחה לכם ולמצב הרגשי שאיתו הגעתם.</p>
@@ -429,7 +429,7 @@ ${faqs.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join("\n")}
     title: `עיסוי אנרגטי וטיפול במגע ואנרגיה | עיסוי להפגת מתחים ולהרפיה | ${BRAND}`,
     description: "עיסוי אנרגטי אצל משה זוהר: טיפול אנרגטי וטיפול במגע עם שמנים והרפיה, עיסוי להפגת מתחים, שחרור מתחים בגוף ואיזון אנרגטי, באווירה רגועה ומכבדת. הזמנה בוואטסאפ.",
     canonical,
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Spa_oils.jpg/800px-Spa_oils.jpg",
+    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Spa_oils.jpg/640px-Spa_oils.jpg",
     jsonLd: [
       { "@context":"https://schema.org", "@type":"Service", name:"עיסוי אנרגטי וטיפול באמצעות מגע ואנרגיה", serviceType:"עיסוי אנרגטי, טיפול אנרגטי, טיפול במגע", description:"עיסוי להפגת מתחים ולהרפיה, שחרור מתחים בגוף ואיזון אנרגטי, עם מגע, שמנים ועבודה אנרגטית עדינה.", provider:{ "@type":"Person", name:"משה זוהר" }, areaServed:"חדרה והסביבה", url:canonical, inLanguage:"he" },
       { "@context":"https://schema.org", "@type":"FAQPage", mainEntity:faqs.map(([q,a]) => ({ "@type":"Question", name:q, acceptedAnswer:{ "@type":"Answer", text:a } })) },
