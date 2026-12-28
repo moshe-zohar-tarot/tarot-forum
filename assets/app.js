@@ -2,7 +2,7 @@
 // Backend: Supabase (Auth + Postgres + Storage + RLS) במסלול החינמי.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, FORUM_NAME, FORUM_TAGLINE } from "../config.js";
 import { TAROT_CARDS } from "./cards-data.js";
-import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=42";
+import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=43";
 
 const BRAND_NAME = "משה זוהר | פורום הטארוט והמיסטיקה";
 const BRAND_SLOGAN = "המקום שבו הסמלים מקבלים משמעות";
@@ -942,7 +942,7 @@ async function viewHome(params) {
     <section class="hero">
       <img class="hero-card hero-card-start" src="assets/cards/magician.jpg" alt="" aria-hidden="true">
       <div class="hero-content">
-        ${isHome ? `<div class="hero-shuffle" aria-hidden="true">
+        ${isHome ? `<a class="hero-logo" href="#/" aria-label="לוגו משה זוהר, דף הבית"><img src="assets/logo-horizontal.png?v=43" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" fetchpriority="high"></a><div class="hero-shuffle" aria-hidden="true">
             <img class="shuffle-card shuffle-card-1" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/RWS_Tarot_01_Magician.jpg/500px-RWS_Tarot_01_Magician.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-2" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_17_Star.jpg/500px-RWS_Tarot_17_Star.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-3" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/RWS_Tarot_18_Moon.jpg/500px-RWS_Tarot_18_Moon.jpg" alt="" aria-hidden="true" loading="lazy">
@@ -5206,8 +5206,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=42"],
-      ["קוד האתר", "assets/app.js?v=42"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=43"],
+      ["קוד האתר", "assets/app.js?v=43"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"], ["מפה אסטרולוגית", "birth-chart.html"],
@@ -5836,7 +5836,7 @@ document.addEventListener("keydown", (e) => {
 async function viewBirthChartLazy() {
   app.innerHTML = `<div class="loading">טוען את מחשבון מפת הלידה…</div>`;
   try {
-    const mod = await import("./birth-chart.js?v=42");
+    const mod = await import("./birth-chart.js?v=43");
     mod.viewBirthChart({ app, esc, setMeta, waLink, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מחשבון מפת הלידה לא נטען כרגע. <a href="#/birth-chart">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
