@@ -151,6 +151,20 @@ footer.site{border-top:1px solid #3a2f6b;color:#b9aede;font-size:.95rem}
 .article-cta{margin:2rem 0 1.2rem;padding:1.4rem 1rem;text-align:center;background:linear-gradient(180deg,#171140,#0d0a24);border:1px solid #c9a227;border-radius:14px}
 .article-cta p{margin:0 0 1rem;font-size:1.2rem;font-weight:700;color:#e9c979}
 .article-cta-btn{display:block;max-width:480px;margin:0 auto;padding:1rem 1.4rem;background:#25d366;color:#06281a;font-size:1.15rem;font-weight:800;text-decoration:none;border-radius:999px;box-shadow:0 8px 24px rgba(37,211,102,.35)}
+.article-share{margin:1.2rem 0;padding:1.4rem 1rem;text-align:center;background:linear-gradient(180deg,#221254,#0d0a24);border:1px solid #c9a227;border-radius:14px}
+.article-share h2{margin:0 0 .4rem;color:#e9c979;font-size:1.35rem}
+.article-share p{margin:0 0 1rem}
+.share-buttons{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center}
+.share-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.7rem 1.3rem;border:0;border-radius:999px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.share-btn:hover{filter:brightness(1.1);text-decoration:none}
+.share-btn:active{transform:scale(.97)}
+.share-wa{background:#25d366;color:#06281a}
+.share-fb{background:#1877f2}
+.share-tg{background:#229ed9}
+.share-copy{background:#3a2f6b;color:#e9c979;border:1px solid #c9a227}
+.share-native{background:linear-gradient(180deg,#e9c979,#c9a227);color:#2a1a00}
+.share-status{min-height:1.4em;margin:.8rem 0 0!important;color:#e9c979!important;font-weight:700}
+@media (max-width:480px){.share-btn{flex:1 1 42%}}
 ${TIKTOK_CSS}`;
 
 const org = {
@@ -160,7 +174,7 @@ const org = {
   founder: { "@type": "Person", name: "משה זוהר" },
 };
 
-const SECURITY_META = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data: https://upload.wikimedia.org https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+const SECURITY_META = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: https://upload.wikimedia.org https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">`;
 
 function page({ title, description, canonical, image, jsonLd, body }) {
@@ -207,6 +221,7 @@ ${body}
 <p><a href="../">לפורום</a> · <a href="./">בלוג מאמרים</a> · <a href="../cards/">אנציקלופדיית 78 הקלפים</a> · <a href="https://wa.me/972522395321">וואטסאפ עם משה זוהר</a></p>
 ${TIKTOK_FOOTER}
 </div></footer>
+<script src="../assets/share.js?v=34" defer></script>
 </body>
 </html>
 `;
@@ -226,7 +241,10 @@ function articlePage(a) {
   const title = `${a.title} | בלוג מאמרים | ${BRAND}`;
   const description = clip(a.excerpt || a.body.replace(/\s+/g, " "), 300);
   const others = articles.filter((x) => x.slug !== a.slug).slice(0, 3);
-  const shareText = encodeURIComponent(`${a.title} | בלוג המאמרים של משה זוהר ${canonical}`);
+  const shareTitle = `${a.title} | בלוג המאמרים של משה זוהר`;
+  const shareText = encodeURIComponent(`${shareTitle} ${canonical}`);
+  const shareFb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(canonical)}`;
+  const shareTg = `https://t.me/share/url?url=${encodeURIComponent(canonical)}&text=${encodeURIComponent(shareTitle)}`;
   const jsonLd = [
     {
       "@context": "https://schema.org",
@@ -265,8 +283,19 @@ ${bodyHtml(a.body)}
 <p>רוצים הכוונה אישית? דברו איתי</p>
 <a class="article-cta-btn" href="https://wa.me/972522395321" target="_blank" rel="noopener">ליצירת קשר עם משה בוואטסאפ</a>
 </div>
+<section class="article-share" aria-label="שיתוף המאמר">
+<h2>אהבתם את המאמר? שתפו אותו</h2>
+<p>שלחו את המאמר לחברים שיכולים ליהנות ממנו</p>
+<div class="share-buttons">
+<a class="share-btn share-wa" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener" aria-label="שיתוף המאמר בוואטסאפ">וואטסאפ</a>
+<a class="share-btn share-fb" href="${shareFb}" target="_blank" rel="noopener" aria-label="שיתוף המאמר בפייסבוק">פייסבוק</a>
+<a class="share-btn share-tg" href="${shareTg}" target="_blank" rel="noopener" aria-label="שיתוף המאמר בטלגרם">טלגרם</a>
+<button type="button" class="share-btn share-copy" data-copy-link="${canonical}">העתקת קישור</button>
+<button type="button" class="share-btn share-native" data-native-share="${canonical}" data-share-title="${esc(shareTitle)}" data-share-text="${esc(shareTitle)}" hidden>שיתוף מהטלפון</button>
+</div>
+<p class="share-status" data-share-status role="status" aria-live="polite"></p>
+</section>
 <p>
-<a class="cta" href="https://wa.me/?text=${shareText}">שיתוף המאמר בוואטסאפ</a>
 <a class="cta ghost" href="../#/blog/${a.slug}">למאמר בפורום</a>
 <a class="cta ghost" href="../#/contact">יצירת קשר עם משה זוהר</a>
 </p>
