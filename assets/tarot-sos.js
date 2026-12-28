@@ -1,5 +1,5 @@
 // טארוט SOS: מרכז פריסות טארוט אונליין. נטען רק בכניסה לדף.
-import { TAROT_CARDS } from "./cards-data.js?v=45";
+import { TAROT_CARDS } from "./cards-data.js?v=47";
 
 const MODES = [
   { key: "three", icon: "🃏", title: "פריסת טארוט 3 קלפים", desc: "עבר, הווה ועתיד או מצב, אתגר והכוונה. פירוש לכל קלף ומסר משולב אחד." },
