@@ -100,7 +100,7 @@ insert into public.site_settings (key, value) values
   ('promo_title', 'שאלה אחת ממוקדת בטארוט'),
   ('promo_text', 'שאלה אחת ממוקדת בטארוט במחיר 70 שקלים בלבד. שלחו הודעה בוואטסאפ וקבלו הכוונה אישית וברורה.'),
   ('promo_whatsapp_message', 'משה אני רוצה שאלה אחת ממוקדת בטארוט'),
-  ('promo_delay_seconds', '25'),
+  ('promo_delay_seconds', '30'),
   ('announcement_enabled', 'false'),
   ('announcement_text', '')
 on conflict (key) do nothing;
