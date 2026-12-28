@@ -49,6 +49,42 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://moshe-zohar-tarot.github.io/tarot-forum/privacy.html</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://moshe-zohar-tarot.github.io/tarot-forum/terms.html</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://moshe-zohar-tarot.github.io/tarot-forum/accessibility.html</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://moshe-zohar-tarot.github.io/tarot-forum/cookies.html</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://moshe-zohar-tarot.github.io/tarot-forum/business.html</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://moshe-zohar-tarot.github.io/tarot-forum/copyright.html</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://moshe-zohar-tarot.github.io/tarot-forum/cards/the-fool.html</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>

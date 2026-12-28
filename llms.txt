@@ -14,6 +14,12 @@
 * [החזרת אהבה](https://moshe-zohar-tarot.github.io/tarot-forum/love-return.html): מה זה החזרת אהבה ואיך זה עובד, מהי מאגיה שחורה ומהי מאגיה לבנה, וסגולות מהקבלה המעשית לקירוב לבבות, בלי כפייה ובלי הבטחות ועם כבוד לרצון חופשי.
 * [טיקטוק של משה זוהר](https://www.tiktok.com/@themysteriouskai_): קלף יומי, מסרים ופתיחות חיות בטיקטוק.
 * [יצירת קשר](https://moshe-zohar-tarot.github.io/tarot-forum/#/contact): טופס פנייה למשה זוהר.
+* [מדיניות פרטיות](https://moshe-zohar-tarot.github.io/tarot-forum/privacy.html): מידע אישי, ספקים, שמירה וזכויות משתמשים.
+* [תקנון ותנאי שימוש](https://moshe-zohar-tarot.github.io/tarot-forum/terms.html): כללי קהילה, שירות אישי, ביטולים ואחריות.
+* [הצהרת נגישות](https://moshe-zohar-tarot.github.io/tarot-forum/accessibility.html): התאמות נגישות, מגבלות ופנייה.
+* [מדיניות עוגיות](https://moshe-zohar-tarot.github.io/tarot-forum/cookies.html): עוגיות ואחסון מקומי בלי פיקסלי פרסום.
+* [פרטי העסק וגילוי לצרכן](https://moshe-zohar-tarot.github.io/tarot-forum/business.html): פרטי משה זוהר, מחיר, התקשרות וביטולים.
+* [זכויות יוצרים](https://moshe-zohar-tarot.github.io/tarot-forum/copyright.html): הגנת תוכן ודיווח על הפרה.
 
 ## קטגוריות הפורום
 
@@ -113,7 +119,6 @@
 * [קלף אביר המטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/knight-of-pentacles.html): מטבעות, מילות מפתח אמינות, שגרה, התמדה.
 * [קלף מלכת המטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/queen-of-pentacles.html): מטבעות, מילות מפתח הזנה, מעשיות, בית חם.
 * [קלף מלך המטבעות](https://moshe-zohar-tarot.github.io/tarot-forum/cards/king-of-pentacles.html): מטבעות, מילות מפתח הצלחה חומרית, יציבות, נדיבות בוגרת.
-
 
 ## בלוג מאמרים
 
