@@ -75,6 +75,13 @@ h2{color:#e9c979;margin-top:2rem}
 .credit{color:#b9aede;font-size:.9rem;text-align:center}
 footer.site{border-top:1px solid #3a2f6b;color:#b9aede;font-size:.95rem}
 .crumb{color:#b9aede;font-size:.95rem}
+
+.brand{display:inline-flex;align-items:center;gap:.55rem}
+.brand-logo{width:48px;height:48px;object-fit:contain;flex:none}
+.footer-logo{text-align:center;margin:0 0 1rem}
+.footer-logo a{display:inline-block}
+.footer-logo img{width:min(320px,82vw);height:auto;object-fit:contain}
+@media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{font-size:1rem}}
 ${TIKTOK_CSS}`;
 
 const SECURITY_META = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data: https://upload.wikimedia.org https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
@@ -90,6 +97,8 @@ ${SECURITY_META}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="robots" content="index, follow">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/favicon.png?v=43">
+<link rel="apple-touch-icon" sizes="192x192" href="../assets/favicon.png?v=43">
 <link rel="canonical" href="${canonical}">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="${esc(BRAND)}">
@@ -107,7 +116,7 @@ ${SECURITY_META}
 </head>
 <body>
 <header class="site"><div class="wrap">
-<a class="brand" href="../">☾ ${esc(BRAND)}</a>
+<a class="brand" href="../" aria-label="משה זוהר, מעבר לדף הבית"><img class="brand-logo" src="../assets/logo-icon.png?v=43" alt="לוגו משה זוהר, מונוגרם האות מ עם ירח וכוכבים" width="256" height="256"><span>${esc(BRAND)}</span></a>
 <nav class="top">
 <a href="../">בית</a>
 <a href="../blog/">בלוג מאמרים</a>
@@ -120,6 +129,7 @@ ${SECURITY_META}
 ${body}
 </main>
 <footer class="site"><div class="wrap">
+<p class="footer-logo"><a href="../" aria-label="משה זוהר, מעבר לדף הבית"><img src="../assets/logo-horizontal.png?v=43" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" loading="lazy"></a></p>
 <p><strong>${esc(BRAND)}</strong><br>${esc(SLOGAN)}. התוכן בפורום הוא דעות המשתמשים ואינו תחליף לייעוץ מקצועי.</p>
 <p><a href="../privacy.html">מדיניות פרטיות</a> · <a href="../terms.html">תקנון</a> · <a href="../accessibility.html">הצהרת נגישות</a> · <a href="../cookies.html">מדיניות עוגיות</a> · <a href="../business.html">פרטי העסק</a> · <a href="../copyright.html">זכויות יוצרים</a></p>
 <p><a href="../">לפורום</a> · <a href="../cards/">אנציקלופדיית 78 הקלפים</a> · <a href="../categories/">כל הקטגוריות</a> · <a href="https://wa.me/972522395321">וואטסאפ עם משה זוהר</a></p>
@@ -345,7 +355,7 @@ ${pageData.sections.map((sec) => `<section><h2>${esc(sec.h)}</h2>${(sec.ps || []
     jsonLd: [{ "@context":"https://schema.org", "@type":"WebPage", name:pageData.title, description:pageData.description, url:canonical, inLanguage:"he", publisher:org }],
     body,
   });
-  return html.replaceAll('href="../', 'href="./').replace('href="./#/contact"', 'href="./#/contact"');
+  return html.replaceAll('href="../', 'href="./').replaceAll('src="../', 'src="./').replace('href="./#/contact"', 'href="./#/contact"');
 }
 for (const pageData of Object.values(LEGAL_PAGES)) {
   await writeFile(join(ROOT, pageData.file), legalPage(pageData));
@@ -485,6 +495,20 @@ for (const name of ["horoscope.html", "numerology.html", "about.html", "love-ret
     html = html.includes("</div></footer>")
       ? html.replace("</div></footer>", TIKTOK_FOOTER + "</div></footer>")
       : html.replace("</footer>", TIKTOK_FOOTER + "</footer>");
+  }
+  if (!html.includes("assets/favicon.png")) {
+    html = html.replace("</head>", '<link rel="icon" type="image/png" sizes="192x192" href="./assets/favicon.png?v=43">\n<link rel="apple-touch-icon" sizes="192x192" href="./assets/favicon.png?v=43">\n</head>');
+  }
+  if (!html.includes(".brand-logo{")) {
+    html = html.replace("</style>", `.brand{display:inline-flex;align-items:center;gap:.55rem}.brand-logo{width:48px;height:48px;object-fit:contain;flex:none}.footer-logo{text-align:center;margin:0 0 1rem}.footer-logo a{display:inline-block}.footer-logo img{width:min(320px,82vw);height:auto;object-fit:contain}@media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{font-size:1rem}}</style>`);
+  }
+  html = html.replace(/<a class="brand" href="\.\/">(?:☾ )?משה זוהר \| פורום הטארוט והמיסטיקה<\/a>/,
+    '<a class="brand" href="./" aria-label="משה זוהר, מעבר לדף הבית"><img class="brand-logo" src="./assets/logo-icon.png?v=43" alt="לוגו משה זוהר, מונוגרם האות מ עם ירח וכוכבים" width="256" height="256"><span>משה זוהר | פורום הטארוט והמיסטיקה</span></a>');
+  if (!html.includes('class="footer-logo"')) {
+    const footerLogo = '<p class="footer-logo"><a href="./" aria-label="משה זוהר, מעבר לדף הבית"><img src="./assets/logo-horizontal.png?v=43" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" loading="lazy"></a></p>';
+    html = html.includes('<footer class="site"><div class="wrap">')
+      ? html.replace('<footer class="site"><div class="wrap">', '<footer class="site"><div class="wrap">' + footerLogo)
+      : html.replace("</footer>", footerLogo + "</footer>");
   }
   if (html !== before) await writeFile(file, html);
 }

@@ -165,6 +165,13 @@ footer.site{border-top:1px solid #3a2f6b;color:#b9aede;font-size:.95rem}
 .share-native{background:linear-gradient(180deg,#e9c979,#c9a227);color:#2a1a00}
 .share-status{min-height:1.4em;margin:.8rem 0 0!important;color:#e9c979!important;font-weight:700}
 @media (max-width:480px){.share-btn{flex:1 1 42%}}
+
+.brand{display:inline-flex;align-items:center;gap:.55rem}
+.brand-logo{width:48px;height:48px;object-fit:contain;flex:none}
+.footer-logo{text-align:center;margin:0 0 1rem}
+.footer-logo a{display:inline-block}
+.footer-logo img{width:min(320px,82vw);height:auto;object-fit:contain}
+@media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{font-size:1rem}}
 ${TIKTOK_CSS}`;
 
 const org = {
@@ -187,6 +194,8 @@ ${SECURITY_META}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="robots" content="index, follow">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/favicon.png?v=43">
+<link rel="apple-touch-icon" sizes="192x192" href="../assets/favicon.png?v=43">
 <link rel="canonical" href="${canonical}">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="${esc(BRAND)}">
@@ -204,7 +213,7 @@ ${SECURITY_META}
 </head>
 <body>
 <header class="site"><div class="wrap">
-<a class="brand" href="../">☾ ${esc(BRAND)}</a>
+<a class="brand" href="../" aria-label="משה זוהר, מעבר לדף הבית"><img class="brand-logo" src="../assets/logo-icon.png?v=43" alt="לוגו משה זוהר, מונוגרם האות מ עם ירח וכוכבים" width="256" height="256"><span>${esc(BRAND)}</span></a>
 <nav class="top">
 <a href="../">בית</a>
 <a href="./">בלוג מאמרים</a>
@@ -217,6 +226,7 @@ ${SECURITY_META}
 ${body}
 </main>
 <footer class="site"><div class="wrap">
+<p class="footer-logo"><a href="../" aria-label="משה זוהר, מעבר לדף הבית"><img src="../assets/logo-horizontal.png?v=43" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" loading="lazy"></a></p>
 <p><strong>${esc(BRAND)}</strong><br>${esc(SLOGAN)}. התוכן בפורום הוא דעות המשתמשים ואינו תחליף לייעוץ מקצועי.</p>
 <p><a href="../">לפורום</a> · <a href="./">בלוג מאמרים</a> · <a href="../cards/">אנציקלופדיית 78 הקלפים</a> · <a href="https://wa.me/972522395321">וואטסאפ עם משה זוהר</a></p>
 ${TIKTOK_FOOTER}
