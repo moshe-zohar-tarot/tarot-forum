@@ -2,6 +2,7 @@
 // Backend: Supabase (Auth + Postgres + Storage + RLS) במסלול החינמי.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, FORUM_NAME, FORUM_TAGLINE } from "../config.js";
 import { TAROT_CARDS } from "./cards-data.js";
+import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=42";
 
 const BRAND_NAME = "משה זוהר | פורום הטארוט והמיסטיקה";
 const BRAND_SLOGAN = "המקום שבו הסמלים מקבלים משמעות";
@@ -178,6 +179,7 @@ function cleanTrackPath(raw) {
 }
 async function recordPageView(rawPath, referrerOverride) {
   if (!sb) return;
+  try { if (localStorage.getItem("tarotCookieChoice") !== "accepted") return; } catch { return; }
   const path = cleanTrackPath(rawPath);
   const key = path + "|" + (referrerOverride || "");
   const now = Date.now();
@@ -450,6 +452,7 @@ function renderNav() {
     <a href="#/love-return">החזרת אהבה</a>
     <a class="nav-tiktok" href="https://www.tiktok.com/@themysteriouskai_" target="_blank" rel="noopener">${tiktokIcon(22)} טיקטוק של משה</a>
     <a href="#/contact">יצירת קשר</a>
+    ${LEGAL_LINKS.map(([slug,label]) => `<a href="#/${slug}">${label}</a>`).join("")}
     <a href="#/new">דיון חדש</a>
     ${state.user ? `
       <a href="#/notifications">התראות${badgeCount(state.unreadNotifications)}</a>
@@ -2674,6 +2677,29 @@ function viewLoveReturn() {
     </article>`;
 }
 
+
+function viewLegal(slug) {
+  const page = LEGAL_PAGES[slug];
+  if (!page) { app.innerHTML = `<div class="empty">המסמך לא נמצא. <a href="#/">חזרה לדף הבית</a></div>`; return; }
+  setMeta({ title: `${page.title} | ${BRAND_NAME}`, description: page.description, hash: page.route });
+  app.innerHTML = `
+    <article class="legal-page">
+      <p class="legal-updated">עודכן לאחרונה: ${LEGAL_UPDATED}</p>
+      <h1>${esc(page.title)}</h1>
+      <p class="legal-intro">${esc(page.intro)}</p>
+      <aside class="legal-missing" role="note"><strong>להשלמה:</strong> ${esc(BUSINESS_DETAILS.missing)}</aside>
+      ${page.sections.map((sec) => `<section><h2>${esc(sec.h)}</h2>
+        ${(sec.ps || []).map((text) => `<p>${esc(text)}</p>`).join("")}
+        ${sec.lis ? `<ul>${sec.lis.map((text) => `<li>${esc(text)}</li>`).join("")}</ul>` : ""}
+      </section>`).join("")}
+      <nav class="legal-links" aria-label="מסמכים משפטיים ונגישות">
+        ${LEGAL_LINKS.map(([key,label]) => `<a href="#/${key}" ${key === slug ? 'aria-current="page"' : ""}>${label}</a>`).join("")}
+        <a href="#/contact">יצירת קשר</a>
+      </nav>
+      <p>משה זוהר, נומרולוגיה וטארוט, חדרה. טלפון ווואטסאפ <a href="tel:+972522395321">0522395321</a>. דואר אלקטרוני <a href="mailto:${BUSINESS_DETAILS.email}">${BUSINESS_DETAILS.email}</a>.</p>
+    </article>`;
+}
+
 function viewContact() {
   setMeta({
     title: `יצירת קשר | ${BRAND_NAME}`,
@@ -2694,6 +2720,10 @@ function viewContact() {
         <label>במה אני יכול לעזור לך?
           <textarea name="message" required minlength="3" maxlength="2000" rows="6"
             placeholder="כתבו כאן במה תרצו עזרה"></textarea></label>
+        <label class="consent-row"><input type="checkbox" name="privacy_consent" required>
+          <span>קראתי ואני מאשר את <a href="#/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a> ואת <a href="#/terms" target="_blank" rel="noopener">תקנון האתר</a>. ידוע לי שהפרטים ישמשו למענה לפנייתי.</span></label>
+        <label class="consent-row"><input type="checkbox" name="marketing_consent">
+          <span>אני מסכים לקבל בעתיד עדכונים שיווקיים ממשה זוהר. הסכמה זו נפרדת, אינה תנאי לפנייה ואפשר לבטלה בכל עת. כיום לא נשלח דיוור שיווקי אוטומטי.</span></label>
         <div class="hp" aria-hidden="true">
           <label>אין למלא שדה זה <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
         </div>
@@ -2715,6 +2745,8 @@ function viewContact() {
     const fullName = String(fd.get("full_name") || "").trim();
     const rawPhone = String(fd.get("phone") || "").trim();
     const message = String(fd.get("message") || "").trim();
+    const privacyConsent = fd.get("privacy_consent") === "on";
+    const marketingConsent = fd.get("marketing_consent") === "on";
     const phone = rawPhone.replace(/[\s().-]/g, "").replace(/^\+972/, "0").replace(/^972(?=5)/, "0");
     const validPhone = /^0(?:[23489]\d{7}|[57]\d{8})$/.test(phone);
 
@@ -2730,6 +2762,11 @@ function viewContact() {
       form.elements.phone.focus();
       return;
     }
+    if (!privacyConsent) {
+      status.innerHTML = `<div class="error-box">יש לאשר את מדיניות הפרטיות והתקנון כדי לשלוח את הפנייה.</div>`;
+      form.elements.privacy_consent.focus();
+      return;
+    }
     if (message.length < 3) {
       status.innerHTML = `<div class="error-box">יש לכתוב במה אפשר לעזור לך.</div>`;
       form.elements.message.focus();
@@ -2743,7 +2780,7 @@ function viewContact() {
       if (!sb) return false;
       try {
         const { error } = await sb.from("contact_leads")
-          .insert({ full_name: fullName, phone, message });
+          .insert({ full_name: fullName, phone, message: message + "\n\nהסכמה שיווקית נפרדת: " + (marketingConsent ? "כן" : "לא") });
         return !error;
       } catch { return false; }
     })();
@@ -2760,6 +2797,7 @@ function viewContact() {
           "שם מלא": fullName,
           "מספר טלפון": phone,
           "במה אני יכול לעזור": message,
+          "הסכמה שיווקית נפרדת": marketingConsent ? "כן" : "לא",
           "_subject": `פנייה חדשה מהפורום: ${fullName}`,
           "_template": "table",
           "_captcha": "false",
@@ -2812,6 +2850,10 @@ function viewRegister() {
           <input type="email" name="email" required autocomplete="email" dir="ltr"></label>
         <label>סיסמה <span class="hint">(לפחות 10 תווים, רצוי שילוב של אותיות ומספרים)</span>
           <input type="password" name="password" required minlength="10" autocomplete="new-password" dir="ltr"></label>
+        <label class="consent-row"><input type="checkbox" name="legal_consent" required>
+          <span>קראתי ואני מאשר את <a href="#/terms" target="_blank" rel="noopener">תקנון ותנאי השימוש</a> ואת <a href="#/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</span></label>
+        <label class="consent-row"><input type="checkbox" name="marketing_consent">
+          <span>אני מסכים לקבל בעתיד עדכונים שיווקיים ממשה זוהר. זו הסכמה נפרדת, אינה תנאי להרשמה ואפשר לבטלה בכל עת. כיום לא נשלח דיוור שיווקי אוטומטי.</span></label>
         <div class="hp" aria-hidden="true"><label>אין למלא שדה זה
           <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
         <div class="form-actions"><button class="btn" type="submit">הרשמה</button></div>
@@ -2831,6 +2873,10 @@ function viewRegister() {
     if (!/^[\p{L}0-9_]{2,30}$/u.test(String(fd.get("username") || "").trim())) {
       toast("הכינוי יכול להכיל אותיות, מספרים וקו תחתון בלבד, בלי רווחים", true); return;
     }
+    if (fd.get("legal_consent") !== "on") {
+      toast("יש לאשר את התקנון ואת מדיניות הפרטיות כדי להירשם", true);
+      e.target.elements.legal_consent.focus(); return;
+    }
     if (String(fd.get("password") || "").length < 10) {
       toast("הסיסמה חייבת להיות באורך עשרה תווים לפחות", true); return;
     }
@@ -2842,6 +2888,8 @@ function viewRegister() {
         data: {
           username: fd.get("username").trim(),
           display_name: fd.get("display_name").trim(),
+          legal_consent_at: new Date().toISOString(),
+          marketing_consent: fd.get("marketing_consent") === "on",
         },
         emailRedirectTo: location.origin + location.pathname,
       },
@@ -2990,6 +3038,30 @@ async function viewProfile() {
         <div id="profile-msg"></div>
       </form>
     </section>
+    <section class="form-card privacy-rights" aria-labelledby="privacy-rights-title">
+      <h2 id="privacy-rights-title">הפרטיות והמידע שלי</h2>
+      <p>אפשר לייצא קובץ JSON עם נתונים הנגישים לחשבון, לבקש עיון, תיקון, מחיקת מידע או מחיקת חשבון, ולהתנגד לשימוש מסוים ככל שהדין מאפשר. בקשת מחיקה תיבדק, וייתכן שמידע מסוים יישמר אם חלה חובת שמירה או לצורך בטיחות והגנה על זכויות.</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" id="export-my-data">ייצוא המידע שלי כקובץ JSON</button>
+        <a class="btn btn-ghost" href="#/privacy">מדיניות פרטיות</a>
+      </div>
+      <form id="privacy-request-form">
+        <label>סוג הבקשה
+          <select name="request_type" required>
+            <option value="access">עיון במידע</option>
+            <option value="correction">תיקון מידע</option>
+            <option value="deletion">מחיקת מידע</option>
+            <option value="account_deletion">מחיקת חשבון</option>
+            <option value="objection">התנגדות או הגבלת שימוש</option>
+            <option value="marketing_opt_out">ביטול הסכמה שיווקית</option>
+          </select></label>
+        <label>פרטי הבקשה
+          <textarea name="details" rows="4" maxlength="2000" placeholder="כתבו מה תרצו שנבדוק או נתקן. אין צורך לכתוב סיסמה."></textarea></label>
+        <div class="form-actions"><button class="btn" type="submit">שליחת בקשת פרטיות</button></div>
+        <div id="privacy-request-msg" aria-live="polite"></div>
+      </form>
+      <p class="hint">אפשר גם לפנות בדואר האלקטרוני <a href="mailto:${BUSINESS_DETAILS.email}">${BUSINESS_DETAILS.email}</a> או ב<a href="${waLink("שלום משה, יש לי בקשה בנושא פרטיות ומידע אישי בפורום")}" target="_blank" rel="noopener">וואטסאפ</a>.</p>
+    </section>
     <h2 class="section-title">הדיונים שלי</h2>
     <div id="my-threads" class="thread-list"><div class="loading">טוען…</div></div>
     <h2 class="section-title">התגובות האחרונות שלי</h2>
@@ -3016,6 +3088,61 @@ async function viewProfile() {
     await loadProfile(); renderNav();
     msg.innerHTML = `<div class="notice">הפרופיל נשמר.</div>`;
     viewProfile();
+  });
+
+  document.getElementById("export-my-data")?.addEventListener("click", async () => {
+    const btn = document.getElementById("export-my-data"); btn.disabled = true;
+    try {
+      const uid = state.user.id;
+      const queries = {
+        profile: sb.from("profiles").select("*").eq("id", uid),
+        threads: sb.from("threads").select("*").eq("author_id", uid),
+        posts: sb.from("posts").select("*").eq("author_id", uid),
+        thread_likes: sb.from("thread_likes").select("*").eq("user_id", uid),
+        post_likes: sb.from("post_likes").select("*").eq("user_id", uid),
+        bookmarks: sb.from("thread_bookmarks").select("*").eq("user_id", uid),
+        notifications: sb.from("notifications").select("*").eq("user_id", uid),
+        messages_sent: sb.from("messages").select("*").eq("sender_id", uid),
+        following: sb.from("user_follows").select("*").eq("follower_id", uid),
+        reports: sb.from("reports").select("*").eq("reporter_id", uid),
+      };
+      const entries = await Promise.all(Object.entries(queries).map(async ([key, q]) => {
+        const res = await safeQuery(q); return [key, res.error ? { unavailable: true } : (res.data || [])];
+      }));
+      const payload = { exported_at: new Date().toISOString(), account: { id: uid, email: state.user.email }, ...Object.fromEntries(entries) };
+      downloadFile("my-forum-data.json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+      toast("קובץ המידע הורד");
+    } catch { toast("הייצוא לא הצליח כרגע", true); }
+    btn.disabled = false;
+  });
+  document.getElementById("privacy-request-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const msg = document.getElementById("privacy-request-msg");
+    const payload = {
+      user_id: state.user.id,
+      request_type: String(fd.get("request_type") || "access"),
+      full_name: displayName(state.profile),
+      email: state.user.email,
+      phone: null,
+      details: String(fd.get("details") || "").trim() || null,
+    };
+    let saved = false;
+    try { const { error } = await sb.from("privacy_requests").insert(payload); saved = !error; } catch {}
+    if (!saved) {
+      try {
+        const { error } = await sb.from("contact_leads").insert({
+          full_name: payload.full_name || "בקשת פרטיות",
+          phone: BUSINESS_DETAILS.phone,
+          message: `בקשת פרטיות מסוג ${payload.request_type}. דואר: ${payload.email}. פרטים: ${payload.details || "לא נמסרו פרטים נוספים"}`,
+        });
+        saved = !error;
+      } catch {}
+    }
+    msg.innerHTML = saved
+      ? `<div class="notice">הבקשה נשלחה ותטופל בזמן סביר. אפשר גם לשלוח עותק בדואר האלקטרוני.</div>`
+      : `<div class="error-box">השליחה מהאתר לא הצליחה כרגע. שלחו את הבקשה בדואר האלקטרוני ${BUSINESS_DETAILS.email} או בוואטסאפ.</div>`;
+    if (saved) e.target.reset();
   });
 
   const [stats, threadsRes, postsRes] = await Promise.all([
@@ -3060,6 +3187,61 @@ async function viewUser(username) {
     description: p.bio || `הדיונים והתגובות של ${displayName(p)} בפורום הטארוט`,
     hash: `#/user/${encodeURIComponent(p.username)}`,
   });
+  document.getElementById("export-my-data")?.addEventListener("click", async () => {
+    const btn = document.getElementById("export-my-data"); btn.disabled = true;
+    try {
+      const uid = state.user.id;
+      const queries = {
+        profile: sb.from("profiles").select("*").eq("id", uid),
+        threads: sb.from("threads").select("*").eq("author_id", uid),
+        posts: sb.from("posts").select("*").eq("author_id", uid),
+        thread_likes: sb.from("thread_likes").select("*").eq("user_id", uid),
+        post_likes: sb.from("post_likes").select("*").eq("user_id", uid),
+        bookmarks: sb.from("thread_bookmarks").select("*").eq("user_id", uid),
+        notifications: sb.from("notifications").select("*").eq("user_id", uid),
+        messages_sent: sb.from("messages").select("*").eq("sender_id", uid),
+        following: sb.from("user_follows").select("*").eq("follower_id", uid),
+        reports: sb.from("reports").select("*").eq("reporter_id", uid),
+      };
+      const entries = await Promise.all(Object.entries(queries).map(async ([key, q]) => {
+        const res = await safeQuery(q); return [key, res.error ? { unavailable: true } : (res.data || [])];
+      }));
+      const payload = { exported_at: new Date().toISOString(), account: { id: uid, email: state.user.email }, ...Object.fromEntries(entries) };
+      downloadFile("my-forum-data.json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+      toast("קובץ המידע הורד");
+    } catch { toast("הייצוא לא הצליח כרגע", true); }
+    btn.disabled = false;
+  });
+  document.getElementById("privacy-request-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const msg = document.getElementById("privacy-request-msg");
+    const payload = {
+      user_id: state.user.id,
+      request_type: String(fd.get("request_type") || "access"),
+      full_name: displayName(state.profile),
+      email: state.user.email,
+      phone: null,
+      details: String(fd.get("details") || "").trim() || null,
+    };
+    let saved = false;
+    try { const { error } = await sb.from("privacy_requests").insert(payload); saved = !error; } catch {}
+    if (!saved) {
+      try {
+        const { error } = await sb.from("contact_leads").insert({
+          full_name: payload.full_name || "בקשת פרטיות",
+          phone: BUSINESS_DETAILS.phone,
+          message: `בקשת פרטיות מסוג ${payload.request_type}. דואר: ${payload.email}. פרטים: ${payload.details || "לא נמסרו פרטים נוספים"}`,
+        });
+        saved = !error;
+      } catch {}
+    }
+    msg.innerHTML = saved
+      ? `<div class="notice">הבקשה נשלחה ותטופל בזמן סביר. אפשר גם לשלוח עותק בדואר האלקטרוני.</div>`
+      : `<div class="error-box">השליחה מהאתר לא הצליחה כרגע. שלחו את הבקשה בדואר האלקטרוני ${BUSINESS_DETAILS.email} או בוואטסאפ.</div>`;
+    if (saved) e.target.reset();
+  });
+
   const [stats, threadsRes, postsRes] = await Promise.all([
     loadUserStats(p.id),
     sb.from("threads").select(THREAD_SELECT)
@@ -3452,7 +3634,7 @@ async function loadAdminData() {
     usersRes, recentRes, popularThreadsRes, tagThreadsRes, recentPostsRes,
     articlesRes, reportsRes, threadViewsRes,
     profileDates, threadDates, postDates, articleDates,
-    pageViewsRes, leadsRes, activityRes,
+    pageViewsRes, leadsRes, privacyRes, activityRes,
   ] = await Promise.all([
     countQuery("profiles"),
     countQuery("threads", (q) => q.eq("is_deleted", false)),
@@ -3482,6 +3664,7 @@ async function loadAdminData() {
     safeQuery(sb.from("articles").select("created_at").gte("created_at", since30).limit(10000)),
     safeQuery(sb.from("page_views").select("*").order("created_at", { ascending: false }).limit(500)),
     safeQuery(sb.from("contact_leads").select("*").order("created_at", { ascending: false }).limit(200)),
+    safeQuery(sb.from("privacy_requests").select("*").order("created_at", { ascending: false }).limit(200)),
     safeQuery(sb.from("activity_log").select("*").order("created_at", { ascending: false }).limit(100)),
   ]);
   const articles = articlesRes.data || [];
@@ -3515,6 +3698,7 @@ async function loadAdminData() {
     },
     pageViews: pageViewsRes.error ? null : (pageViewsRes.data || []),
     leads: leadsRes.error ? null : (leadsRes.data || []),
+    privacyRequests: privacyRes.error ? null : (privacyRes.data || []),
     activity: activityRes.error ? null : (activityRes.data || []),
     errors: { articles: articlesRes.error, users: usersRes.error },
   };
@@ -4221,7 +4405,7 @@ function adminMarketingHtml(d) {
       <form id="admin-marketing-form" class="admin-form">
         <label class="check-label">
           <input type="checkbox" name="promo_enabled" ${settingBool("promo_enabled") ? "checked" : ""}>
-          החלון הקופץ מופעל</label>
+          החלון הקופץ מופעל, פעם בכניסה ופעם לפני יציאה, מקסימום פעמיים בביקור</label>
         <div class="admin-form-grid">
           <label>מחיר בשקלים
             <input type="number" name="promo_price" min="0" max="100000" step="1"
@@ -4266,7 +4450,7 @@ function adminMarketingHtml(d) {
     </section>`;
 }
 
-function adminLeadsHtml(d) {
+function adminContactLeadsHtml(d) {
   if (!d.leads) {
     return `<section class="admin-card"><h3>פניות מטופס יצירת הקשר</h3>
       ${upgradeNoteHtml("שמירת פניות מטופס יצירת הקשר וצפייה בהן כאן")}
@@ -4306,6 +4490,23 @@ function adminLeadsHtml(d) {
         </tbody></table></div>
     </section>`;
 }
+
+
+function adminPrivacyRequestsHtml(d) {
+  if (!d.privacyRequests) return `<section class="admin-card"><h3>בקשות פרטיות</h3>
+    <div class="admin-upgrade" role="note"><strong>יש להריץ את upgrade6.sql</strong>
+    <span>טבלת בקשות הפרטיות תופעל אחרי הרצת הקובץ ב Supabase. בינתיים בקשות מהפרופיל נשמרות כפניות קשר אם אפשר, ואפשר לקבלן גם בדואר האלקטרוני ובוואטסאפ.</span></div></section>`;
+  const labels = { access:"עיון", correction:"תיקון", deletion:"מחיקת מידע", account_deletion:"מחיקת חשבון", objection:"התנגדות", marketing_opt_out:"ביטול שיווק" };
+  return `<section class="admin-card"><div class="admin-card-head"><h3>בקשות פרטיות (${fmtNum(d.privacyRequests.length)})</h3></div>
+    <div class="table-scroll"><table><thead><tr><th>זמן</th><th>סוג</th><th>שם ודואר</th><th>פרטים</th><th>מצב</th><th>פעולות</th></tr></thead>
+    <tbody>${d.privacyRequests.map((r) => `<tr><td>${fmtDate(r.created_at)}</td><td>${esc(labels[r.request_type] || r.request_type)}</td>
+      <td>${esc(r.full_name || "")}<br><span dir="ltr">${esc(r.email || "")}</span></td><td>${esc(excerpt(r.details || "",220))}</td>
+      <td>${esc(r.status || "open")}</td><td><div class="admin-row-actions">
+      <button type="button" class="btn btn-ghost btn-small" data-privacy-status="${r.id}" data-val="${r.status === "done" ? "open" : "done"}">${r.status === "done" ? "פתיחה מחדש" : "סימון כטופלה"}</button>
+      <button type="button" class="btn btn-danger btn-small" data-privacy-delete="${r.id}">מחיקה</button></div></td></tr>`).join("") || `<tr><td colspan="6">אין בקשות פרטיות.</td></tr>`}
+    </tbody></table></div></section>`;
+}
+function adminLeadsHtml(d) { return adminContactLeadsHtml(d) + adminPrivacyRequestsHtml(d); }
 
 function adminActivityHtml(d) {
   const oldArticles = d.articles.filter((a) =>
@@ -4977,6 +5178,15 @@ function bindAdminLeads(d) {
       viewAdmin("leads");
     });
   });
+  document.querySelectorAll("[data-privacy-status]").forEach((btn) => btn.addEventListener("click", async () => {
+    const { error } = await sb.from("privacy_requests").update({ status: btn.dataset.val, updated_at: new Date().toISOString() }).eq("id", btn.dataset.privacyStatus);
+    toast(error ? "העדכון לא הצליח" : "בקשת הפרטיות עודכנה", Boolean(error)); if (!error) viewAdmin("leads");
+  }));
+  document.querySelectorAll("[data-privacy-delete]").forEach((btn) => btn.addEventListener("click", async () => {
+    if (!confirm("למחוק את בקשת הפרטיות?")) return;
+    const { error } = await sb.from("privacy_requests").delete().eq("id", btn.dataset.privacyDelete);
+    toast(error ? "המחיקה לא הצליחה" : "בקשת הפרטיות נמחקה", Boolean(error)); if (!error) viewAdmin("leads");
+  }));
   document.getElementById("admin-leads-csv")?.addEventListener("click", async () => {
     const rows = [["זמן", "שם מלא", "טלפון", "הודעה", "טופלה"],
       ...(d.leads || []).map((lead) => [lead.created_at, lead.full_name, lead.phone,
@@ -4996,8 +5206,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=41"],
-      ["קוד האתר", "assets/app.js?v=41"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=42"],
+      ["קוד האתר", "assets/app.js?v=42"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"], ["מפה אסטרולוגית", "birth-chart.html"],
@@ -5626,7 +5836,7 @@ document.addEventListener("keydown", (e) => {
 async function viewBirthChartLazy() {
   app.innerHTML = `<div class="loading">טוען את מחשבון מפת הלידה…</div>`;
   try {
-    const mod = await import("./birth-chart.js?v=41");
+    const mod = await import("./birth-chart.js?v=42");
     mod.viewBirthChart({ app, esc, setMeta, waLink, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מחשבון מפת הלידה לא נטען כרגע. <a href="#/birth-chart">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
@@ -5664,6 +5874,7 @@ function route() {
   if (parts[0] === "learn") return viewLearn();
   if (parts[0] === "challenge") return viewChallenge();
   if (parts[0] === "contact") return viewContact();
+  if (LEGAL_PAGES[parts[0]]) return viewLegal(parts[0]);
   if (parts[0] === "numerology") return viewNumerology();
   if (parts[0] === "horoscope") return viewHoroscope();
   if (parts[0] === "birth-chart") return viewBirthChartLazy();
@@ -5690,41 +5901,89 @@ function route() {
 
 /* ---------- חלון קופץ מבצע ---------- */
 
-const PROMO_REPEAT_MS = 5 * 60 * 1000;
 let promoTimer = null;
+let promoShownCount = 0;
+let promoEntryShown = false;
+let promoExitShown = false;
+let promoExitListenersReady = false;
+let promoPendingExitOnReturn = false;
+let promoVisitStartedAt = Date.now();
+let promoMaxScrollY = 0;
+let promoLastScrollY = 0;
+let promoLastScrollAt = Date.now();
 
-function schedulePromoPopup(delayMs) {
-  if (!settingBool("promo_enabled")) return;
+function schedulePromoPopup() {
+  if (!settingBool("promo_enabled") || promoEntryShown || promoExitShown) return;
+  initPromoExitIntent();
   if (promoTimer) clearTimeout(promoTimer);
-  const wait = delayMs == null
-    ? Math.min(600, Math.max(0, settingNum("promo_delay_seconds", 30))) * 1000
-    : delayMs;
+  const wait = Math.min(600, Math.max(0, settingNum("promo_delay_seconds", 30))) * 1000;
   promoTimer = setTimeout(() => {
     promoTimer = null;
-    if (document.getElementById("promo-popup")) {
-      // החלון עדיין פתוח: לא פותחים כפול, מדלגים למחזור הבא
-      schedulePromoPopup(PROMO_REPEAT_MS);
-      return;
-    }
+    if (document.getElementById("promo-popup") || promoEntryShown || promoExitShown) return;
     if (document.visibilityState !== "visible") {
       const onVisible = () => {
         if (document.visibilityState === "visible") {
           document.removeEventListener("visibilitychange", onVisible);
-          if (!document.getElementById("promo-popup")) showPromoPopup();
+          if (!document.getElementById("promo-popup")) showPromoPopup({ source: "entry" });
         }
       };
       document.addEventListener("visibilitychange", onVisible);
       return;
     }
-    showPromoPopup();
+    showPromoPopup({ source: "entry" });
   }, wait);
 }
 
-function showPromoPopup(options) {
-  if (!settingBool("promo_enabled")) return;
+function triggerPromoExitIntent() {
+  if (!settingBool("promo_enabled") || promoExitShown || promoShownCount >= 2) return;
   if (document.getElementById("promo-popup")) return;
-  // ההופעה הבאה חמש דקות מההופעה הזו, גם אם סוגרים מיד
-  if (!options || !options.preview) schedulePromoPopup(PROMO_REPEAT_MS);
+  if (promoTimer) { clearTimeout(promoTimer); promoTimer = null; }
+  showPromoPopup({ source: "exit" });
+}
+
+function initPromoExitIntent() {
+  if (promoExitListenersReady) return;
+  promoExitListenersReady = true;
+  document.documentElement.addEventListener("mouseleave", (e) => {
+    if (e.clientY <= 0) triggerPromoExitIntent();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      promoPendingExitOnReturn = !promoExitShown && promoShownCount < 2;
+    } else if (promoPendingExitOnReturn) {
+      promoPendingExitOnReturn = false;
+      setTimeout(triggerPromoExitIntent, 600);
+    }
+  });
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY || 0;
+    const now = Date.now();
+    promoMaxScrollY = Math.max(promoMaxScrollY, y);
+    const upwardSpeed = (promoLastScrollY - y) / Math.max(1, now - promoLastScrollAt);
+    if (promoEntryShown && !promoExitShown && now - promoVisitStartedAt > 20000 &&
+        promoMaxScrollY > 800 && y < 80 && upwardSpeed > 1.2) {
+      triggerPromoExitIntent();
+    }
+    promoLastScrollY = y;
+    promoLastScrollAt = now;
+  }, { passive: true });
+}
+
+function showPromoPopup(options) {
+  if (!settingBool("promo_enabled") && !(options && options.preview)) return;
+  if (document.getElementById("promo-popup")) return;
+  if (!options || !options.preview) {
+    if (promoShownCount >= 2) return;
+    if (options?.source === "exit") {
+      if (promoExitShown) return;
+      promoExitShown = true;
+    } else {
+      if (promoEntryShown || promoExitShown) return;
+      promoEntryShown = true;
+    }
+    promoShownCount += 1;
+    initPromoExitIntent();
+  }
   const title = String(setting("promo_title") || DEFAULT_SETTINGS.promo_title).trim();
   const text = String(setting("promo_text") || DEFAULT_SETTINGS.promo_text).trim();
   const price = String(setting("promo_price") || "").trim();
