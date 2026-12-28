@@ -857,3 +857,19 @@ input[type=number],input[type=datetime-local],input[type=url]{
 .footer-tiktok a{display:inline-flex;align-items:center;gap:.8rem;padding:.7rem 1.4rem;background:#000;color:#fff;border:2px solid #25F4EE;border-radius:999px;box-shadow:3px 3px 0 #FE2C55,-3px -3px 0 rgba(37,244,238,.55),0 12px 30px rgba(0,0,0,.5);text-decoration:none}
 .footer-tiktok a:hover{text-decoration:none;filter:brightness(1.15)}
 @media (max-width:480px){.footer-tiktok a{width:100%;justify-content:center}}
+
+/* שיתוף מאמר בסוף המאמר */
+.article-share{margin:1.2rem 0;padding:1.4rem 1rem;text-align:center;background:linear-gradient(180deg,#221254,#0d0a24);border:1px solid var(--gold2);border-radius:var(--radius)}
+.article-share h2{margin:0 0 .4rem;color:var(--gold);font-size:1.35rem}
+.article-share p{margin:0 0 1rem;color:var(--ink)}
+.share-buttons{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center}
+.share-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.7rem 1.3rem;border:0;border-radius:999px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.share-btn:hover{filter:brightness(1.1);text-decoration:none}
+.share-btn:active{transform:scale(.97)}
+.share-wa{background:#25d366;color:#06281a}
+.share-fb{background:#1877f2}
+.share-tg{background:#229ed9}
+.share-copy{background:#3a2f6b;color:#e9c979;border:1px solid var(--gold2)}
+.share-native{background:linear-gradient(180deg,#e9c979,#c9a227);color:#2a1a00}
+.share-status{min-height:1.4em;margin:.8rem 0 0!important;color:var(--gold)!important;font-weight:700}
+@media (max-width:480px){.share-btn{flex:1 1 42%}}

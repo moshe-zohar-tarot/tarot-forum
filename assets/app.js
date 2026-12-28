@@ -51,7 +51,7 @@ const DEFAULT_SETTINGS = {
   promo_title: "שאלה אחת ממוקדת",
   promo_text: "יש שאלה שמעסיקה אתכם? שלחו למשה שאלה אחת ממוקדת בוואטסאפ וקבלו תשובה אישית ומכוונת מקלפי הטארוט.",
   promo_whatsapp_message: "משה אני רוצה שאלה אחת ממוקדת בטארוט",
-  promo_delay_seconds: "25",
+  promo_delay_seconds: "30",
   announcement_enabled: "false",
   announcement_text: "",
 };
@@ -795,6 +795,65 @@ function specialLinksHtml() {
 }
 
 
+function homeShareHtml() {
+  const shareUrl = SITE_URL;
+  const shareTitle = "משה זוהר | פורום הטארוט והמיסטיקה";
+  const invite = "הצטרפו לפורום הטארוט והמיסטיקה של משה זוהר: דיונים ושאלות בטארוט, לימוד 78 הקלפים עם תמונות מקוריות, מחשבון נומרולוגיה, הורוסקופ ומאמרים יומיים. ההצטרפות חינם.";
+  const shareText = encodeURIComponent(`${invite} ${shareUrl}`);
+  const shareFb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(invite)}`;
+  const shareTg = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(invite)}`;
+  return `
+    <section class="article-share home-share" aria-label="שיתוף הפורום">
+      <h2>אוהבים טארוט ומיסטיקה? שתפו את הפורום עם חברים</h2>
+      <p>שלחו את הפורום לחברים שיכולים ליהנות מדיונים, קלף יומי, מחשבון נומרולוגיה ומאמרים.</p>
+      <div class="share-buttons">
+        <a class="share-btn share-wa" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener" aria-label="שיתוף הפורום בוואטסאפ">וואטסאפ</a>
+        <a class="share-btn share-fb" href="${shareFb}" target="_blank" rel="noopener" aria-label="שיתוף הפורום בפייסבוק">פייסבוק</a>
+        <a class="share-btn share-tg" href="${shareTg}" target="_blank" rel="noopener" aria-label="שיתוף הפורום בטלגרם">טלגרם</a>
+        <button type="button" class="share-btn share-copy" data-copy-home-link>העתקת קישור</button>
+        ${navigator.share ? `<button type="button" class="share-btn share-native" data-native-home-share>שיתוף מהטלפון</button>` : ""}
+      </div>
+      <p class="share-status" data-home-share-status role="status" aria-live="polite"></p>
+    </section>`;
+}
+
+function bindHomeShare() {
+  const status = app.querySelector("[data-home-share-status]");
+  const copyBtn = app.querySelector("[data-copy-home-link]");
+  if (copyBtn) copyBtn.addEventListener("click", async () => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(SITE_URL);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = SITE_URL;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        if (!ok) throw new Error("copy failed");
+      }
+      if (status) status.textContent = "הקישור הועתק, אפשר להדביק ולשתף";
+      toast("הקישור הועתק");
+    } catch {
+      if (status) status.textContent = "לא הצלחנו להעתיק, העתיקו את הכתובת משורת הכתובת";
+    }
+  });
+  const nativeBtn = app.querySelector("[data-native-home-share]");
+  if (nativeBtn && navigator.share) nativeBtn.addEventListener("click", async () => {
+    try {
+      await navigator.share({
+        title: "משה זוהר | פורום הטארוט והמיסטיקה",
+        text: "הצטרפו לפורום הטארוט והמיסטיקה של משה זוהר: דיונים ושאלות בטארוט, לימוד 78 הקלפים עם תמונות מקוריות, מחשבון נומרולוגיה, הורוסקופ ומאמרים יומיים. ההצטרפות חינם.",
+        url: SITE_URL,
+      });
+    } catch { /* ביטול של המשתמש */ }
+  });
+}
+
 function aboutMosheHtml() {
   return `
     <section class="about-moshe" aria-label="הכירו את משה זוהר">
@@ -882,7 +941,7 @@ async function viewHome(params) {
       </div>
       <img class="hero-card hero-card-end" src="assets/cards/star-moon.jpg" alt="" aria-hidden="true">
     </section>
-    ${isHome ? aboutMosheHtml() + dailyCardHtml() + specialLinksHtml() + `<section id="home-articles"></section>` : ""}
+    ${isHome ? aboutMosheHtml() + homeShareHtml() + dailyCardHtml() + specialLinksHtml() + `<section id="home-articles"></section>` : ""}
     ${categoryGrid()}
     ${categoryChips(catSlug)}
     ${cat ? `<h2 class="section-title">${esc(cat.name)}</h2>
@@ -920,6 +979,8 @@ async function viewHome(params) {
       ${(q || authorQ || tagQ || catSlug) ? `<a class="btn btn-ghost btn-small" href="#/">ניקוי</a>` : ""}
     </form>
     <div id="thread-list" class="thread-list"><div class="loading">טוען דיונים…</div></div>`;
+
+  if (isHome) bindHomeShare();
 
   document.getElementById("search-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1685,6 +1746,37 @@ function renderArticleBody(text) {
   }).join("");
 }
 
+function bindArticleShare(title, url) {
+  const status = app.querySelector("[data-share-status]");
+  const copyBtn = app.querySelector("[data-copy-article-link]");
+  if (copyBtn) copyBtn.addEventListener("click", async () => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        if (!ok) throw new Error("copy failed");
+      }
+      if (status) status.textContent = "הקישור הועתק, אפשר להדביק ולשתף";
+      toast("הקישור הועתק");
+    } catch {
+      if (status) status.textContent = "לא הצלחנו להעתיק, העתיקו את הכתובת משורת הכתובת";
+    }
+  });
+  const nativeBtn = app.querySelector("[data-native-article-share]");
+  if (nativeBtn && navigator.share) nativeBtn.addEventListener("click", async () => {
+    try { await navigator.share({ title, text: title, url }); } catch { /* ביטול של המשתמש */ }
+  });
+}
+
 async function viewArticle(slug) {
   app.innerHTML = `<div class="loading">טוען מאמר…</div>`;
   if (!sb) { app.innerHTML = `<div class="empty">הפורום ממתין לחיבור למסד הנתונים.</div>`; return; }
@@ -1697,7 +1789,10 @@ async function viewArticle(slug) {
   }
   sb.rpc("increment_article_views", { aid: Number(a.id) }).then(() => {}, () => {});
   const shareUrl = `${SITE_URL}blog/${a.slug}.html`;
-  const shareText = encodeURIComponent(`${a.title} | בלוג המאמרים של משה זוהר ${shareUrl}`);
+  const shareTitle = `${a.title} | בלוג המאמרים של משה זוהר`;
+  const shareText = encodeURIComponent(`${shareTitle} ${shareUrl}`);
+  const shareFb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
+  const shareTg = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareTitle)}`;
   setMeta({
     title: a.meta_title || `${a.title} | בלוג מאמרים | ${BRAND_NAME}`,
     description: a.meta_description || a.excerpt || excerpt(a.body, 200),
@@ -1724,8 +1819,19 @@ async function viewArticle(slug) {
         <p>רוצים הכוונה אישית? דברו איתי</p>
         <a class="article-cta-btn" href="${waLink()}" target="_blank" rel="noopener">ליצירת קשר עם משה בוואטסאפ</a>
       </div>
+      <section class="article-share" aria-label="שיתוף המאמר">
+        <h2>אהבתם את המאמר? שתפו אותו</h2>
+        <p>שלחו את המאמר לחברים שיכולים ליהנות ממנו</p>
+        <div class="share-buttons">
+          <a class="share-btn share-wa" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener" aria-label="שיתוף המאמר בוואטסאפ">וואטסאפ</a>
+          <a class="share-btn share-fb" href="${shareFb}" target="_blank" rel="noopener" aria-label="שיתוף המאמר בפייסבוק">פייסבוק</a>
+          <a class="share-btn share-tg" href="${shareTg}" target="_blank" rel="noopener" aria-label="שיתוף המאמר בטלגרם">טלגרם</a>
+          <button type="button" class="share-btn share-copy" data-copy-article-link="${esc(shareUrl)}">העתקת קישור</button>
+          ${navigator.share ? `<button type="button" class="share-btn share-native" data-native-article-share>שיתוף מהטלפון</button>` : ""}
+        </div>
+        <p class="share-status" data-share-status role="status" aria-live="polite"></p>
+      </section>
       <div class="actions">
-        <a class="btn btn-small" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a>
         <a class="btn btn-ghost btn-small" href="#/contact">יצירת קשר עם משה זוהר</a>
         <a class="btn btn-ghost btn-small" href="#/new?title=${encodeURIComponent("דיון על המאמר: " + a.title)}">דיון על המאמר בפורום</a>
         ${isAdmin() ? `<a class="btn btn-ghost btn-small" href="#/blog/edit/${esc(a.slug)}">עריכת המאמר</a>
@@ -1735,6 +1841,7 @@ async function viewArticle(slug) {
     <h2 class="section-title">מאמרים נוספים</h2>
     <section id="more-articles" class="blog-grid"><div class="loading">טוען…</div></section>`;
   bindArticleDelete(app, () => go("#/blog"));
+  bindArticleShare(shareTitle, shareUrl);
   const { data: moreData } = await fetchArticles(12);
   const more = (moreData || []).filter((x) => isArticlePublic(x) && x.slug !== slug).slice(0, 3);
   const moreEl = document.getElementById("more-articles");
@@ -2023,6 +2130,22 @@ function viewNumerology() {
     const dateText = `${day}.${month}.${year}`;
     const waText = encodeURIComponent(`שלום משה, חישבתי מפה נומרולוגית בפורום ואשמח למפה אישית מעמיקה. השם שלי ${fullName} ותאריך הלידה שלי ${dateText}`);
 
+    const calcUrl = `${SITE_URL}#/numerology`;
+    const shareLines = [
+      "המפה הנומרולוגית שלי מפורום הטארוט של משה זוהר",
+      `שביל חיים: ${lifePath} ${NUM_MEANINGS[lifePath].name}`,
+      `מספר גורל וביטוי: ${destiny.reduced} ${NUM_MEANINGS[destiny.reduced].name}`,
+    ];
+    if (soul.reduced) shareLines.push(`מספר נשמה: ${soul.reduced} ${NUM_MEANINGS[soul.reduced].name}`);
+    if (personality.reduced) shareLines.push(`מספר אישיות: ${personality.reduced} ${NUM_MEANINGS[personality.reduced].name}`);
+    shareLines.push(`שנה אישית: ${personalYear} ${NUM_MEANINGS[personalYear].name}`);
+    shareLines.push("חשבו גם אתם את המפה שלכם במחשבון הנומרולוגיה:");
+    shareLines.push(calcUrl);
+    const sharePlain = shareLines.join("\n");
+    const shareEncoded = encodeURIComponent(sharePlain);
+    const shareFb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(calcUrl)}&quote=${shareEncoded}`;
+    const shareTg = `https://t.me/share/url?url=${encodeURIComponent(calcUrl)}&text=${encodeURIComponent(shareLines.slice(0, -1).join("\n"))}`;
+
     resultEl.innerHTML = `
       <section class="num-map" aria-label="המפה הנומרולוגית שלכם">
         <h2 class="section-title">המפה הנומרולוגית של ${esc(fullName)}</h2>
@@ -2057,7 +2180,48 @@ function viewNumerology() {
           <a class="btn num-wa" href="${waLink()}?text=${waText}" target="_blank" rel="noopener">למפה אישית מעמיקה עם משה בוואטסאפ</a>
           <button class="btn btn-ghost" type="button" id="num-reset">חישוב מחדש</button>
         </section>
+        <section class="article-share num-share" aria-label="שיתוף תוצאות המפה">
+          <h2>אהבתם את המפה? שתפו את התוצאות</h2>
+          <p>שלחו לחברים את המספרים העיקריים שיצאו לכם, בלי תאריך לידה ובלי שם האם</p>
+          <div class="share-buttons">
+            <a class="share-btn share-wa" href="https://wa.me/?text=${shareEncoded}" target="_blank" rel="noopener" aria-label="שיתוף תוצאות המפה בוואטסאפ">וואטסאפ</a>
+            <a class="share-btn share-fb" href="${shareFb}" target="_blank" rel="noopener" aria-label="שיתוף תוצאות המפה בפייסבוק">פייסבוק</a>
+            <a class="share-btn share-tg" href="${shareTg}" target="_blank" rel="noopener" aria-label="שיתוף תוצאות המפה בטלגרם">טלגרם</a>
+            <button type="button" class="share-btn share-copy" data-copy-num-results>העתקת תוצאות</button>
+            ${navigator.share ? `<button type="button" class="share-btn share-native" data-native-num-share>שיתוף מהטלפון</button>` : ""}
+          </div>
+          <p class="share-status" data-num-share-status role="status" aria-live="polite"></p>
+        </section>
       </section>`;
+
+    const numShareStatus = resultEl.querySelector("[data-num-share-status]");
+    const copyNumBtn = resultEl.querySelector("[data-copy-num-results]");
+    if (copyNumBtn) copyNumBtn.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(sharePlain);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = sharePlain;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          ta.remove();
+          if (!ok) throw new Error("copy failed");
+        }
+        if (numShareStatus) numShareStatus.textContent = "התוצאות הועתקו, אפשר להדביק ולשתף";
+        toast("התוצאות הועתקו");
+      } catch {
+        if (numShareStatus) numShareStatus.textContent = "לא הצלחנו להעתיק, נסו שיתוף בוואטסאפ או מהטלפון";
+      }
+    });
+    const nativeNumBtn = resultEl.querySelector("[data-native-num-share]");
+    if (nativeNumBtn && navigator.share) nativeNumBtn.addEventListener("click", async () => {
+      try { await navigator.share({ title: "המפה הנומרולוגית שלי", text: sharePlain, url: calcUrl }); } catch { /* ביטול של המשתמש */ }
+    });
 
     document.getElementById("num-reset").addEventListener("click", () => {
       form.reset();
@@ -3977,7 +4141,7 @@ function adminMarketingHtml(d) {
           <label>מחיר בשקלים
             <input type="number" name="promo_price" min="0" max="100000" step="1"
               value="${esc(setting("promo_price"))}"></label>
-          <label>השהיה בשניות לפני ההופעה
+          <label>השהיה בשניות לפני ההופעה הראשונה
             <input type="number" name="promo_delay_seconds" min="0" max="600" step="1"
               value="${esc(setting("promo_delay_seconds"))}"></label>
           <label>כותרת החלון
@@ -4661,7 +4825,7 @@ function bindAdminMarketing() {
   bindSettingsForm("admin-marketing-form", (fd) => ({
     promo_enabled: fd.get("promo_enabled") === "on" ? "true" : "false",
     promo_price: String(fd.get("promo_price") || "").trim(),
-    promo_delay_seconds: String(fd.get("promo_delay_seconds") || "25").trim(),
+    promo_delay_seconds: String(fd.get("promo_delay_seconds") || "30").trim(),
     promo_title: String(fd.get("promo_title") || "").trim(),
     promo_text: String(fd.get("promo_text") || "").trim(),
     promo_whatsapp_message: String(fd.get("promo_whatsapp_message") || "").trim(),
@@ -4684,8 +4848,7 @@ function bindAdminMarketing() {
       toast("החלון הקופץ כבוי בטופס", true);
       return;
     }
-    promoShownThisVisit = false;
-    showPromoPopup();
+    showPromoPopup({ preview: true });
     state.settings = backup;
     toast("מוצגת תצוגה לפי הטופס. כדי להחיל באתר יש לשמור");
   });
@@ -4748,8 +4911,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=32"],
-      ["קוד האתר", "assets/app.js?v=32"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=36"],
+      ["קוד האתר", "assets/app.js?v=36"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"],
@@ -5431,31 +5594,41 @@ function route() {
 
 /* ---------- חלון קופץ מבצע ---------- */
 
-let promoShownThisVisit = false;
+const PROMO_REPEAT_MS = 5 * 60 * 1000;
+let promoTimer = null;
 
-function schedulePromoPopup() {
+function schedulePromoPopup(delayMs) {
   if (!settingBool("promo_enabled")) return;
-  const delaySeconds = Math.min(600, Math.max(0, settingNum("promo_delay_seconds", 25)));
-  setTimeout(() => {
-    if (promoShownThisVisit) return;
+  if (promoTimer) clearTimeout(promoTimer);
+  const wait = delayMs == null
+    ? Math.min(600, Math.max(0, settingNum("promo_delay_seconds", 30))) * 1000
+    : delayMs;
+  promoTimer = setTimeout(() => {
+    promoTimer = null;
+    if (document.getElementById("promo-popup")) {
+      // החלון עדיין פתוח: לא פותחים כפול, מדלגים למחזור הבא
+      schedulePromoPopup(PROMO_REPEAT_MS);
+      return;
+    }
     if (document.visibilityState !== "visible") {
       const onVisible = () => {
         if (document.visibilityState === "visible") {
           document.removeEventListener("visibilitychange", onVisible);
-          showPromoPopup();
+          if (!document.getElementById("promo-popup")) showPromoPopup();
         }
       };
       document.addEventListener("visibilitychange", onVisible);
       return;
     }
     showPromoPopup();
-  }, delaySeconds * 1000);
+  }, wait);
 }
 
-function showPromoPopup() {
+function showPromoPopup(options) {
   if (!settingBool("promo_enabled")) return;
-  if (promoShownThisVisit || document.getElementById("promo-popup")) return;
-  promoShownThisVisit = true;
+  if (document.getElementById("promo-popup")) return;
+  // ההופעה הבאה חמש דקות מההופעה הזו, גם אם סוגרים מיד
+  if (!options || !options.preview) schedulePromoPopup(PROMO_REPEAT_MS);
   const title = String(setting("promo_title") || DEFAULT_SETTINGS.promo_title).trim();
   const text = String(setting("promo_text") || DEFAULT_SETTINGS.promo_text).trim();
   const price = String(setting("promo_price") || "").trim();
