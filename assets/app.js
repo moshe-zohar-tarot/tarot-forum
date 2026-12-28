@@ -446,6 +446,7 @@ function renderNav() {
     <a href="#/blog">בלוג מאמרים</a>
     <a href="#/numerology">מחשבון נומרולוגיה</a>
     <a href="#/horoscope">הורוסקופ אונליין</a>
+    <a href="#/birth-chart">מפה אסטרולוגית אישית</a>
     <a href="#/love-return">החזרת אהבה</a>
     <a class="nav-tiktok" href="https://www.tiktok.com/@themysteriouskai_" target="_blank" rel="noopener">${tiktokIcon(22)} טיקטוק של משה</a>
     <a href="#/contact">יצירת קשר</a>
@@ -789,6 +790,8 @@ function specialLinksHtml() {
       <small>מפה נומרולוגית אישית משם ותאריך לידה</small></a>
     <a class="special-card" href="#/horoscope"><strong>♈ הורוסקופ אונליין</strong>
       <small>יומי, שבועי, חודשי ושנתי לכל המזלות</small></a>
+    <a class="special-card" href="#/birth-chart"><strong>✦ מפה אסטרולוגית אישית</strong>
+      <small>הפקת מפת לידה מלאה עם גלגל מזלות ופירוש בעברית</small></a>
     <a class="special-card" href="#/learn"><strong>🌱 אזור לימוד למתחילים</strong>
       <small>מסלול למידה צעד אחר צעד</small></a>
   </section>`;
@@ -3866,6 +3869,7 @@ const ADMIN_STATIC_PAGES = [
   { label: "מחשבון נומרולוגיה", path: "numerology.html", hash: "#/numerology" },
   { label: "אודות משה זוהר", path: "about.html", hash: "#/contact" },
   { label: "הורוסקופ אונליין", path: "horoscope.html", hash: "#/horoscope" },
+  { label: "מפה אסטרולוגית אישית", path: "birth-chart.html", hash: "#/birth-chart" },
 ];
 function seoRecommendations(d) {
   const items = [];
@@ -4972,11 +4976,11 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=39"],
-      ["קוד האתר", "assets/app.js?v=39"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=40"],
+      ["קוד האתר", "assets/app.js?v=40"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
-      ["הורוסקופ", "horoscope.html"],
+      ["הורוסקופ", "horoscope.html"], ["מפה אסטרולוגית", "birth-chart.html"],
     ];
     const rows = [];
     for (const [label, url] of targets) {
@@ -5599,6 +5603,16 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+async function viewBirthChartLazy() {
+  app.innerHTML = `<div class="loading">טוען את מחשבון מפת הלידה…</div>`;
+  try {
+    const mod = await import("./birth-chart.js?v=40");
+    mod.viewBirthChart({ app, esc, setMeta, waLink, SITE_URL, BRAND_NAME });
+  } catch (err) {
+    app.innerHTML = `<div class="empty">מחשבון מפת הלידה לא נטען כרגע. <a href="#/birth-chart">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
+  }
+}
+
 /* ---------- ניתוב ---------- */
 
 function route() {
@@ -5632,6 +5646,7 @@ function route() {
   if (parts[0] === "contact") return viewContact();
   if (parts[0] === "numerology") return viewNumerology();
   if (parts[0] === "horoscope") return viewHoroscope();
+  if (parts[0] === "birth-chart") return viewBirthChartLazy();
   if (parts[0] === "love-return") return viewLoveReturn();
   if (parts[0] === "blog" && parts[1] === "new") return viewArticleForm(null);
   if (parts[0] === "blog" && parts[1] === "edit" && parts[2]) return viewArticleForm(decodeURIComponent(parts[2]));
