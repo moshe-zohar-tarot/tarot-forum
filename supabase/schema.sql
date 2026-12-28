@@ -670,7 +670,7 @@ begin
 end;
 $$;
 
-grant execute on function public.start_conversation(uuid) to authenticated;
+do $$ begin if to_regprocedure('public.start_conversation(uuid)') is not null then execute 'grant execute on function public.start_conversation(uuid) to authenticated'; end if; end $$;
 
 -- ------------------------------------------------------------
 -- Row Level Security לטבלאות החדשות בלבד.
@@ -2210,14 +2210,14 @@ revoke all on function public.is_admin() from public;
 revoke all on function public.is_banned_user() from public;
 revoke all on function public.increment_thread_views(bigint) from public;
 revoke all on function public.increment_article_views(bigint) from public;
-revoke all on function public.start_conversation(uuid) from public, anon;
+do $$ begin if to_regprocedure('public.start_conversation(uuid)') is not null then execute 'revoke all on function public.start_conversation(uuid) from public, anon'; end if; end $$;
 grant execute on function public.is_admin() to anon, authenticated;
 grant execute on function public.is_banned_user() to anon, authenticated;
 grant execute on function public.increment_thread_views(bigint)
   to anon, authenticated;
 grant execute on function public.increment_article_views(bigint)
   to anon, authenticated;
-grant execute on function public.start_conversation(uuid) to authenticated;
+do $$ begin if to_regprocedure('public.start_conversation(uuid)') is not null then execute 'grant execute on function public.start_conversation(uuid) to authenticated'; end if; end $$;
 
 -- ------------------------------------------------------------
 -- 3. הידוק מדיניות נקודתי
