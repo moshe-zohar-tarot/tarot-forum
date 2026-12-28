@@ -837,3 +837,23 @@ input[type=number],input[type=datetime-local],input[type=url]{
   .love-body{font-size:1.02rem;line-height:1.85}
   .love-wa-btn{font-size:1.12rem;padding:1rem .9rem}
 }
+
+/* טיקטוק של משה */
+.tiktok-icon{flex:none;display:inline-block;vertical-align:middle}
+.tiktok-cta{display:inline-flex;align-items:center;gap:.8rem;margin-top:1rem;padding:.65rem 1.2rem;background:#000;color:#fff;border:2px solid #25F4EE;border-radius:999px;text-decoration:none;box-shadow:3px 3px 0 #FE2C55,-3px -3px 0 rgba(37,244,238,.55),0 12px 30px rgba(0,0,0,.5);transition:transform .15s ease,filter .15s ease}
+.tiktok-cta:hover{text-decoration:none;filter:brightness(1.15);transform:translateY(-2px)}
+.tiktok-cta-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;text-align:start}
+.tiktok-cta-text strong{font-size:1.18rem;font-weight:800}
+.tiktok-cta-text small{color:#d8d8e6;font-size:.88rem}
+.nav-tiktok{display:inline-flex;align-items:center;gap:.5rem}
+.footer-tiktok{margin:.8rem 0}
+.footer-tiktok a{display:inline-flex;align-items:center;gap:.6rem;color:#fff;font-weight:700;text-decoration:none}
+.footer-tiktok a:hover{text-decoration:underline}
+@media (max-width:480px){
+  .tiktok-cta{width:100%;justify-content:center;padding:.7rem .8rem}
+  .tiktok-cta-text strong{font-size:1.1rem}
+}
+.footer-tiktok{text-align:center;margin:1.1rem 0}
+.footer-tiktok a{display:inline-flex;align-items:center;gap:.8rem;padding:.7rem 1.4rem;background:#000;color:#fff;border:2px solid #25F4EE;border-radius:999px;box-shadow:3px 3px 0 #FE2C55,-3px -3px 0 rgba(37,244,238,.55),0 12px 30px rgba(0,0,0,.5);text-decoration:none}
+.footer-tiktok a:hover{text-decoration:none;filter:brightness(1.15)}
+@media (max-width:480px){.footer-tiktok a{width:100%;justify-content:center}}

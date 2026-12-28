@@ -14,6 +14,13 @@ const sb = configured && window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
+
+const TIKTOK_URL = "https://www.tiktok.com/@themysteriouskai_";
+function tiktokIcon(size = 26) {
+  const note = "M14.5 4v9.6a3.6 3.6 0 1 1-3.6-3.6c.4 0 .8.1 1.1.2M14.5 4c.4 2.6 2 4.2 4.7 4.7";
+  return `<svg class="tiktok-icon" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#000"/><g fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="${note}" stroke="#25F4EE" transform="translate(-.8 .5)"/><path d="${note}" stroke="#FE2C55" transform="translate(.8 -.5)"/><path d="${note}" stroke="#fff"/></g></svg>`;
+}
+
 const SITE_URL = "https://moshe-zohar-tarot.github.io/tarot-forum/";
 const IMAGE_BUCKET = "forum-images";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -412,6 +419,7 @@ function renderNav() {
     <a href="#/numerology">מחשבון נומרולוגיה</a>
     <a href="#/horoscope">הורוסקופ</a>
     <a href="#/love-return">החזרת אהבה</a>
+    <a class="nav-tiktok" href="https://www.tiktok.com/@themysteriouskai_" target="_blank" rel="noopener">${tiktokIcon(22)} טיקטוק של משה</a>
     <a href="#/contact">יצירת קשר</a>
     <a href="#/new">דיון חדש</a>
     ${state.user ? `
@@ -818,6 +826,10 @@ async function viewHome(params) {
                <a class="btn btn-ghost" href="#/login">התחברות</a>`}
           <a class="btn btn-ghost" href="#/contact">יצירת קשר</a>
         </div>
+        <a class="tiktok-cta" href="https://www.tiktok.com/@themysteriouskai_" target="_blank" rel="noopener" aria-label="עקבו אחרי משה זוהר בטיקטוק">
+          ${tiktokIcon(40)}
+          <span class="tiktok-cta-text"><strong>עקבו אחריי בטיקטוק</strong><small>קלף יומי, מסרים ופתיחות חיות</small></span>
+        </a>
       </div>
       <img class="hero-card hero-card-end" src="assets/cards/star-moon.jpg" alt="" aria-hidden="true">
     </section>
@@ -4586,8 +4598,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=29"],
-      ["קוד האתר", "assets/app.js?v=29"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=30"],
+      ["קוד האתר", "assets/app.js?v=30"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"],
