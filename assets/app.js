@@ -2715,7 +2715,7 @@ function viewEnergyMassage() {
       <p class="energy-lead">מרחב שקט שבו הגוף מרפה, הנשימה נרגעת והלב מקבל רגע של שלווה. עיסוי להפגת מתחים ולהרפיה, עם מגע קשוב, שמנים ועבודה אנרגטית עדינה.</p>
       <a class="love-wa-btn energy-wa" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">הזמנת טיפול בוואטסאפ</a>
     </header>
-    <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Spa_oils.jpg/640px-Spa_oils.jpg" alt="שמני עיסוי וספא באווירה רגועה" loading="eager"><figcaption>שמנים ואווירת ספא. תמונה מוויקישיתוף</figcaption></figure>
+    <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/a/a7/Spa_oils.jpg" alt="שמני עיסוי וספא באווירה רגועה" loading="eager"><figcaption>שמנים ואווירת ספא. תמונה מוויקישיתוף</figcaption></figure>
     <div class="love-body">
       <h2>מהו טיפול אנרגטי במגע</h2>
       <p>הגוף זוכר הכול. לחץ בעבודה, דאגות, חוסר שינה ורגשות שלא קיבלו מקום נאספים בכתפיים, בגב, בצוואר ובנשימה. עיסוי אנרגטי הוא הזמנה לעצור. זהו טיפול במגע שמשלב עיסוי להרפיה עם שמנים, קצב איטי ונוכחות קשובה, לצד עבודה אנרגטית עדינה שמכוונת לאיזון אנרגטי ולתחושת זרימה וחיוניות.</p>
