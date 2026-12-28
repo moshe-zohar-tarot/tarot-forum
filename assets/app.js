@@ -857,6 +857,26 @@ function bindHomeShare() {
   });
 }
 
+function homeFaqHtml() {
+  return `
+    <section class="home-faq" aria-label="שאלות נפוצות">
+      <h2>שאלות נפוצות</h2>
+      <p class="home-faq-intro">תשובות חמות וברורות על טארוט, נומרולוגיה, אסטרולוגיה והחזרת אהבה</p>
+      <div class="home-faq-list">
+        <details class="home-faq-item"><summary><span class="home-faq-cat">טארוט</span>האם קלפי הטארוט מנבאים עתיד מוחלט?</summary><p>הקלפים אינם קובעים גורל ואינם מבטיחים תוצאה. הם מציעים מראה רגשית וסמלית שעוזרת לראות את המצב מזווית חדשה, להבין מניעים ופחדים ולבחור צעד הבא בבהירות. הבחירה תמיד נשארת בידיים שלכם.</p></details>
+        <details class="home-faq-item"><summary><span class="home-faq-cat">טארוט</span>איך מנסחים שאלה טובה לפתיחה בטארוט?</summary><p>שאלה טובה היא פתוחה וממוקדת בכם, למשל מה חשוב לי להבין עכשיו בקשר הזה, או מה יעזור לי להתקדם בעבודה. כדאי להימנע משאלה שמנסה לשלוט באדם אחר. אפשר ללמוד את הקלפים ב<a href="#/cards">אנציקלופדיית הקלפים</a> ולשאול את הקהילה בפורום.</p></details>
+        <details class="home-faq-item"><summary><span class="home-faq-cat">טארוט</span>מה עושים כשקלף יוצא הפוך בפריסה?</summary><p>קלף הפוך אינו סימן רע בהכרח. הוא יכול לרמוז על אנרגיה חסומה, על תהליך פנימי או על צורך להסתכל על הנושא אחרת. קוראים אותו יחד עם שאר הקלפים ועם השאלה, בלי להיבהל ובלי לקפוץ למסקנות.</p></details>
+        <details class="home-faq-item"><summary><span class="home-faq-cat">נומרולוגיה</span>מהו מספר נתיב החיים בנומרולוגיה?</summary><p>מספר נתיב החיים מחושב מתאריך הלידה ומתאר כיוון מרכזי, כישורים טבעיים ושיעורים שחוזרים לאורך הדרך. ב<a href="#/numerology">מחשבון הנומרולוגיה</a> בפורום תוכלו לחשב אותו יחד עם מספרי גורל, נשמה ואישיות, ולקבל הסבר בעברית.</p></details>
+        <details class="home-faq-item"><summary><span class="home-faq-cat">נומרולוגיה</span>למה במחשבון הנומרולוגיה מבקשים גם את שם האמא?</summary><p>שם האמא מוסיף שכבה רגשית ושורשית למפה, ומספר על הבית שממנו צמחנו ועל דפוסים מוקדמים. החישוב נעשה במכשיר שלכם בלבד, והפרטים אינם נשלחים לשרת ואינם נשמרים.</p></details>
+        <details class="home-faq-item"><summary><span class="home-faq-cat">נומרולוגיה</span>מהי שנה אישית ואיך היא עוזרת לתכנן את השנה?</summary><p>השנה האישית מתארת את האנרגיה המרכזית של השנה הנוכחית עבורכם, למשל שנה של התחלות, של סבלנות או של סגירת מעגלים. היא אינה הבטחה למה שיקרה, אלא כלי לתזמון חכם יותר של החלטות, ואפשר לראות אותה ב<a href="#/numerology">מחשבון הנומרולוגיה</a>.</p></details>
+        <details class="home-faq-item"><summary><span class="home-faq-cat">אסטרולוגיה</span>מה ההבדל בין מזל השמש למזל העולה?</summary><p>מזל השמש נקבע לפי תאריך הלידה ומספר על הזהות הפנימית. המזל העולה נקבע לפי שעת הלידה ומקום הלידה ומספר על הרושם הראשון ועל הדרך שבה אתם פוגשים את העולם. את שניהם אפשר לראות ב<a href="#/birth-chart">מפה האסטרולוגית האישית</a>, וב<a href="#/horoscope">הורוסקופ אונליין</a> תמצאו תחזית יומית, שבועית, חודשית ושנתית.</p></details>
+        <details class="home-faq-item"><summary><span class="home-faq-cat">אסטרולוגיה</span>מה צריך כדי להפיק מפת לידה אסטרולוגית?</summary><p>צריך תאריך לידה, שעת לידה מדויקת ככל האפשר ומקום לידה. אם שעת הלידה אינה ידועה, המפה תחושב לשעת צהריים ויופיע אזהרה שהאופק והבתים עלולים להיות לא מדויקים. אפשר להפיק מפה חינם ב<a href="#/birth-chart">מפה האסטרולוגית האישית</a> בפורום.</p></details>
+        <details class="home-faq-item"><summary><span class="home-faq-cat">החזרת אהבה</span>מהי החזרת אהבה ומה היא אינה?</summary><p>החזרת אהבה היא שם למאמצים רוחניים, רגשיים ומעשיים לקרב מחדש בין שני אנשים שהקשר ביניהם התרחק, בדרך של ריפוי הלב, תפילה ופתיחת הדרך. היא אינה כפייה על אדם אחר ואינה שליטה ברצון שלו. אפשר לקרוא עוד בדף <a href="#/love-return">החזרת אהבה</a>.</p></details>
+        <details class="home-faq-item"><summary><span class="home-faq-cat">החזרת אהבה</span>האם אפשר להבטיח שאהוב או אהובה יחזרו?</summary><p>לא. איש אינו יכול להבטיח תוצאה כזאת, ומי שמבטיח זאת אינו מדבר אמת. אפשר ללוות אתכם בהבנת הדינמיקה, בריפוי הלב ובבניית דרך נקייה של תפילה וסגולות מהקבלה המעשית, והתוצאה נשארת בידי שמיים ובידי הבחירה החופשית של שני הצדדים. להתייעצות אישית אפשר לכתוב למשה ב<a href="https://wa.me/972522395321" target="_blank" rel="noopener">וואטסאפ</a>.</p></details>
+      </div>
+    </section>`;
+}
+
 function aboutMosheHtml() {
   return `
     <section class="about-moshe" aria-label="הכירו את משה זוהר">
@@ -944,7 +964,7 @@ async function viewHome(params) {
       </div>
       <img class="hero-card hero-card-end" src="assets/cards/star-moon.jpg" alt="" aria-hidden="true">
     </section>
-    ${isHome ? aboutMosheHtml() + homeShareHtml() + dailyCardHtml() + specialLinksHtml() + `<section id="home-articles"></section>` : ""}
+    ${isHome ? aboutMosheHtml() + homeShareHtml() + dailyCardHtml() + specialLinksHtml() + `<section id="home-articles"></section>` + homeFaqHtml() : ""}
     ${categoryGrid()}
     ${categoryChips(catSlug)}
     ${cat ? `<h2 class="section-title">${esc(cat.name)}</h2>
@@ -4976,8 +4996,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=40"],
-      ["קוד האתר", "assets/app.js?v=40"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=41"],
+      ["קוד האתר", "assets/app.js?v=41"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"], ["מפה אסטרולוגית", "birth-chart.html"],
@@ -5606,7 +5626,7 @@ document.addEventListener("keydown", (e) => {
 async function viewBirthChartLazy() {
   app.innerHTML = `<div class="loading">טוען את מחשבון מפת הלידה…</div>`;
   try {
-    const mod = await import("./birth-chart.js?v=40");
+    const mod = await import("./birth-chart.js?v=41");
     mod.viewBirthChart({ app, esc, setMeta, waLink, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מחשבון מפת הלידה לא נטען כרגע. <a href="#/birth-chart">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;

@@ -906,3 +906,19 @@ input[type=number],input[type=datetime-local],input[type=url]{
   .bc-big-grid,.bc-summary-grid,.bc-planets-grid,.bc-houses-grid,.bc-aspects,.bc-tables{grid-template-columns:1fr}
   .bc-actions .btn{width:100%;text-align:center}
 }
+
+/* שאלות נפוצות בדף הבית */
+.home-faq{margin:1.4rem 0;padding:1.4rem 1rem;background:linear-gradient(180deg,#1b0f45,#0a0718);border:1px solid var(--gold2);border-radius:var(--radius)}
+.home-faq h2{margin:0 0 .3rem;color:var(--gold);text-align:center;font-size:1.5rem}
+.home-faq-intro{margin:0 0 1rem;text-align:center;color:var(--muted)}
+.home-faq-list{display:grid;gap:.7rem}
+.home-faq-item{background:rgba(20,12,48,.85);border:1px solid rgba(212,175,55,.45);border-radius:14px;overflow:hidden}
+.home-faq-item summary{cursor:pointer;list-style:none;padding:1rem;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:.6rem;min-height:52px}
+.home-faq-item summary::-webkit-details-marker{display:none}
+.home-faq-item summary::after{content:"▾";margin-inline-start:auto;color:var(--gold);font-size:1.2rem;transition:transform .25s}
+.home-faq-item[open] summary::after{transform:rotate(180deg)}
+.home-faq-item summary:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.home-faq-cat{flex:0 0 auto;background:linear-gradient(180deg,#3b1d7a,#221254);color:var(--gold);border:1px solid var(--gold2);border-radius:999px;padding:.15rem .6rem;font-size:.8rem}
+.home-faq-item p{margin:0;padding:0 1rem 1.1rem;color:var(--ink);line-height:1.8}
+.home-faq-item a{color:var(--gold);font-weight:700}
+@media (min-width:760px){.home-faq-list{grid-template-columns:1fr 1fr}.home-faq-item p{font-size:1rem}}
