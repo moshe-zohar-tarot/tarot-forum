@@ -2,7 +2,7 @@
 // Backend: Supabase (Auth + Postgres + Storage + RLS) במסלול החינמי.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, FORUM_NAME, FORUM_TAGLINE } from "../config.js";
 import { TAROT_CARDS } from "./cards-data.js";
-import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=44";
+import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=45";
 
 const BRAND_NAME = "משה זוהר | פורום הטארוט והמיסטיקה";
 const BRAND_SLOGAN = "המקום שבו הסמלים מקבלים משמעות";
@@ -451,6 +451,7 @@ function renderNav() {
     <a href="#/birth-chart">מפה אסטרולוגית אישית</a>
     <a href="#/tarot-sos">טארוט SOS</a>
     <a href="#/love-return">החזרת אהבה</a>
+    <a href="#/energy-massage">עיסוי אנרגטי</a>
     <a class="nav-tiktok" href="https://www.tiktok.com/@themysteriouskai_" target="_blank" rel="noopener">${tiktokIcon(22)} טיקטוק של משה</a>
     <a href="#/contact">יצירת קשר</a>
     ${LEGAL_LINKS.map(([slug,label]) => `<a href="#/${slug}">${label}</a>`).join("")}
@@ -798,6 +799,8 @@ function specialLinksHtml() {
       <small>הפקת מפת לידה מלאה עם גלגל מזלות ופירוש בעברית</small></a>
     <a class="special-card" href="#/tarot-sos"><strong>✦ טארוט SOS</strong>
       <small>פריסות טארוט אונליין, 3 קלפים, כן ולא, מסר שבועי וקלף יומי</small></a>
+    <a class="special-card" href="#/energy-massage"><strong>✦ עיסוי אנרגטי</strong>
+      <small>טיפול במגע ואנרגיה להרפיה, שלווה ואיזון פנימי</small></a>
     <a class="special-card" href="#/learn"><strong>🌱 אזור לימוד למתחילים</strong>
       <small>מסלול למידה צעד אחר צעד</small></a>
   </section>`;
@@ -945,7 +948,7 @@ async function viewHome(params) {
     <section class="hero">
       <img class="hero-card hero-card-start" src="assets/cards/magician.jpg" alt="" aria-hidden="true">
       <div class="hero-content">
-        ${isHome ? `<a class="hero-logo" href="#/" aria-label="לוגו משה זוהר, דף הבית"><img src="assets/logo-horizontal.png?v=44" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" fetchpriority="high"></a><div class="hero-shuffle" aria-hidden="true">
+        ${isHome ? `<a class="hero-logo" href="#/" aria-label="לוגו משה זוהר, דף הבית"><img src="assets/logo-horizontal.png?v=45" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" fetchpriority="high"></a><div class="hero-shuffle" aria-hidden="true">
             <img class="shuffle-card shuffle-card-1" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/RWS_Tarot_01_Magician.jpg/500px-RWS_Tarot_01_Magician.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-2" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_17_Star.jpg/500px-RWS_Tarot_17_Star.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-3" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/RWS_Tarot_18_Moon.jpg/500px-RWS_Tarot_18_Moon.jpg" alt="" aria-hidden="true" loading="lazy">
@@ -2681,6 +2684,90 @@ function viewLoveReturn() {
 }
 
 
+/* ---------- עיסוי אנרגטי ---------- */
+function viewEnergyMassage() {
+  const pageUrl = SITE_URL + "energy-massage.html";
+  const waText = encodeURIComponent("שלום משה, אני רוצה להזמין טיפול עיסוי אנרגטי. אשמח לפרטים על מועד פנוי.");
+  const shareText = encodeURIComponent("עיסוי אנרגטי וטיפול במגע ואנרגיה אצל משה זוהר, להרפיה, שלווה ואיזון פנימי. " + pageUrl);
+  const faqs = [
+    ["מהו עיסוי אנרגטי?", "עיסוי אנרגטי משלב מגע מרגיע, שמנים, נשימה ועבודה אנרגטית עדינה. המטרה היא ליצור מרחב של הרפיה ושקט, שבו הגוף והנפש יכולים להרפות ממתח שהצטבר."],
+    ["למי הטיפול מתאים?", "הטיפול עשוי להתאים למי שמרגיש עומס, מתח בשרירים, עייפות רגשית או צורך בזמן של שקט ואיזון. לפני הטיפול משוחחים בקצרה ומתאימים את העוצמה והקצב למצב האישי."],
+    ["האם צריך להתפשט לגמרי?", "לא. הנוחות והפרטיות שלכם קודמות לכל. הטיפול מתבצע בכבוד מלא ובהתאם לגבולות שנוח לכם, ואפשר לבקש שינוי בכל רגע."],
+    ["מה מרגישים אחרי הטיפול?", "אנשים רבים מדווחים על תחושת רוגע, קלילות וחיוניות, ולעיתים גם על עייפות נעימה שמזמינה מנוחה. החוויה אישית ומשתנה מאדם לאדם, ואין תוצאה אחת מובטחת."],
+    ["האם העיסוי מחליף טיפול רפואי או נפשי?", "לא. עיסוי אנרגטי הוא טיפול תומך להרפיה ולאיזון ואינו תחליף לטיפול רפואי, פסיכולוגי או פסיכיאטרי. במצב של כאב מתמשך, חרדה או דכדוך משמעותי חשוב לפנות לאיש מקצוע מוסמך."],
+    ["איך מזמינים טיפול?", "לוחצים על כפתור הוואטסאפ בעמוד, שולחים הודעה קצרה ומתאמים מועד. אפשר גם לשאול שאלות לפני ההזמנה ולקבל הסבר מלא על מהלך הטיפול."],
+  ];
+  setMeta({
+    title: "עיסוי אנרגטי וטיפול במגע ואנרגיה | עיסוי להפגת מתחים ולהרפיה | משה זוהר",
+    description: "עיסוי אנרגטי אצל משה זוהר: טיפול אנרגטי וטיפול במגע עם שמנים והרפיה, עיסוי להפגת מתחים, שחרור מתחים בגוף ואיזון אנרגטי, באווירה רגועה ומכבדת. הזמנה בוואטסאפ.",
+    hash: "#/energy-massage",
+    jsonLd: [
+      { "@context":"https://schema.org", "@type":"Service", name:"עיסוי אנרגטי וטיפול באמצעות מגע ואנרגיה", serviceType:"עיסוי אנרגטי, טיפול אנרגטי, טיפול במגע", description:"עיסוי להפגת מתחים ולהרפיה, שחרור מתחים בגוף ואיזון אנרגטי, עם מגע, שמנים ועבודה אנרגטית עדינה.", provider:{ "@type":"Person", name:"משה זוהר" }, areaServed:"חדרה והסביבה", url:pageUrl, inLanguage:"he" },
+      { "@context":"https://schema.org", "@type":"FAQPage", mainEntity:faqs.map(([q,a])=>({ "@type":"Question", name:q, acceptedAnswer:{ "@type":"Answer", text:a } })) },
+      { "@context":"https://schema.org", "@type":"BreadcrumbList", itemListElement:[{ "@type":"ListItem", position:1, name:"פורום הטארוט והמיסטיקה", item:SITE_URL }, { "@type":"ListItem", position:2, name:"עיסוי אנרגטי", item:pageUrl }] },
+    ],
+  });
+  app.innerHTML = `
+  <article class="energy-page">
+    <header class="energy-hero">
+      <p class="energy-kicker">מגע · שמנים · הרפיה · איזון אנרגטי</p>
+      <h1>עיסוי אנרגטי וטיפול באמצעות מגע ואנרגיה</h1>
+      <p class="energy-lead">מרחב שקט שבו הגוף מרפה, הנשימה נרגעת והלב מקבל רגע של שלווה. עיסוי להפגת מתחים ולהרפיה, עם מגע קשוב, שמנים ועבודה אנרגטית עדינה.</p>
+      <a class="love-wa-btn energy-wa" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">הזמנת טיפול בוואטסאפ</a>
+    </header>
+    <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Spa_oils.jpg/800px-Spa_oils.jpg" alt="שמני עיסוי וספא באווירה רגועה" loading="eager"><figcaption>שמנים ואווירת ספא. תמונה מוויקישיתוף</figcaption></figure>
+    <div class="love-body">
+      <h2>מהו טיפול אנרגטי במגע</h2>
+      <p>הגוף זוכר הכול. לחץ בעבודה, דאגות, חוסר שינה ורגשות שלא קיבלו מקום נאספים בכתפיים, בגב, בצוואר ובנשימה. עיסוי אנרגטי הוא הזמנה לעצור. זהו טיפול במגע שמשלב עיסוי להרפיה עם שמנים, קצב איטי ונוכחות קשובה, לצד עבודה אנרגטית עדינה שמכוונת לאיזון אנרגטי ולתחושת זרימה וחיוניות.</p>
+      <p>בניגוד לעיסוי מהיר או טכני, כאן הדגש הוא על הקשבה. המגע מתאים את עצמו לגוף שלכם, לעוצמה שנוחה לכם ולמצב הרגשי שאיתו הגעתם. המטרה אינה להילחם במתח אלא לרכך אותו בהדרגה, כדי ששחרור מתחים בגוף יקרה באופן טבעי ובטוח.</p>
+      <h2>איך מתבצע הטיפול</h2>
+      <p>הטיפול נפתח בשיחה קצרה ורגועה, שבה מבינים מה מעסיק אתכם, היכן מורגש המתח ומה הגבולות וההעדפות שלכם. לאחר מכן, באווירה של אור רך, ריח נעים ושקט, מתחיל העיסוי בשמנים בתנועות ארוכות ומרגיעות. במהלך הטיפול משולבים רגעים של מגע אנרגטי שקט, נשימה מודעת והנחת ידיים במקומות שמבקשים תשומת לב, מתוך כבוד מלא לפרטיות ולנוחות.</p>
+      <p>לקראת הסיום הקצב מאט עוד יותר, כדי לתת לגוף ולנפש זמן להטמיע את תחושת הרוגע. מומלץ לשתות מים, לנוח מעט ולא למהר חזרה לרעש היום, כדי שהשלווה תישאר אתכם גם אחרי שתצאו מהחדר.</p>
+    </div>
+    <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Massage-hand-2.jpg/800px-Massage-hand-2.jpg" alt="מגע עדין ביד במהלך עיסוי מרגיע" loading="lazy"><figcaption>מגע קשוב ומרגיע. תמונה מוויקישיתוף, Lubyanka, רישיון CC BY-SA 3.0</figcaption></figure>
+    <section class="energy-benefits" aria-label="יתרונות אפשריים">
+      <h2>במה הטיפול עשוי לסייע</h2>
+      <div class="energy-grid">
+        ${[["הפגת מתחים","עיסוי להפגת מתחים עשוי לסייע בהפחתת תחושת לחץ ומתח יומיומי."],["הרגעה רגשית","מרחב שקט ומגע קשוב עשויים לתמוך בהרגעה נפשית ורגשית."],["שלווה ואיזון","איזון אנרגטי עשוי לחזק תחושת שלווה ואיזון פנימי."],["עומס רגשי","זמן של עצירה והרפיה עשוי לסייע בהתמודדות עם עומס רגשי ותחושות דכדוך קלות."],["מתח בשרירים","מגע ושמנים עשויים להקל בתחושת מתח וכבדות בשרירים ובגוף."],["שחרור חסימות","עבודה אנרגטית עדינה עשויה לסייע בשחרור תחושת חסימה וכבדות."],["חיוניות ורוגע","רבים יוצאים עם תחושת חיוניות, רוגע ואיזון כללי."]].map(([t,d])=>`<div class="energy-card"><strong>${t}</strong><p>${d}</p></div>`).join("")}
+      </div>
+    </section>
+    <div class="love-body">
+      <h2>למה דווקא אצל משה זוהר</h2>
+      <p>משה זוהר מלווה אנשים בצמתי חיים ברגישות ובכבוד, ומשלב בעבודתו הקשבה עמוקה, ניסיון בעולם הרוח והאנרגיה וגישה אנושית וחמה. הטיפול מתקיים באווירה פרטית ומכבדת, בלי שיפוטיות ובלי הבטחות מוגזמות, ומתוך מטרה אחת: שתצאו רגועים, קלים ומחוברים יותר לעצמכם.</p>
+      <h2>הבהרה חשובה</h2>
+      <p class="energy-note">העיסוי האנרגטי הוא טיפול תומך להרפיה, לשלווה ולאיזון. הוא אינו תחליף לטיפול רפואי או נפשי, ואינו מבטיח ריפוי של דיכאון, חרדות או מחלות נפשיות או גופניות. אם אתם מתמודדים עם כאב מתמשך, חרדה משמעותית או דכדוך עמוק, חשוב לפנות גם לאיש מקצוע מוסמך בתחום הרפואה או בריאות הנפש.</p>
+      <h2>שאלות ותשובות</h2>
+      ${faqs.map(([q,a])=>`<details class="home-faq-item"><summary>${q}</summary><p>${a}</p></details>`).join("")}
+    </div>
+    <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Essential_oil_kit.jpg/800px-Essential_oil_kit.jpg" alt="ערכת שמנים אתריים לטיפול והרפיה" loading="lazy"><figcaption>שמנים אתריים. תמונה מוויקישיתוף, Vanilla and lace, רישיון CC BY 2.0</figcaption></figure>
+    <div class="love-cta">
+      <p>מוכנים לרגע של שקט אמיתי?</p>
+      <a class="love-wa-btn" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">הזמנת טיפול עיסוי אנרגטי בוואטסאפ</a>
+      <p class="love-links"><a href="#/contact">טופס יצירת קשר</a><a href="#/">חזרה לדף הבית</a></p>
+    </div>
+    <section class="article-share" aria-label="שיתוף העמוד">
+      <h2>מכירים מישהו שצריך רגע של רוגע?</h2>
+      <p>שתפו את העמוד עם חברים שיכולים ליהנות מעיסוי להרפיה ולאיזון.</p>
+      <div class="share-buttons">
+        <a class="share-btn share-wa" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener">וואטסאפ</a>
+        <a class="share-btn share-fb" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}" target="_blank" rel="noopener">פייסבוק</a>
+        <a class="share-btn share-tg" href="https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent("עיסוי אנרגטי וטיפול במגע ואנרגיה אצל משה זוהר")}" target="_blank" rel="noopener">טלגרם</a>
+        <button type="button" class="share-btn share-copy" data-copy-energy>העתקת קישור</button>
+        ${navigator.share ? `<button type="button" class="share-btn share-native" data-native-energy>שיתוף מהטלפון</button>` : ""}
+      </div>
+      <p class="share-status" data-energy-status role="status" aria-live="polite"></p>
+    </section>
+  </article>`;
+  const status = app.querySelector("[data-energy-status]");
+  app.querySelector("[data-copy-energy]")?.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(pageUrl); status.textContent = "הקישור הועתק, אפשר להדביק ולשתף"; }
+    catch { status.textContent = pageUrl; }
+  });
+  app.querySelector("[data-native-energy]")?.addEventListener("click", () =>
+    navigator.share({ title: "עיסוי אנרגטי | משה זוהר", text: "עיסוי אנרגטי וטיפול במגע ואנרגיה להרפיה ואיזון", url: pageUrl }).catch(() => {}));
+}
+
+
 function viewLegal(slug) {
   const page = LEGAL_PAGES[slug];
   if (!page) { app.innerHTML = `<div class="empty">המסמך לא נמצא. <a href="#/">חזרה לדף הבית</a></div>`; return; }
@@ -4078,6 +4165,7 @@ const ADMIN_STATIC_PAGES = [
   { label: "הורוסקופ אונליין", path: "horoscope.html", hash: "#/horoscope" },
   { label: "מפה אסטרולוגית אישית", path: "birth-chart.html", hash: "#/birth-chart" },
   { label: "טארוט SOS", path: "tarot-sos.html", hash: "#/tarot-sos" },
+  { label: "עיסוי אנרגטי", path: "energy-massage.html", hash: "#/energy-massage" },
 ];
 function seoRecommendations(d) {
   const items = [];
@@ -5210,8 +5298,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=44"],
-      ["קוד האתר", "assets/app.js?v=44"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=45"],
+      ["קוד האתר", "assets/app.js?v=45"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"], ["מפה אסטרולוגית", "birth-chart.html"],
@@ -5840,7 +5928,7 @@ document.addEventListener("keydown", (e) => {
 async function viewBirthChartLazy() {
   app.innerHTML = `<div class="loading">טוען את מחשבון מפת הלידה…</div>`;
   try {
-    const mod = await import("./birth-chart.js?v=44");
+    const mod = await import("./birth-chart.js?v=45");
     mod.viewBirthChart({ app, esc, setMeta, waLink, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מחשבון מפת הלידה לא נטען כרגע. <a href="#/birth-chart">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
@@ -5850,7 +5938,7 @@ async function viewBirthChartLazy() {
 async function viewTarotSosLazy() {
   app.innerHTML = `<div class="loading">טוען את מרכז הפריסות…</div>`;
   try {
-    const mod = await import("./tarot-sos.js?v=44");
+    const mod = await import("./tarot-sos.js?v=45");
     mod.viewTarotSos({ app, esc, setMeta, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מרכז הפריסות לא נטען כרגע. <a href="#/tarot-sos">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
@@ -5894,6 +5982,7 @@ function route() {
   if (parts[0] === "birth-chart") return viewBirthChartLazy();
   if (parts[0] === "tarot-sos") return viewTarotSosLazy();
   if (parts[0] === "love-return") return viewLoveReturn();
+  if (parts[0] === "energy-massage") return viewEnergyMassage();
   if (parts[0] === "blog" && parts[1] === "new") return viewArticleForm(null);
   if (parts[0] === "blog" && parts[1] === "edit" && parts[2]) return viewArticleForm(decodeURIComponent(parts[2]));
   if (parts[0] === "blog" && parts[1]) return viewArticle(decodeURIComponent(parts[1]));

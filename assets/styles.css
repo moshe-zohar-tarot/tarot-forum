@@ -994,3 +994,20 @@ input[type=number],input[type=datetime-local],input[type=url]{
 .sos-about{margin-top:2rem}
 @media (max-width:640px){.sos-hero h1{font-size:2rem}.sos-grid{grid-template-columns:1fr 1fr}.sos-cards{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.sos-deck span,.sos-card,.sos-flip img{animation:none}}
+
+/* עיסוי אנרגטי v45 */
+.energy-page{max-width:860px;margin:1.2rem auto 2.5rem;padding:0 .2rem}
+.energy-hero{text-align:center;padding:2rem 1rem;background:radial-gradient(ellipse at top,rgba(94,234,212,.16),transparent 60%),linear-gradient(180deg,#1d0f42,#0c0522);border:1px solid var(--gold2);border-radius:var(--radius);box-shadow:var(--shadow)}
+.energy-kicker{color:#9be8d8;letter-spacing:.06em;font-weight:700;margin:0}
+.energy-hero h1{font-size:clamp(2rem,7vw,3.6rem);line-height:1.2;color:#fff;text-shadow:0 0 34px rgba(155,232,216,.35);margin:.6rem 0}
+.energy-lead{font-size:1.15rem;line-height:1.8;max-width:640px;margin:0 auto 1.4rem}
+.energy-wa{max-width:520px}
+.energy-fig{margin:1.6rem auto;text-align:center}
+.energy-fig img{display:block;width:min(760px,100%);height:auto;margin:0 auto;border:3px solid var(--gold2);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.6)}
+.energy-fig figcaption{color:var(--muted);font-size:.82rem;margin-top:.5rem}
+.energy-benefits h2{color:var(--gold);text-align:center;font-size:clamp(1.5rem,5vw,2.1rem)}
+.energy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
+.energy-card{background:linear-gradient(180deg,#221254,#120736);border:1px solid #3a2f6b;border-radius:16px;padding:1.1rem}
+.energy-card strong{color:#9be8d8;font-size:1.1rem}
+.energy-card p{margin:.4rem 0 0;line-height:1.7}
+.energy-note{border:1px solid var(--gold2);background:#1d0f42;border-radius:14px;padding:1rem 1.2rem}
