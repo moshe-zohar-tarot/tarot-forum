@@ -2,7 +2,7 @@
 // Backend: Supabase (Auth + Postgres + Storage + RLS) במסלול החינמי.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, FORUM_NAME, FORUM_TAGLINE } from "../config.js";
 import { TAROT_CARDS } from "./cards-data.js";
-import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=48";
+import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=49";
 
 const BRAND_NAME = "משה זוהר | פורום הטארוט והמיסטיקה";
 const BRAND_SLOGAN = "המקום שבו הסמלים מקבלים משמעות";
@@ -948,7 +948,7 @@ async function viewHome(params) {
     <section class="hero">
       <img class="hero-card hero-card-start" src="assets/cards/magician.jpg" alt="" aria-hidden="true">
       <div class="hero-content">
-        ${isHome ? `<a class="hero-logo" href="#/" aria-label="לוגו משה זוהר, דף הבית"><img src="assets/logo-horizontal.png?v=48" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" fetchpriority="high"></a><div class="hero-shuffle" aria-hidden="true">
+        ${isHome ? `<a class="hero-logo" href="#/" aria-label="לוגו משה זוהר, דף הבית"><img src="assets/logo-horizontal.png?v=49" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" fetchpriority="high"></a><div class="hero-shuffle" aria-hidden="true">
             <img class="shuffle-card shuffle-card-1" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/RWS_Tarot_01_Magician.jpg/500px-RWS_Tarot_01_Magician.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-2" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_17_Star.jpg/500px-RWS_Tarot_17_Star.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-3" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/RWS_Tarot_18_Moon.jpg/500px-RWS_Tarot_18_Moon.jpg" alt="" aria-hidden="true" loading="lazy">
@@ -2687,16 +2687,15 @@ function viewLoveReturn() {
 /* ---------- עיסוי אנרגטי ---------- */
 function viewEnergyMassage() {
   const pageUrl = SITE_URL + "energy-massage.html";
-  const waText = encodeURIComponent("שלום משה, אני אישה ואני רוצה לתאם טיפול עיסוי אנרגטי לנשים בלבד. אשמח לפרטים על מועד פנוי.");
-  const shareText = encodeURIComponent("עיסוי אנרגטי לנשים בלבד וטיפול במגע ואנרגיה אצל משה זוהר, להרפיה, שלווה ואיזון פנימי. אין אפשרות להזמין טיפול לגברים. " + pageUrl);
+  const waText = encodeURIComponent("שלום משה, אני אישה ואני רוצה לתאם טיפול עיסוי אנרגטי. אשמח לפרטים על מועד פנוי.");
+  const shareText = encodeURIComponent("עיסוי אנרגטי וטיפול במגע ואנרגיה אצל משה זוהר, להרפיה, שלווה ואיזון פנימי. " + pageUrl);
   const faqs = [
     ["מהו עיסוי אנרגטי?", "עיסוי אנרגטי משלב מגע מרגיע, שמנים, נשימה ועבודה אנרגטית עדינה. המטרה היא ליצור מרחב של הרפיה ושקט, שבו הגוף והנפש יכולות להרפות ממתח שהצטבר."],
-    ["למי מיועד הטיפול?", "הטיפול מיועד לנשים בלבד. הוא עשוי להתאים לך אם את מרגישה עומס, מתח בשרירים, עייפות רגשית או צורך בזמן של שקט ואיזון. לפני הטיפול נשוחח בקצרה ונתאים את העוצמה והקצב למצבך האישי."],
-    ["האם אפשר להזמין טיפול לגבר?", "לא. השירות מיועד לנשים בלבד, ואין אפשרות להזמין טיפול לגברים."],
+    ["למי מיועד הטיפול?", "הוא עשוי להתאים לך אם את מרגישה עומס, מתח בשרירים, עייפות רגשית או צורך בזמן של שקט ואיזון. לפני הטיפול נשוחח בקצרה ונתאים את העוצמה והקצב למצבך האישי."],
     ["האם צריך להתפשט לגמרי?", "לא. הנוחות והפרטיות שלך קודמות לכל. הטיפול מתבצע בכבוד מלא ובהתאם לגבולות שנוח לך, ואת יכולה לבקש שינוי בכל רגע."],
     ["מה מרגישים אחרי הטיפול?", "נשים רבות מדווחות על תחושת רוגע, קלילות וחיוניות, ולעיתים גם על עייפות נעימה שמזמינה מנוחה. החוויה אישית ומשתנה מאישה לאישה, ואין תוצאה אחת מובטחת."],
     ["האם העיסוי מחליף טיפול רפואי או נפשי?", "לא. עיסוי אנרגטי הוא טיפול תומך להרפיה ולאיזון ואינו תחליף לטיפול רפואי, פסיכולוגי או פסיכיאטרי. במצב של כאב מתמשך, חרדה או דכדוך משמעותי חשוב לפנות לאיש מקצוע מוסמך."],
-    ["איך מתאמים טיפול?", "אם את אישה, לחצי על כפתור תיאום טיפול לנשים בלבד בוואטסאפ, שלחי הודעה קצרה ונתאם מועד. את יכולה גם לשאול שאלות לפני התיאום ולקבל הסבר מלא על מהלך הטיפול."],
+    ["איך מתאמים טיפול?", "אם את אישה, לחצי על כפתור תיאום טיפול בוואטסאפ, שלחי הודעה קצרה ונתאם מועד. את יכולה גם לשאול שאלות לפני התיאום ולקבל הסבר מלא על מהלך הטיפול."],
   ];
   setMeta({
     title: "עיסוי אנרגטי לנשים בלבד | טיפול במגע ואנרגיה | משה זוהר",
@@ -2713,15 +2712,14 @@ function viewEnergyMassage() {
     <header class="energy-hero">
       <p class="energy-kicker">מגע · שמנים · הרפיה · איזון אנרגטי</p>
       <h1>עיסוי אנרגטי לנשים בלבד</h1>
-      <p class="energy-women-only">השירות מיועד לנשים בלבד. אין אפשרות להזמין טיפול לגברים.</p>
       <p class="energy-lead">מרחב שקט ומכבד שבו את יכולה להרפות, לנשום ולהעניק לעצמך רגע של שלווה. טיפול באמצעות מגע ואנרגיה, עיסוי להפגת מתחים ולהרפיה, עם מגע קשוב, שמנים ועבודה אנרגטית עדינה.</p>
-      <a class="love-wa-btn energy-wa" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">תיאום טיפול לנשים בלבד בוואטסאפ</a>
+      <a class="love-wa-btn energy-wa" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">תיאום טיפול בוואטסאפ</a>
     </header>
     <figure class="energy-fig"><img src="https://upload.wikimedia.org/wikipedia/commons/a/a7/Spa_oils.jpg" alt="שמני עיסוי וספא באווירה רגועה" loading="eager"><figcaption>שמנים ואווירת ספא. תמונה מוויקישיתוף</figcaption></figure>
     <div class="love-body">
       <section class="energy-service-details" aria-label="פרטי השירות">
-        <strong>פרטי השירות: לנשים בלבד</strong>
-        <p>הטיפול מיועד לנשים בלבד ומתקיים באווירה פרטית, רגועה ומכבדת. אין אפשרות להזמין טיפול לגברים.</p>
+        <strong>פרטי השירות</strong>
+        <p>הטיפול מתקיים באווירה פרטית, רגועה ומכבדת.</p>
       </section>
       <h2>מהו טיפול אנרגטי במגע</h2>
       <p>הגוף זוכר הכול. לחץ בעבודה, דאגות, חוסר שינה ורגשות שלא קיבלו מקום נאספים בכתפיים, בגב, בצוואר ובנשימה. עיסוי אנרגטי הוא הזמנה לעצור. זהו טיפול במגע שמשלב עיסוי להרפיה עם שמנים, קצב איטי ונוכחות קשובה, לצד עבודה אנרגטית עדינה שמכוונת לאיזון אנרגטי ולתחושת זרימה וחיוניות.</p>
@@ -2754,21 +2752,22 @@ function viewEnergyMassage() {
     </section>
     <div class="love-cta">
       <p>מוכנה לרגע של שקט אמיתי?</p>
-      <a class="love-wa-btn" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">תיאום טיפול לנשים בלבד בוואטסאפ</a>
+      <a class="love-wa-btn" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">תיאום טיפול בוואטסאפ</a>
       <p class="love-links"><a href="#/contact">טופס יצירת קשר</a><a href="#/">חזרה לדף הבית</a></p>
     </div>
     <section class="article-share" aria-label="שיתוף העמוד">
       <h2>מכירה אישה שצריכה רגע של רוגע?</h2>
-      <p>שתפי את העמוד עם חברות שיכולות ליהנות מעיסוי להרפיה ולאיזון. השירות לנשים בלבד.</p>
+      <p>שתפי את העמוד עם חברות שיכולות ליהנות מעיסוי להרפיה ולאיזון.</p>
       <div class="share-buttons">
         <a class="share-btn share-wa" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener">וואטסאפ</a>
         <a class="share-btn share-fb" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}" target="_blank" rel="noopener">פייסבוק</a>
-        <a class="share-btn share-tg" href="https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent("עיסוי אנרגטי לנשים בלבד וטיפול במגע ואנרגיה אצל משה זוהר")}" target="_blank" rel="noopener">טלגרם</a>
+        <a class="share-btn share-tg" href="https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent("עיסוי אנרגטי וטיפול במגע ואנרגיה אצל משה זוהר")}" target="_blank" rel="noopener">טלגרם</a>
         <button type="button" class="share-btn share-copy" data-copy-energy>העתקת קישור</button>
         ${navigator.share ? `<button type="button" class="share-btn share-native" data-native-energy>שיתוף מהטלפון</button>` : ""}
       </div>
       <p class="share-status" data-energy-status role="status" aria-live="polite"></p>
     </section>
+    <p class="energy-women-only">השירות מיועד לנשים בלבד.</p>
   </article>`;
   const status = app.querySelector("[data-energy-status]");
   app.querySelector("[data-copy-energy]")?.addEventListener("click", async () => {
@@ -2776,7 +2775,7 @@ function viewEnergyMassage() {
     catch { status.textContent = pageUrl; }
   });
   app.querySelector("[data-native-energy]")?.addEventListener("click", () =>
-    navigator.share({ title: "עיסוי אנרגטי לנשים בלבד | משה זוהר", text: "עיסוי אנרגטי לנשים בלבד וטיפול במגע ואנרגיה להרפיה ואיזון. אין טיפול לגברים.", url: pageUrl }).catch(() => {}));
+    navigator.share({ title: "עיסוי אנרגטי | משה זוהר", text: "עיסוי אנרגטי וטיפול במגע ואנרגיה להרפיה ואיזון.", url: pageUrl }).catch(() => {}));
 }
 
 
@@ -5310,8 +5309,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=48"],
-      ["קוד האתר", "assets/app.js?v=48"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=49"],
+      ["קוד האתר", "assets/app.js?v=49"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"], ["מפה אסטרולוגית", "birth-chart.html"],
@@ -5962,7 +5961,7 @@ document.addEventListener("keydown", (e) => {
 async function viewBirthChartLazy() {
   app.innerHTML = `<div class="loading">טוען את מחשבון מפת הלידה…</div>`;
   try {
-    const mod = await import("./birth-chart.js?v=48");
+    const mod = await import("./birth-chart.js?v=49");
     mod.viewBirthChart({ app, esc, setMeta, waLink, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מחשבון מפת הלידה לא נטען כרגע. <a href="#/birth-chart">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
@@ -5972,7 +5971,7 @@ async function viewBirthChartLazy() {
 async function viewTarotSosLazy() {
   app.innerHTML = `<div class="loading">טוען את מרכז הפריסות…</div>`;
   try {
-    const mod = await import("./tarot-sos.js?v=48");
+    const mod = await import("./tarot-sos.js?v=49");
     mod.viewTarotSos({ app, esc, setMeta, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מרכז הפריסות לא נטען כרגע. <a href="#/tarot-sos">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
