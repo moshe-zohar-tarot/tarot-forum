@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TAROT_CARDS } from "../assets/cards-data.js";
 import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "../assets/legal-content.js";
+import { PODCAST_SERIES, PODCAST_EPISODES } from "../assets/podcasts-data.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = "https://moshe-zohar-tarot.github.io/tarot-forum";
@@ -453,6 +454,115 @@ ${faqs.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join("\n")}
 }
 
 
+// דף פודקאסים סטטי למנועי חיפוש. הפרקים מגיעים מ assets/podcasts-data.js,
+// כך שפרק חדש שם נכנס לכאן, ל sitemap ול llms בבנייה הבאה.
+{
+  const canonical = BASE + "/podcasts.html";
+  const waText = encodeURIComponent("שלום משה, האזנתי לפודקאסט שלך ואשמח להכוונה אישית בטארוט.");
+  const dateLabel = (iso) => {
+    const [y, m, d] = String(iso || "").split("-");
+    return y && m && d ? `${d}.${m}.${y}` : "";
+  };
+  const episodeHtml = (ep) => {
+    const epUrl = canonical + "#" + ep.slug;
+    const shareText = encodeURIComponent(ep.title + ". " + epUrl);
+    return `
+<section class="podcast-episode" id="${esc(ep.slug)}">
+<h2>${esc(ep.title)}</h2>
+<p class="podcast-meta">תאריך הפרק: <time datetime="${esc(ep.date)}">${esc(dateLabel(ep.date))}</time>${ep.durationLabel ? ` · משך האזנה: ${esc(ep.durationLabel)}` : ""}</p>
+<img class="card-img podcast-img" src="./${esc(ep.cardImage)}" alt="${esc(ep.cardAlt || ep.title)}" loading="lazy">
+<p class="credit">איור מקורי של פמלה קולמן סמית מחפיסת ריידר וייט משנת 1909, נחלת הכלל</p>
+<p>${esc(ep.description)}</p>
+<audio class="podcast-audio" controls preload="metadata" src="./${esc(ep.audio)}" aria-label="נגן האזנה לפרק ${esc(ep.title)}">הדפדפן שלכם אינו תומך בנגן אודיו. אפשר להוריד את הפרק בקישור הבא: <a href="./${esc(ep.audio)}">הורדת הפרק</a></audio>
+<p><a class="cta" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">דברו עם משה בוואטסאפ 0522395321</a></p>
+<section class="article-share" aria-label="שיתוף הפרק">
+<h3>אהבתם את הפרק? שתפו עם חברים</h3>
+<div class="share-buttons">
+<a class="share-btn share-wa" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener" aria-label="שיתוף הפרק בוואטסאפ">וואטסאפ</a>
+<a class="share-btn share-fb" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(epUrl)}" target="_blank" rel="noopener" aria-label="שיתוף הפרק בפייסבוק">פייסבוק</a>
+<a class="share-btn share-tg" href="https://t.me/share/url?url=${encodeURIComponent(epUrl)}&text=${encodeURIComponent(ep.title)}" target="_blank" rel="noopener" aria-label="שיתוף הפרק בטלגרם">טלגרם</a>
+<button type="button" class="share-btn share-copy" data-copy-link="${esc(epUrl)}">העתקת קישור</button>
+<button type="button" class="share-btn share-native" data-native-share="${esc(epUrl)}" data-share-title="${esc(ep.title)}" data-share-text="${esc(ep.title)}" hidden>שיתוף מהטלפון</button>
+</div>
+<p class="share-status" data-share-status role="status" aria-live="polite"></p>
+</section>
+</section>`;
+  };
+  const body = `
+<p class="crumb"><a href="./">בית</a> · פודקאסים</p>
+<h1>פודקאסים</h1>
+<p>${esc(PODCAST_SERIES.description)}</p>
+<p>בחרו פרק, לחצו על כפתור ההפעלה בנגן והאזינו. פרקים חדשים מתווספים כאן בהמשך, וכל פרק מלווה בתמונת הקלף המקורית מחפיסת ריידר וייט. אפשר להאזין גם בדף <a href="./#/podcasts">הפודקאסים בפורום</a>.</p>
+<p><a class="cta" href="./#/podcasts">לדף הפודקאסים בפורום</a> <a class="cta ghost" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">הכוונה אישית עם משה בוואטסאפ</a></p>
+${PODCAST_EPISODES.map(episodeHtml).join("\n")}
+<h2>רוצים הכוונה אישית מהקלפים?</h2>
+<p>הפודקאסט נותן כיוון ומסר, אבל שאלה אישית עמוקה ראויה לקריאה אישית. משה זוהר, נומרולוג וקורא טארוט מחדרה, מלווה אנשים בצמתי אהבה וזוגיות, עבודה וכסף והתפתחות אישית. אפשר לפנות אליו בוואטסאפ במספר 0522395321 או דרך <a href="./#/contact">טופס יצירת הקשר</a>, וללמוד את משמעות כל הקלפים ב<a href="cards/">אנציקלופדיית 78 הקלפים</a>.</p>`;
+  const podcastCss = `
+.podcast-episode{background:#171140;border:1px solid #3a2f6b;border-radius:16px;padding:1.2rem;margin:1.4rem 0}
+.podcast-episode h2{margin-top:.2rem}
+.podcast-meta{color:#b9aede;font-weight:700}
+.podcast-img{width:min(260px,78vw)}
+.podcast-audio{display:block;width:100%;margin:1rem 0}
+.article-share{margin:1.2rem 0;padding:1.4rem 1rem;text-align:center;background:linear-gradient(180deg,#221254,#0d0a24);border:1px solid #c9a227;border-radius:14px}
+.article-share h3{margin:0 0 .8rem;color:#e9c979}
+.share-buttons{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center}
+.share-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.7rem 1.3rem;border:0;border-radius:999px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.share-btn:hover{filter:brightness(1.1);text-decoration:none}
+.share-btn:active{transform:scale(.97)}
+.share-wa{background:#25d366;color:#06281a}
+.share-fb{background:#1877f2}
+.share-tg{background:#229ed9}
+.share-copy{background:#3a2f6b;color:#e9c979;border:1px solid #c9a227}
+.share-native{background:linear-gradient(180deg,#e9c979,#c9a227);color:#2a1a00}
+.share-status{min-height:1.4em;margin:.8rem 0 0;color:#e9c979;font-weight:700}
+@media (max-width:480px){.share-btn{flex:1 1 42%}}
+`;
+  const html = page({
+    title: `פודקאסים | הפודקאסים של משה זוהר על קלפי הטארוט | ${BRAND}`,
+    description: PODCAST_SERIES.description,
+    canonical,
+    image: PODCAST_EPISODES[0] ? `${BASE}/${PODCAST_EPISODES[0].cardImage}` : `${BASE}/assets/og-image.jpg`,
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "PodcastSeries",
+        name: PODCAST_SERIES.title,
+        description: PODCAST_SERIES.description,
+        url: canonical,
+        inLanguage: "he",
+        author: { "@type": "Person", name: "משה זוהר" },
+        publisher: org,
+        webFeed: canonical,
+        episode: PODCAST_EPISODES.map((ep) => ({
+          "@type": "PodcastEpisode",
+          name: ep.title,
+          description: ep.description,
+          datePublished: ep.date,
+          timeRequired: ep.durationIso,
+          inLanguage: "he",
+          url: canonical + "#" + ep.slug,
+          image: `${BASE}/${ep.cardImage}`,
+          associatedMedia: { "@type": "MediaObject", contentUrl: `${BASE}/${ep.audio}`, encodingFormat: "audio/mpeg" },
+          partOfSeries: { "@type": "PodcastSeries", name: PODCAST_SERIES.title, url: canonical },
+        })),
+      },
+      { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "בית", item: BASE + "/" },
+        { "@type": "ListItem", position: 2, name: "פודקאסים", item: canonical },
+      ] },
+    ],
+    body,
+  });
+  const fixed = html
+    .replaceAll('href="../', 'href="./')
+    .replaceAll('src="../', 'src="./')
+    .replaceAll("?v=43", "?v=50")
+    .replace("script-src 'none'", "script-src 'self'; media-src 'self'")
+    .replace("</style>", podcastCss + "</style>")
+    .replace("</body>", '<script src="./assets/share.js?v=50" defer></script>\n</body>');
+  await writeFile(join(ROOT, "podcasts.html"), fixed);
+}
+
 const urls = [
   { loc: BASE + "/", freq: "daily", pri: "1.0" },
   { loc: BASE + "/cards/", freq: "weekly", pri: "0.9" },
@@ -464,6 +574,7 @@ const urls = [
   { loc: BASE + "/tarot-sos.html", freq: "daily", pri: "0.9" },
   { loc: BASE + "/love-return.html", freq: "weekly", pri: "0.9" },
   { loc: BASE + "/energy-massage.html", freq: "weekly", pri: "0.9" },
+  { loc: BASE + "/podcasts.html", freq: "daily", pri: "0.9" },
   ...Object.values(LEGAL_PAGES).map((pageData) => ({ loc: `${BASE}/${pageData.file}`, freq: "monthly", pri: "0.6" })),
   ...TAROT_CARDS.map((c) => ({ loc: `${BASE}/cards/${c.id}.html`, freq: "monthly", pri: "0.8" })),
   ...CATEGORIES.map((c) => ({ loc: `${BASE}/categories/${c.slug}.html`, freq: "weekly", pri: "0.8" })),
@@ -510,6 +621,8 @@ const llms = `# ${BRAND}
 * [טארוט SOS, מרכז פריסות טארוט אונליין](${BASE}/tarot-sos.html): פריסות טארוט אונליין בחינם מחפיסת ריידר וייט מלאה, פריסת 3 קלפים, מסר מקלף אחד, שאלות כן ולא, מסר שבועי וקלף יומי, עם פירושים מפורטים בעברית.
 * [החזרת אהבה](${BASE}/love-return.html): מה זה החזרת אהבה ואיך זה עובד, מהי מאגיה שחורה ומהי מאגיה לבנה, וסגולות מהקבלה המעשית לקירוב לבבות, בלי כפייה ובלי הבטחות ועם כבוד לרצון חופשי.
 * [עיסוי אנרגטי לנשים בלבד וטיפול במגע ואנרגיה](${BASE}/energy-massage.html): שירות לנשים בלבד אצל משה זוהר, אין אפשרות להזמין טיפול לגברים. טיפול אנרגטי וטיפול במגע עם שמנים והרפיה, עיסוי להפגת מתחים, שחרור מתחים בגוף ואיזון אנרגטי. טיפול תומך להרפיה, לא תחליף לטיפול רפואי או נפשי.
+* [פודקאסים, הפודקאסים של משה זוהר על קלפי הטארוט](${BASE}/podcasts.html): פרקי פודקאסט קצרים בעברית עם משה זוהר על קלפי הטארוט, עם נגן האזנה ותמונת הקלף המקורית מחפיסת ריידר וייט.
+${PODCAST_EPISODES.map((ep) => `* [${ep.title}](${BASE}/podcasts.html#${ep.slug}): ${ep.description} תאריך הפרק ${ep.date}, משך האזנה ${ep.durationLabel}. קובץ האודיו ${BASE}/${ep.audio}`).join("\n")}
 * [טיקטוק של משה זוהר](https://www.tiktok.com/@themysteriouskai_): קלף יומי, מסרים ופתיחות חיות בטיקטוק.
 * [יצירת קשר](${BASE}/#/contact): טופס פנייה למשה זוהר.
 * [מדיניות פרטיות](${BASE}/privacy.html): מידע אישי, ספקים, שמירה וזכויות משתמשים.
@@ -577,7 +690,7 @@ await writeFile(join(ROOT, "index.html"), index);
 
 
 // כפתור טיקטוק בתחתית דפי השורש הסטטיים, בלי כפילויות בהרצה חוזרת.
-for (const name of ["horoscope.html", "numerology.html", "about.html", "love-return.html", "birth-chart.html", "tarot-sos.html", "energy-massage.html", ...Object.values(LEGAL_PAGES).map((pageData) => pageData.file)]) {
+for (const name of ["horoscope.html", "numerology.html", "about.html", "love-return.html", "birth-chart.html", "tarot-sos.html", "energy-massage.html", "podcasts.html", ...Object.values(LEGAL_PAGES).map((pageData) => pageData.file)]) {
   const file = join(ROOT, name);
   let html = await readFile(file, "utf8");
   const before = html;
