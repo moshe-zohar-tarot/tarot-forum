@@ -2,7 +2,8 @@
 // Backend: Supabase (Auth + Postgres + Storage + RLS) במסלול החינמי.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, FORUM_NAME, FORUM_TAGLINE } from "../config.js";
 import { TAROT_CARDS } from "./cards-data.js";
-import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=49";
+import { LEGAL_PAGES, LEGAL_LINKS, LEGAL_UPDATED, BUSINESS_DETAILS } from "./legal-content.js?v=50";
+import { PODCAST_SERIES, PODCAST_EPISODES } from "./podcasts-data.js?v=50";
 
 const BRAND_NAME = "משה זוהר | פורום הטארוט והמיסטיקה";
 const BRAND_SLOGAN = "המקום שבו הסמלים מקבלים משמעות";
@@ -446,6 +447,7 @@ function renderNav() {
     <a href="#/learn">לימוד למתחילים</a>
     <a href="#/challenge">אתגר שבועי</a>
     <a href="#/blog">בלוג מאמרים</a>
+    <a href="#/podcasts">פודקאסים</a>
     <a href="#/numerology">מחשבון נומרולוגיה</a>
     <a href="#/horoscope">הורוסקופ אונליין</a>
     <a href="#/birth-chart">מפה אסטרולוגית אישית</a>
@@ -799,6 +801,8 @@ function specialLinksHtml() {
       <small>הפקת מפת לידה מלאה עם גלגל מזלות ופירוש בעברית</small></a>
     <a class="special-card" href="#/tarot-sos"><strong>✦ טארוט SOS</strong>
       <small>פריסות טארוט אונליין, 3 קלפים, כן ולא, מסר שבועי וקלף יומי</small></a>
+    <a class="special-card" href="#/podcasts"><strong>✦ פודקאסים</strong>
+      <small>פרקים קוליים קצרים על קלפי הטארוט עם משה זוהר, להאזנה בכל מקום</small></a>
     <a class="special-card" href="#/energy-massage"><strong>✦ עיסוי אנרגטי לנשים בלבד</strong>
       <small>טיפול במגע ואנרגיה לנשים, להרפיה, שלווה ואיזון פנימי. אין טיפול לגברים</small></a>
     <a class="special-card" href="#/learn"><strong>🌱 אזור לימוד למתחילים</strong>
@@ -948,7 +952,7 @@ async function viewHome(params) {
     <section class="hero">
       <img class="hero-card hero-card-start" src="assets/cards/magician.jpg" alt="" aria-hidden="true">
       <div class="hero-content">
-        ${isHome ? `<a class="hero-logo" href="#/" aria-label="לוגו משה זוהר, דף הבית"><img src="assets/logo-horizontal.png?v=49" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" fetchpriority="high"></a><div class="hero-shuffle" aria-hidden="true">
+        ${isHome ? `<a class="hero-logo" href="#/" aria-label="לוגו משה זוהר, דף הבית"><img src="assets/logo-horizontal.png?v=50" alt="לוגו משה זוהר, Tarot and Mysticism" width="1200" height="480" fetchpriority="high"></a><div class="hero-shuffle" aria-hidden="true">
             <img class="shuffle-card shuffle-card-1" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/RWS_Tarot_01_Magician.jpg/500px-RWS_Tarot_01_Magician.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-2" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/RWS_Tarot_17_Star.jpg/500px-RWS_Tarot_17_Star.jpg" alt="" aria-hidden="true" loading="lazy">
             <img class="shuffle-card shuffle-card-3" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/RWS_Tarot_18_Moon.jpg/500px-RWS_Tarot_18_Moon.jpg" alt="" aria-hidden="true" loading="lazy">
@@ -2779,6 +2783,127 @@ function viewEnergyMassage() {
 }
 
 
+/* ---------- פודקאסים ---------- */
+// הפרקים מגיעים מ assets/podcasts-data.js. פרק חדש הוא רשומה חדשה שם
+// יחד עם קובץ אודיו ותמונת קלף בתיקיית assets/podcasts.
+function podcastDateLabel(iso) {
+  const [y, m, d] = String(iso || "").split("-");
+  return y && m && d ? `${d}.${m}.${y}` : "";
+}
+
+function viewPodcasts() {
+  const pageUrl = SITE_URL + "podcasts.html";
+  const waText = encodeURIComponent("שלום משה, האזנתי לפודקאסט שלך ואשמח להכוונה אישית בטארוט.");
+  setMeta({
+    title: "פודקאסים | הפודקאסים של משה זוהר על קלפי הטארוט | " + BRAND_NAME,
+    description: PODCAST_SERIES.description,
+    hash: "#/podcasts",
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "PodcastSeries",
+        name: PODCAST_SERIES.title,
+        description: PODCAST_SERIES.description,
+        url: pageUrl,
+        inLanguage: "he",
+        author: { "@type": "Person", name: "משה זוהר" },
+        publisher: { "@type": "Organization", name: BRAND_NAME, url: SITE_URL },
+        webFeed: pageUrl,
+        episode: PODCAST_EPISODES.map((ep) => ({
+          "@type": "PodcastEpisode",
+          name: ep.title,
+          description: ep.description,
+          datePublished: ep.date,
+          timeRequired: ep.durationIso,
+          inLanguage: "he",
+          url: pageUrl + "#" + ep.slug,
+          image: SITE_URL + ep.cardImage,
+          associatedMedia: { "@type": "MediaObject", contentUrl: SITE_URL + ep.audio, encodingFormat: "audio/mpeg" },
+          partOfSeries: { "@type": "PodcastSeries", name: PODCAST_SERIES.title, url: pageUrl },
+        })),
+      },
+      { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "פורום הטארוט והמיסטיקה", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "פודקאסים", item: pageUrl },
+      ] },
+    ],
+  });
+  const episodeCard = (ep) => {
+    const epUrl = pageUrl + "#" + ep.slug;
+    const shareText = encodeURIComponent(ep.title + ". " + epUrl);
+    return `
+    <article class="podcast-card" id="podcast-${esc(ep.slug)}">
+      <img class="podcast-card-img" src="${esc(ep.cardImage)}" alt="${esc(ep.cardAlt || ep.title)}" loading="lazy">
+      <div class="podcast-card-body">
+        <h2>${esc(ep.title)}</h2>
+        <p class="podcast-meta">תאריך הפרק: <time datetime="${esc(ep.date)}">${esc(podcastDateLabel(ep.date))}</time>${ep.durationLabel ? ` · משך האזנה: ${esc(ep.durationLabel)}` : ""}</p>
+        <p>${esc(ep.description)}</p>
+        <audio class="podcast-audio" controls preload="metadata" src="${esc(ep.audio)}" aria-label="נגן האזנה לפרק ${esc(ep.title)}">הדפדפן שלכם אינו תומך בנגן אודיו. אפשר להוריד את הפרק בקישור הבא: <a href="${esc(ep.audio)}">הורדת הפרק</a></audio>
+        <div class="podcast-actions">
+          <a class="love-wa-btn podcast-wa" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">דברו עם משה בוואטסאפ 0522395321</a>
+        </div>
+        <section class="article-share podcast-share" aria-label="שיתוף הפרק">
+          <h3>אהבתם את הפרק? שתפו עם חברים</h3>
+          <div class="share-buttons">
+            <a class="share-btn share-wa" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener" aria-label="שיתוף הפרק בוואטסאפ">וואטסאפ</a>
+            <a class="share-btn share-fb" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(epUrl)}" target="_blank" rel="noopener" aria-label="שיתוף הפרק בפייסבוק">פייסבוק</a>
+            <a class="share-btn share-tg" href="https://t.me/share/url?url=${encodeURIComponent(epUrl)}&text=${encodeURIComponent(ep.title)}" target="_blank" rel="noopener" aria-label="שיתוף הפרק בטלגרם">טלגרם</a>
+            <button type="button" class="share-btn share-copy" data-copy-podcast="${esc(epUrl)}">העתקת קישור</button>
+            ${navigator.share ? `<button type="button" class="share-btn share-native" data-native-podcast="${esc(epUrl)}" data-podcast-title="${esc(ep.title)}">שיתוף מהטלפון</button>` : ""}
+          </div>
+          <p class="share-status" data-podcast-status role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </article>`;
+  };
+  app.innerHTML = `
+  <article class="podcasts-page">
+    <header class="podcasts-hero">
+      <p class="podcasts-kicker">קלפים · סמלים · מסרים להאזנה</p>
+      <h1>פודקאסים</h1>
+      <p class="podcasts-lead">${esc(PODCAST_SERIES.description)}</p>
+      <p>בחרו פרק, לחצו על כפתור ההפעלה בנגן והאזינו. פרקים חדשים מתווספים כאן בהמשך, וכל פרק מלווה בתמונת הקלף המקורית מחפיסת ריידר וייט.</p>
+    </header>
+    <section class="podcast-list" aria-label="רשימת פרקי הפודקאסט">
+      ${PODCAST_EPISODES.length ? PODCAST_EPISODES.map(episodeCard).join("") : `<p class="empty">הפרקים הראשונים יעלו כאן בקרוב.</p>`}
+    </section>
+    <div class="love-cta">
+      <p>רוצים הכוונה אישית מהקלפים?</p>
+      <a class="love-wa-btn" href="https://wa.me/972522395321?text=${waText}" target="_blank" rel="noopener">דברו עם משה בוואטסאפ 0522395321</a>
+      <p class="love-links"><a href="#/cards">אנציקלופדיית הקלפים</a><a href="#/blog">בלוג מאמרים</a><a href="#/">חזרה לדף הבית</a></p>
+    </div>
+  </article>`;
+  app.querySelectorAll("[data-copy-podcast]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const status = btn.closest(".article-share")?.querySelector("[data-podcast-status]");
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(btn.dataset.copyPodcast);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = btn.dataset.copyPodcast;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          ta.remove();
+          if (!ok) throw new Error("copy failed");
+        }
+        if (status) status.textContent = "הקישור הועתק, אפשר להדביק ולשתף";
+        toast("הקישור הועתק");
+      } catch {
+        if (status) status.textContent = "לא הצלחנו להעתיק, העתיקו את הכתובת משורת הכתובת";
+      }
+    });
+  });
+  app.querySelectorAll("[data-native-podcast]").forEach((btn) => {
+    btn.addEventListener("click", () =>
+      navigator.share({ title: btn.dataset.podcastTitle, text: btn.dataset.podcastTitle, url: btn.dataset.nativePodcast }).catch(() => {}));
+  });
+}
+
 function viewLegal(slug) {
   const page = LEGAL_PAGES[slug];
   if (!page) { app.innerHTML = `<div class="empty">המסמך לא נמצא. <a href="#/">חזרה לדף הבית</a></div>`; return; }
@@ -4177,6 +4302,7 @@ const ADMIN_STATIC_PAGES = [
   { label: "מפה אסטרולוגית אישית", path: "birth-chart.html", hash: "#/birth-chart" },
   { label: "טארוט SOS", path: "tarot-sos.html", hash: "#/tarot-sos" },
   { label: "עיסוי אנרגטי לנשים בלבד", path: "energy-massage.html", hash: "#/energy-massage" },
+  { label: "פודקאסים", path: "podcasts.html", hash: "#/podcasts" },
 ];
 function seoRecommendations(d) {
   const items = [];
@@ -5309,8 +5435,8 @@ function bindAdminPerformance() {
     btn.disabled = true;
     box.innerHTML = `<div class="loading">מודד עמודים…</div>`;
     const targets = [
-      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=49"],
-      ["קוד האתר", "assets/app.js?v=49"], ["בלוג", "blog/"],
+      ["דף הבית", "./"], ["גיליון העיצוב", "assets/styles.css?v=50"],
+      ["קוד האתר", "assets/app.js?v=50"], ["בלוג", "blog/"],
       ["אנציקלופדיית הקלפים", "cards/"], ["קטגוריות", "categories/"],
       ["מחשבון נומרולוגיה", "numerology.html"], ["אודות", "about.html"],
       ["הורוסקופ", "horoscope.html"], ["מפה אסטרולוגית", "birth-chart.html"],
@@ -5961,7 +6087,7 @@ document.addEventListener("keydown", (e) => {
 async function viewBirthChartLazy() {
   app.innerHTML = `<div class="loading">טוען את מחשבון מפת הלידה…</div>`;
   try {
-    const mod = await import("./birth-chart.js?v=49");
+    const mod = await import("./birth-chart.js?v=50");
     mod.viewBirthChart({ app, esc, setMeta, waLink, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מחשבון מפת הלידה לא נטען כרגע. <a href="#/birth-chart">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
@@ -5971,7 +6097,7 @@ async function viewBirthChartLazy() {
 async function viewTarotSosLazy() {
   app.innerHTML = `<div class="loading">טוען את מרכז הפריסות…</div>`;
   try {
-    const mod = await import("./tarot-sos.js?v=49");
+    const mod = await import("./tarot-sos.js?v=50");
     mod.viewTarotSos({ app, esc, setMeta, SITE_URL, BRAND_NAME });
   } catch (err) {
     app.innerHTML = `<div class="empty">מרכז הפריסות לא נטען כרגע. <a href="#/tarot-sos">נסו שוב</a> או חזרו <a href="#/">לדף הבית</a>.</div>`;
@@ -6016,6 +6142,7 @@ function route() {
   if (parts[0] === "tarot-sos") return viewTarotSosLazy();
   if (parts[0] === "love-return") return viewLoveReturn();
   if (parts[0] === "energy-massage") return viewEnergyMassage();
+  if (parts[0] === "podcasts") return viewPodcasts();
   if (parts[0] === "blog" && parts[1] === "new") return viewArticleForm(null);
   if (parts[0] === "blog" && parts[1] === "edit" && parts[2]) return viewArticleForm(decodeURIComponent(parts[2]));
   if (parts[0] === "blog" && parts[1]) return viewArticle(decodeURIComponent(parts[1]));
