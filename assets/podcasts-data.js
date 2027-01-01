@@ -16,6 +16,18 @@ export const PODCAST_SERIES = {
 
 export const PODCAST_EPISODES = [
   {
+    slug: "the-fool-new-year",
+    title: "הפודקאסט של משה זוהר על קלף השוטה ופתיחת שנה חדשה",
+    date: "2027-01-01",
+    durationLabel: "8 דקות בקירוב",
+    durationIso: "PT7M35S",
+    cardImage: "assets/podcasts/fool.jpg",
+    cardAlt: "קלף השוטה מחפיסת ריידר וייט",
+    audio: "assets/podcasts/the-fool-new-year.mp3",
+    description:
+      "משה זוהר מדבר על קלף השוטה בטארוט ועל פתיחת שנה חדשה. על המספר אפס ועל האפשרויות שהוא פותח, על הפרח הלבן והצרור הקטן, על אמון זהיר מול פזיזות, ועל הצעד הקטן הראשון שמתחיל מסע שלם באהבה, בעבודה ובדרך האישית.",
+  },
+  {
     slug: "hakosem",
     title: "הפודקאסט של משה זוהר על קלף הקוסם בטארוט",
     date: "2026-12-31",
