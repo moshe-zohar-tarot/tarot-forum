@@ -16,6 +16,18 @@ export const PODCAST_SERIES = {
 
 export const PODCAST_EPISODES = [
   {
+    slug: "the-high-priestess-inner-voice",
+    title: "הפודקאסט של משה זוהר על קלף הכוהנת הגדולה והקול הפנימי",
+    date: "2027-01-02",
+    durationLabel: "7 דקות בקירוב",
+    durationIso: "PT7M16S",
+    cardImage: "assets/podcasts/high-priestess.jpg",
+    cardAlt: "קלף הכוהנת הגדולה מחפיסת ריידר וייט",
+    audio: "assets/podcasts/the-high-priestess-inner-voice.mp3",
+    description:
+      "משה זוהר מדבר על קלף הכוהנת הגדולה בטארוט ועל הקול הפנימי. על שני העמודים ועל הפרוכת עם הרימונים, על המגילה והירח, על אינטואיציה מול פזיזות, ועל המשמעות של הקלף באהבה, בעבודה ובדרך האישית.",
+  },
+  {
     slug: "the-fool-new-year",
     title: "הפודקאסט של משה זוהר על קלף השוטה ופתיחת שנה חדשה",
     date: "2027-01-01",
